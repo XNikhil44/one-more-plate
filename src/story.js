@@ -32,7 +32,10 @@ export const texts = [
   ],
   [4, 'Did you just call me from the house?'],
   [5, 'Kabir. I disconnected that phone in March.'],
-  [5, 'Go to Nani’s bedroom, opposite the kitchen. Find her recipe book.'],
+  [
+    5,
+    'Look at the little TV by the front door. Check all three cameras. Then find Nani’s book in the bedroom.',
+  ],
   [
     6,
     'Remember the game she played with you on birthdays? She used the same numbers for her cash tin.',
@@ -48,6 +51,8 @@ export const texts = [
   [9, 'Take the key and go. Please. You’re my son.'],
 ]
 export const targets = {
+  monitor: [-1.34, 1.19, 3.49, 'Watch CCTV'],
+  hatch: [4.78, 0.11, -0.457, 'Kitchen hatch'],
   door: [1.55, 1.31, 4.02, 'Front door'],
   fridge: [7.48, 1.27, -2.32, 'Fridge'],
   stove: [5.99, 1.27, -2.79, 'Stove'],
@@ -100,6 +105,11 @@ export function allowed(x, z, blocks) {
   )
 }
 export const ending = {
+  release: [
+    'No balance due',
+    'The paper split down the middle. For the first time I heard his voice without the whistle. “Can we go home now?”',
+    'At dawn, Ma brought two cups of tea out to the hospital steps. One with sugar, one without. She knew which was which.',
+  ],
   door: [
     'The last bus',
     'Ma recognised me the moment I stepped into the ward. She never asked me to prove a thing. We caught the six o’clock bus out of Kairi Bend.',

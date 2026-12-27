@@ -274,3 +274,99 @@ article.sms {
     justify-content: center;
   }
 }
+#task {
+  max-width: 65vw;
+}
+#continue {
+  font-size: 17px;
+  color: #fcab7e;
+  display: block;
+  margin-bottom: 0.5em;
+}
+.watching canvas {
+  filter: grayscale(0.94) sepia(0.3) hue-rotate(83deg) brightness(1.46)
+    contrast(1.08);
+}
+#camera {
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(#070d0a35 0 1px, transparent 1px 4px);
+  box-shadow: inset 0 0 140px #000;
+  font: clamp(12px, 1.32vw, 21px) monospace;
+  color: #e6f7e6;
+  text-shadow: 0 2px 6px #000;
+}
+#burst {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    178deg,
+    #eee 0 2px,
+    #466 2px 3px,
+    #111 3px 6px
+  );
+  pointer-events: none;
+}
+.rec {
+  margin: 5vh 5vw;
+}
+.rec b {
+  color: #ff695e;
+}
+#stamp {
+  float: right;
+}
+#seal {
+  margin: 0 5vw;
+  color: #a5d1b9;
+}
+#mark {
+  letter-spacing: 0.15em;
+  color: white;
+}
+.panel {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  text-align: center;
+  padding: 6vh 0 3vh;
+  background: linear-gradient(transparent, #07110df2);
+}
+#watch {
+  font:
+    clamp(18px, 2vw, 32px) Georgia,
+    serif;
+}
+#count {
+  margin: 1em;
+  color: #b2dbbf;
+  font-size: 0.85em;
+}
+.panel button {
+  font-size: 0.85em;
+  margin: 0 1em;
+  border-bottom: 1px solid #96a99077;
+}
+#breathing {
+  position: fixed;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 16px 28px;
+  text-align: center;
+  background: #0e0a09e6;
+  font: 15px monospace;
+  letter-spacing: 0.1em;
+}
+#breathing > div {
+  margin-top: 10px;
+  height: 5px;
+  background: #6d5b4e;
+}
+#noise {
+  background: #ff774f;
+  height: 100%;
+}
+#menu.end {
+  overflow: auto;
+}

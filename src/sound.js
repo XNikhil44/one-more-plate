@@ -60,8 +60,27 @@ function hit(f, end, v, d, delay = 0, hiss = false, pan = 0) {
   s.start(t)
   s.stop(t + d)
 }
-export function fx(name) {
+export function fx(name, pan = 0, level = 1) {
   switch (name) {
+    case 'visitor':
+      hit(82, 34, 0.13 * level, 0.35, 0, false, pan)
+      hit(580, 0, 0.13 * level, 0.34, 0.03, true, pan)
+      break
+    case 'taxi':
+      hit(81, 42, 0.17, 3.8, 0, false, -0.75)
+      hit(496, 0, 0.21, 3.8, 0.4, true, -0.68)
+      break
+    case 'static':
+      hit(5100, 0, 0.13, 0.32, 0, true)
+      break
+    case 'gate':
+      hit(890, 235, 0.038, 1.37)
+      hit(440, 0, 0.23, 1.21, 0, true)
+      hit(116, 42, 0.21, 0.51, 0.64)
+      break
+    case 'breath':
+      hit(1710, 0, 0.18, 1.28, 0, true)
+      break
     case 'sms':
       hit(170, 152, 0.12, 0.34)
       hit(170, 152, 0.12, 0.31, 0.32)

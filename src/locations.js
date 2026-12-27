@@ -1,0 +1,507 @@
+import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { random, draw, timber, blur, paper } from './surfaces'
+import { cellarTargets, sequence } from './night'
+const pi = Math.PI
+function location(sky, density) {
+  const scene = new T.Scene(),
+    fixed = new T.Group(),
+    materials = new Map()
+  scene.background = new T.Color(sky)
+  scene.fog = new T.FogExp2(sky, density)
+  const put = (o, x, y, z, p = scene) => {
+    p.add(o)
+    o.position.set(x, y, z)
+    return o
+  }
+  const shape = (geo, x, y, z, m, p = fixed) => {
+    if (!m.isMaterial) {
+      if (!materials.has(m))
+        materials.set(m, new T.MeshLambertMaterial({ color: m }))
+      m = materials.get(m)
+    }
+    return put(new T.Mesh(geo, m), x, y, z, p)
+  }
+  const box = (x, y, z, w, h, d, m, p) =>
+    shape(new T.BoxGeometry(w, h, d), x, y, z, m, p)
+  const tube = (x, y, z, r, h, m, r2 = r, p) =>
+    shape(new T.CylinderGeometry(r, r2, h, 12), x, y, z, m, p)
+  const flat = (color, map = null) => new T.MeshBasicMaterial({ color, map })
+  const light = (x, y, z, c, i, d) =>
+    put(new T.PointLight(c, i, d, 1.72), x, y, z)
+  function glow(x, y, z, size, color, p = scene) {
+    const s = put(
+      new T.Sprite(
+        new T.SpriteMaterial({
+          color,
+          map: blur,
+          opacity: 0.44,
+          transparent: true,
+          blending: T.AdditiveBlending,
+          depthWrite: false,
+        }),
+      ),
+      x,
+      y,
+      z,
+      p,
+    )
+    s.scale.setScalar(size)
+    return s
+  }
+  function sign(x, y, z, w, h, str, bg = '#231a14', ink = '#ffdeb1', p) {
+    const map = draw(
+      (c, W, H) => {
+        c.fillStyle = bg
+        c.fillRect(0, 0, W, H)
+        c.strokeStyle = ink
+        c.lineWidth = 5
+        c.strokeRect(8, 8, W - 16, H - 16)
+        c.fillStyle = ink
+        c.textAlign = 'center'
+        c.font = 'bold ' + Math.min(146, 800 / str.length) + 'px Georgia'
+        c.fillText(str, W / 2, H * 0.69, 470)
+      },
+      512,
+      192,
+    )
+    return shape(new T.PlaneGeometry(w, h), x, y, z, flat(0xffffff, map), p)
+  }
+  function bake() {
+    fixed.updateMatrixWorld(true)
+    const groups = new Map()
+    fixed.traverse((o) => {
+      if (!o.isMesh) return
+      if (!groups.has(o.material)) groups.set(o.material, [])
+      groups.get(o.material).push(o.geometry.applyMatrix4(o.matrixWorld))
+    })
+    for (const [m, gs] of groups) scene.add(new T.Mesh(mergeGeometries(gs), m))
+  }
+  return { scene, put, shape, box, tube, flat, light, glow, sign, bake }
+}
+function stone() {
+  const map = draw((c) => {
+    c.fillStyle = '#211f1e'
+    c.fillRect(0, 0, 512, 512)
+    for (let j = 0; j < 10; j++)
+      for (let i = -1; i < 5; i++) {
+        let v = 70 + random() * 55
+        c.fillStyle = 'rgb(' + v + ',' + v * 0.94 + ',' + v * 0.86 + ')'
+        c.fillRect(i * 128 + (j % 2) * 64, j * 51.2 + 2, 125, 48)
+      }
+    for (let i = 0; i < 55000; i++) {
+      c.fillStyle = i % 2 ? '#fff9dc1f' : '#00000033'
+      c.fillRect(random() * 512, random() * 512, random() * 5, 2)
+    }
+  })
+  map.repeat.set(2, 2)
+  return new T.MeshPhongMaterial({ map, shininess: 18, specular: 0x292c2e })
+}
+export function yard(visitor) {
+  const { scene, put, shape, box, tube, flat, light, glow, sign, bake } =
+    location(0x20374a, 0.049)
+  const rock = stone(),
+    beam = 0x382929,
+    black = 0x14161c,
+    gold = flat(0xffc57b),
+    wood = new T.MeshLambertMaterial({ map: timber() }),
+    cream = new T.MeshLambertMaterial({ map: paper })
+  const sky = new T.HemisphereLight(0xb5d8ff, 0x49505d, 0.85)
+  scene.add(sky)
+  put(new T.DirectionalLight(0x98c2ff, 0.56), 4, 8, -6)
+  box(0, -0.19, 6, 60, 0.32, 48, 0x1d312a)
+  box(
+    0,
+    -0.054,
+    13.34,
+    48,
+    0.1,
+    6.6,
+    new T.MeshPhongMaterial({
+      color: 0x21262d,
+      shininess: 12,
+      specular: 0x8a98ab,
+    }),
+  )
+  for (let x = -22; x <= 22; x += 3)
+    box(x, 0.005, 15.3, 1.42, 0.012, 0.08, 0xb7b89f)
+  for (let j = 0; j < 12; j++)
+    box(0, -0.042, 2.87 + j * 0.61, 2.4, 0.11, 0.58, rock)
+  for (let s of [-1, 1]) {
+    for (let z = 3.4; z < 8.65; z += 0.54) {
+      let x = s * (2.7 + random() * 1.1)
+      for (let a = 0; a < 4; a++)
+        tube(
+          x,
+          0.27,
+          z,
+          0.03,
+          0.76 + random() * 0.56,
+          0x344333,
+          0.19,
+        ).rotation.z = random() - 0.5
+    }
+    for (let n = 0; n < 37; n++) {
+      let x = s * (7 + random() * 16),
+        z = -7 + random() * 32,
+        h = 4 + random() * 9
+      tube(x, h * 0.3, z, 0.13, h * 0.6, beam, 0.35)
+      for (let k = 0; k < 4; k++)
+        tube(
+          x,
+          h * (0.43 + k * 0.14),
+          z,
+          0.01,
+          h * 0.48,
+          k % 2 ? 0x11282a : 0x142428,
+          h * (0.21 - k * 0.029),
+        )
+    }
+    for (let j = 0; j < 14; j++) {
+      let x = 2 * j - 14,
+        z = s > 0 ? 20 : -9,
+        h = 8 + random() * 7
+      tube(x, h * 0.44, z, 0.14, h * 0.9, black, 0.29)
+      for (let k = 0; k < 4; k++)
+        tube(
+          x,
+          h * (0.39 + 0.17 * k),
+          z,
+          0.04,
+          h * 0.57,
+          0x112326,
+          h * (0.21 - k * 0.028),
+        )
+    }
+  }
+  // The bungalow and its wraparound timber verandah
+  box(0, 1.95, -2.58, 12, 3.9, 5.2, cream)
+  box(0, 0.44, 0.07, 12, 0.87, 0.22, rock)
+  for (let s of [-1, 1]) {
+    box(3.13 * s, 4.73, -2.49, 7.1, 0.24, 6.84, beam).rotation.z = -s * 0.325
+    for (let k = 0; k < 30; k++)
+      box(
+        3.13 * s,
+        4.88,
+        -5.82 + k * 0.227,
+        7.12,
+        0.07,
+        0.07,
+        0x382f2c,
+      ).rotation.z = -s * 0.325
+    for (let i = 0; i < 13; i++)
+      box(
+        s * (i * 0.46 + 0.23),
+        3.94,
+        0.043,
+        0.46,
+        3.88 - i * 0.302,
+        0.09,
+        wood,
+      )
+    for (let x of [1.94, 4.68]) {
+      box(s * x, 1.84, 1.99, 0.17, 3.3, 0.17, wood)
+      box(s * x, 0.59, 1.99, 0.33, 0.81, 0.33, rock)
+      box(s * x, 3.07, 1.99, 0.115, 1.15, 0.1, beam).rotation.z = 0.83
+    }
+    let x = s * 3.22
+    box(x, 1.96, 0.15, 2.05, 1.8, 0.16, beam)
+    box(
+      x,
+      1.96,
+      0.242,
+      1.87,
+      1.62,
+      0.035,
+      s === 1 ? flat(0xd18c56) : flat(0x446479),
+    )
+    for (let i = -2; i <= 2; i++)
+      box(x + i * 0.463, 1.96, 0.28, 0.047, 1.72, 0.06, beam)
+    for (let i of [1.11, 1.67, 2.27, 2.79])
+      box(x, i, 0.28, 1.98, 0.058, 0.06, beam)
+    for (let a of [-1, 1])
+      for (let i = 0; i < 4; i++)
+        tube(x + a * (0.6 + i * 0.08), 1.98, 0.32, 0.064, 1.63, 0x683735, 0.078)
+    box(x, 1.12, 2.01, 2.63, 0.084, 0.11, beam)
+    for (let i = -6; i <= 6; i++)
+      box(x + i * 0.212, 0.71, 2.01, 0.056, 0.84, 0.06, wood)
+    glow(x, 1.94, 0.42, 2.88, s === 1 ? 0xff9b49 : 0x689eba)
+  }
+  box(0, 0.126, 1.02, 10, 0.39, 2.19, wood)
+  box(0, 0.06, 2.28, 3.8, 0.24, 0.37, rock)
+  box(0, 0, 2.66, 3.8, 0.16, 0.39, rock)
+  box(0, 3.57, 0.94, 10.45, 0.179, 3.14, beam).rotation.x = 0.19
+  box(0, 3.24, 2.37, 10.44, 0.23, 0.14, wood)
+  box(0, 1.52, 0.12, 1.55, 2.57, 0.18, beam)
+  box(0, 1.5, 0.235, 1.29, 2.39, 0.12, wood)
+  for (let x of [-0.29, 0.29])
+    for (let y of [0.99, 2.09]) {
+      box(x, y, 0.31, 0.47, 0.93, 0.05, beam)
+      box(x, y, 0.34, 0.4, 0.84, 0.04, wood)
+    }
+  tube(0.44, 1.41, 0.41, 0.073, 0.084, 0xc98839)
+  sign(1.18, 1.92, 0.22, 0.59, 0.29, 'No. 6')
+  light(0, 2.87, 1.14, 0xffad5b, 7.4, 6.5)
+  glow(0, 2.91, 1.24, 2.1, 0xff9940)
+  tube(0, 3.08, 1.1, 0.13, 0.32, gold)
+  tube(0, 3.28, 1.1, 0.095, 0.2, black, 0.28)
+  for (let x = -4.75; x <= 4.8; x += 0.24)
+    tube(
+      x,
+      3.05 + 0.064 * Math.cos(x * 3),
+      2.41,
+      0.019,
+      0.27 + random() * 0.21,
+      0xa25223,
+      0.055,
+    )
+  // Iron gate, postal box and roadside lamp
+  const leaves = []
+  for (let s of [-1, 1]) {
+    box(s * 4.81, 0.51, 9, 7.1, 1.05, 0.35, rock)
+    for (let j = 0; j < 32; j++)
+      tube(s * (1.44 + j * 0.22), 1.25, 9, 0.024, 0.91, black)
+    box(s * 4.81, 1.53, 9, 7.15, 0.066, 0.086, black)
+    box(s * 1.39, 1.02, 9, 0.39, 2.1, 0.48, rock)
+    box(s * 1.39, 2.07, 9, 0.51, 0.11, 0.59, beam)
+    const hinge = put(new T.Group(), s * 1.2, 0, 9)
+    leaves.push(hinge)
+    for (let i = 0; i < 7; i++) {
+      let x = -s * (0.095 + i * 0.166),
+        h = 1.44 + 0.05 * i
+      tube(x, h / 2 + 0.09, 0, 0.027, h, black, 0.027, hinge)
+      tube(x, h + 0.09, 0, 0.002, 0.145, black, 0.061, hinge)
+    }
+    for (let y of [0.27, 1.25])
+      box(-s * 0.585, y, 0, 1.17, 0.065, 0.08, beam, hinge)
+  }
+  box(2.08, 1.21, 9.19, 0.79, 0.58, 0.25, 0x8c3025)
+  sign(2.08, 1.22, 9.325, 0.71, 0.31, 'NIGHT KITCHEN', '#d5be8c', '#421c13')
+  tube(-2.87, 2.42, 9.62, 0.074, 4.91, black)
+  box(-2.46, 4.86, 9.62, 1.01, 0.063, 0.08, black)
+  tube(-2.04, 4.68, 9.62, 0.16, 0.34, gold)
+  tube(-2.04, 4.88, 9.62, 0.081, 0.26, black, 0.34)
+  glow(-2.04, 4.66, 9.62, 3.58, 0xffb55e)
+  light(-2.04, 4.36, 9.72, 0xffb574, 17, 10)
+  for (let i = 0; i < 3; i++) {
+    const wire = new T.CatmullRomCurve3([
+      new T.Vector3(-14, 6, 9 + i * 0.28),
+      new T.Vector3(-8, 4.14, 9 + i * 0.28),
+      new T.Vector3(-2.86, 4.78, 9 + i * 0.28),
+      new T.Vector3(6, 3.96, 9 + i * 0.28),
+      new T.Vector3(16, 6.44, 9 + i * 0.28),
+    ])
+    shape(new T.TubeGeometry(wire, 26, 0.016, 4, false), 0, 0, 0, black)
+  }
+  const car = put(new T.Group(), -3.53, 0, 12.52)
+  box(0, 0.58, 0, 4.27, 0.68, 1.7, 0xc2b187, car)
+  box(0.11, 1.15, 0, 2.36, 0.69, 1.59, 0x17212a, car)
+  box(0.11, 1.55, 0, 2.57, 0.115, 1.78, 0xd9ceb6, car)
+  box(0, 1.71, 0, 0.67, 0.23, 0.33, gold, car)
+  for (let s of [-1, 1]) {
+    for (let j of [-1, 1]) {
+      tube(
+        s * 1.37,
+        0.384,
+        j * 0.83,
+        0.368,
+        0.2,
+        black,
+        0.368,
+        car,
+      ).rotation.x = pi / 2
+      tube(
+        s * 1.37,
+        0.384,
+        j * 0.943,
+        0.2,
+        0.042,
+        0x83786a,
+        0.2,
+        car,
+      ).rotation.x = pi / 2
+      box(0.1 + s * 1.17, 1.19, j * 0.78, 0.095, 0.65, 0.069, 0xbcae89, car)
+    }
+    box(0.08, 1.19, s * 0.8, 0.085, 0.62, 0.054, 0xbcae89, car)
+    box(2.14, 0.653, s * 0.62, 0.086, 0.244, 0.35, flat(0xff270e), car)
+    glow(2.23, 0.653, s * 0.62, 1.37, 0xff2205, car)
+  }
+  const tails = light(-0.28, 0.66, 12.5, 0xff1b06, 3, 3)
+  const watchers = [-1, 1, 0].map((s) => {
+    let a = visitor.clone()
+    scene.add(a)
+    a.position.set(s * 1.91, 0, 10.46 + Math.abs(s) * 0.73)
+    a.rotation.y = pi
+    a.visible = false
+    return a
+  })
+  const drops = new Float32Array(6 * 2400)
+  for (let i = 0; i < drops.length; i += 6) {
+    drops[i] = random() * 18 - 9
+    drops[i + 1] = random() * 8
+    drops[i + 2] = random() * 17
+    drops[i + 3] = drops[i] + 0.024
+    drops[i + 4] = drops[i + 1] + 0.158
+    drops[i + 5] = drops[i + 2]
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.BufferAttribute(drops, 3))
+  scene.add(
+    new T.LineSegments(
+      geo,
+      new T.LineBasicMaterial({
+        color: 0xc5e2ff,
+        transparent: true,
+        opacity: 0.26,
+      }),
+    ),
+  )
+  bake()
+  let angle = 0
+  return {
+    scene,
+    update(dt, age, open, storm, cctv) {
+      for (let i = 1; i < drops.length; i += 6) {
+        let delta = dt * (7 + (i % 4))
+        if (drops[i] - delta < 0) delta -= 8
+        drops[i] -= delta
+        drops[i + 3] -= delta
+      }
+      geo.attributes.position.needsUpdate = true
+      angle = Math.min(1.55, angle + dt * 2.5)
+      if (!open) angle = 0
+      leaves[0].rotation.y = angle
+      leaves[1].rotation.y = -angle
+      sky.intensity = 0.85 + storm * 2.6
+      car.position.x =
+        -3.53 - Math.min(28, 0.84 * Math.pow(Math.max(0, age - 0.65), 2))
+      car.visible = age < 7
+      tails.position.x = car.position.x + 2.25
+      tails.intensity = car.visible ? 3 : 0
+      watchers.forEach((o) => (o.visible = cctv))
+    },
+  }
+}
+export function cellar(visitor) {
+  const { scene, box, tube, flat, light, glow, sign, shape, bake } = location(
+    0x100e12,
+    0.085,
+  )
+  const rock = stone(),
+    iron = 0x352821,
+    wood = new T.MeshLambertMaterial({ map: timber() })
+  scene.add(new T.HemisphereLight(0x97bce3, 0x8d4b28, 0.49))
+  box(0, -0.12, 0, 7.8, 0.24, 8.6, rock)
+  for (let s of [-1, 1]) {
+    box(3.79 * s, 1.73, 0, 0.32, 3.6, 8.62, rock)
+    box(2.44 * s, 1.7, 3.28, 2.61, 3.5, 0.25, rock)
+    box(1.23 * s, 2.31, 5, 0.18, 4.82, 4.15, rock)
+    for (let z = -4; z < 3; z += 1.74)
+      box(3.44 * s, 1.71, z, 0.22, 3.52, 0.28, wood)
+    tube(3.24 * s, 2.76, -0.44, 0.086, 6.88, iron).rotation.x = Math.PI / 2
+    for (let j = 0; j < 3; j++) {
+      box(3.36 * s, 0.64 + j * 0.71, 0.56, 0.49, 0.068, 2.98, wood)
+      for (let i = 0; i < 8; i++) {
+        let x = 3.38 * s,
+          z = -0.67 + i * 0.355,
+          y = 0.83 + j * 0.71
+        tube(x, y, z, 0.135, 0.32, i % 3 ? 0x60524a : 0x887045)
+        tube(x, y + 0.163, z, 0.141, 0.051, iron)
+        tube(x, y, z, 0.138, 0.096, 0xb8a07d)
+      }
+    }
+  }
+  box(0, 1.7, -4.24, 7.66, 3.5, 0.23, rock)
+  box(0, 3.55, -0.4, 7.6, 0.16, 7.57, rock)
+  for (let i = 0; i < 13; i++)
+    box(0, (i + 0.5) * 0.14 - 0.09, 3.15 + i * 0.303, 2.25, 0.18, 0.312, wood)
+  box(0, 3, 7, 2.4, 4.2, 0.18, wood)
+  sign(0, 3.22, 6.89, 0.72, 0.24, 'KITCHEN').rotation.y = Math.PI
+  light(0, 3.28, 5.94, 0x799fcc, 4.7, 6.3)
+  const ring = draw((c) => {
+    c.strokeStyle = '#da6338'
+    c.lineWidth = 5
+    c.translate(256, 256)
+    for (let r of [115, 177, 226, 239]) {
+      c.beginPath()
+      c.arc(0, 0, r, 0, Math.PI * 2)
+      c.stroke()
+    }
+    for (let i = 0; i < 12; i++) {
+      c.rotate(Math.PI / 6)
+      c.beginPath()
+      c.moveTo(-41, 108)
+      c.lineTo(0, 224)
+      c.lineTo(41, 108)
+      c.stroke()
+    }
+  })
+  const symbol = new T.MeshBasicMaterial({
+    map: ring,
+    transparent: true,
+    opacity: 0.67,
+    depthWrite: false,
+  })
+  shape(new T.PlaneGeometry(5.4, 5.4), 0, 0.024, -0.4, symbol).rotation.x =
+    -Math.PI / 2
+  shape(new T.PlaneGeometry(2.35, 2.35), 0, 1.96, -4.098, symbol)
+  const lamps = sequence.map((k, i) => {
+    let [x, , z] = cellarTargets[k]
+    tube(x, 0.446, z, 0.38, 0.88, iron, 0.46)
+    tube(x, 0.93, z, 0.46, 0.12, wood)
+    tube(x, 1.035, z, 0.315, 0.086, 0xe5d1a3, 0.233)
+    tube(x, 1.238, z, 0.059, 0.343, 0xd2bf89)
+    const flame = tube(x, 1.477, z, 0.003, 0.143, flat(0xffef9e), 0.035, scene)
+    const halo = glow(x, 1.5, z, 1.28, 0xff8d23),
+      lamp = light(x, 1.57, z, 0xff8e38, 3, 4.67)
+    const plaque = sign(x, 0.737, z + 0.423, 0.686, 0.233, k.toUpperCase())
+    if (x !== 0) {
+      plaque.rotation.y = -Math.sign(x) * 0.65
+      plaque.position.x -= Math.sign(x) * 0.247
+      plaque.position.z -= 0.066
+    }
+    return { flame, halo, lamp }
+  })
+  box(0, 0.41, 0.05, 1.43, 0.81, 0.86, wood)
+  box(0, 0.833, 0.05, 1.53, 0.08, 0.94, iron)
+  for (let s of [-1, 1]) {
+    box(s * 0.214, 0.89, 0.03, 0.428, 0.083, 0.57, 0xe9d0a1).rotation.z =
+      s * 0.078
+    for (let i = 0; i < 12; i++)
+      box(
+        s * 0.215,
+        0.935,
+        -0.162 + i * 0.032,
+        0.315,
+        0.005,
+        0.011,
+        i === 6 ? 0x841d0c : 0x57443a,
+      ).rotation.z = s * 0.078
+  }
+  sign(0, 0.616, 0.489, 1.17, 0.34, 'RETURNS   /   1989')
+  const overhead = light(0, 2.37, 0.05, 0xd78850, 1.76, 4.42)
+  tube(0, 3.04, 0.05, 0.021, 0.94, iron)
+  tube(0, 2.64, 0.05, 0.09, 0.19, iron, 0.22)
+  tube(0, 2.51, 0.05, 0.062, 0.12, flat(0xffbf87))
+  const figures = [-1, 1].map((s) => {
+    const f = visitor.clone()
+    f.position.set(s * 1.59, 0, -3.45)
+    scene.add(f)
+    return f
+  })
+  bake()
+  return {
+    scene,
+    update(t, count, watching) {
+      lamps.forEach(({ flame, halo, lamp }, i) => {
+        flame.visible = halo.visible = i >= count
+        lamp.intensity = flame.visible ? 3 + Math.sin(15 * t + i) * 0.2 : 0
+      })
+      overhead.intensity = count === 3 ? 4.3 : 1.66 + 0.14 * Math.cos(t * 23)
+      figures.forEach((f, i) => {
+        f.visible = watching || count > i
+        f.position.z = watching ? -3.5 : -3.5 + count * 0.56
+      })
+    },
+  }
+}

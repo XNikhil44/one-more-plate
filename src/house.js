@@ -394,16 +394,37 @@ export function house(scene) {
   table(-1.35, 3.81, 2.39, 0.68)
   lamp(-2.12, 0.815, 3.73)
   plant(-0.59, 0.82, 3.77, 0.66)
-  for (let i = 0; i < 4; i++)
-    box(
-      -1.51,
-      0.838 + 0.059 * i,
-      3.78,
-      0.32,
-      0.053,
-      0.41,
-      i % 2 ? dark : 0x68402c,
-    ).rotation.y = i * 0.119
+  // Security CRT faces the dining table.
+  box(-1.34, 1.14, 3.81, 0.81, 0.65, 0.54, iron)
+  box(-1.34, 1.17, 3.522, 0.735, 0.515, 0.065, 0x14181a)
+  const scan = draw((c) => {
+    c.fillStyle = '#1a373b'
+    c.fillRect(0, 0, 512, 512)
+    for (let i = 0; i < 512; i += 3) {
+      c.fillStyle = 'rgba(157,226,192,' + random() * 0.24 + ')'
+      c.fillRect(0, i, 512, 1)
+    }
+    c.fillStyle = '#b1ded4'
+    c.font = '38px monospace'
+    c.fillText('CAM 01  /  GATE', 38, 92)
+    c.font = 'bold 68px monospace'
+    c.fillText('STANDBY', 82, 282)
+  })
+  face(-1.34, 1.17, 3.486, 0.68, 0.461, flat(0xffffff, scan), Math.PI)
+  box(-1.05, 0.883, 3.527, 0.036, 0.017, 0.033, flat(0xff3c19))
+  box(4.78, 0.021, -0.457, 1.13, 0.04, 1.18, walnut)
+  for (let i = 0; i < 6; i++)
+    box(4.324 + i * 0.18, 0.047, -0.457, 0.168, 0.022, 1.102, oak)
+  for (let z of [-0.87, -0.06]) box(4.78, 0.067, z, 1.077, 0.023, 0.079, iron)
+  box(4.78, 0.085, -0.457, 0.24, 0.045, 0.153, brass)
+  const pull = mesh(
+    new T.TorusGeometry(0.09, 0.017, 6, 18),
+    brass,
+    4.78,
+    0.114,
+    -0.457,
+  )
+  pull.rotation.x = -1.22
   // kitchen
   box(5.52, 0.45, -3.016, 3.13, 0.9, 0.95, 0x54655c)
   block(5.52, -3.016, 3.13, 0.95)

@@ -26,5 +26,85 @@ test('Each stage has a time and every action has a destination', () => {
   assert.equal(tasks.length, times.length)
   for (let a of actions) if (a) assert.ok(targets[a])
   assert.equal(code, '213')
-  assert.deepEqual(Object.keys(ending).sort(), ['door', 'second'])
+  assert.deepEqual(Object.keys(ending).sort(), ['door', 'release', 'second'])
+})
+import {
+  yardAllowed,
+  cellarAllowed,
+  cellarHeight,
+  sequence,
+  snuff,
+  tension,
+  feeds,
+  cellarTargets,
+} from './src/night.js'
+test('A locked gate blocks the road and an open one leads to the porch', () => {
+  assert.equal(yardAllowed(0, 9, false), false)
+  for (let z = 13; z > 1; z -= 0.1) assert.ok(yardAllowed(0, z, true))
+  assert.equal(yardAllowed(1.3, 9, true), false)
+})
+test('A wrong candle resets the ritual. Spent wicks are inert.', () => {
+  assert.equal(snuff(1, sequence[2]), 0)
+  assert.equal(snuff(1, sequence[0]), 1)
+  assert.equal(
+    feeds
+      .slice()
+      .reverse()
+      .reduce((n, f) => snuff(n, f.mark), 0),
+    3,
+  )
+})
+test('Cellar stairs connect to all three witnesses around the plinth', () => {
+  assert.ok(cellarHeight(6) > 1.3)
+  assert.ok(!cellarAllowed(0, 0))
+  const seen = new Set(),
+    queue = [[0, 62]]
+  for (const [x, z] of queue) {
+    const k = x + ',' + z
+    if (seen.has(k) || !cellarAllowed(x / 10, z / 10)) continue
+    seen.add(k)
+    queue.push([x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1])
+  }
+  for (const [name, [a, , c]] of Object.entries(cellarTargets))
+    assert.ok(
+      [...seen].some((k) => {
+        const [x, z] = k.split(',')
+        return Math.hypot(x / 10 - a, z / 10 - c) < 1.25
+      }),
+      name,
+    )
+})
+test('Breathing is safe before the cue. Holding Space reduces noise.', () => {
+  assert.equal(tension(12, 0, false, 0.1), 0)
+  let quiet = 0,
+    loud = 0
+  for (let t = 13; t < 18; t += 0.05) {
+    quiet = tension(t, quiet, t > 14, 0.05)
+    loud = tension(t, loud, false, 0.05)
+  }
+  assert.equal(quiet, 0)
+  assert.ok(loud >= 1)
+})
+import { searchRoute, clearPath } from './src/night.js'
+test('A visitor routes around the table and through the bedroom door', () => {
+  const blocks = [
+    [-0.79, 0.79, -1.78, 0.68],
+    [0.8, 1.28, -0.22, 0.45],
+    [-1.28, -0.8, -0.22, 0.45],
+  ]
+  const walkable = (x, z) => allowed(x, z, blocks)
+  assert.ok(!clearPath(0, 2, 0, -2.6, walkable))
+  for (let [x, z, a, b] of [
+    [0, 2, 0, -2.6],
+    [1.62, 3.78, -6.12, 1.08],
+    [7, -1.5, -6.12, 1.08],
+  ]) {
+    const path = searchRoute(x, z, a, b, walkable)
+    assert.deepEqual(path.at(-1), [a, b])
+    for (const [u, v] of path) {
+      assert.ok(clearPath(x, z, u, v, walkable))
+      x = u
+      z = v
+    }
+  }
 })

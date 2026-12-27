@@ -1,4 +1,19 @@
 import * as T from 'three'
+import { yard, cellar } from './locations'
+import {
+  searchRoute,
+  clearPath,
+  yardTargets,
+  cellarTargets,
+  feeds,
+  sequence,
+  snuff,
+  yardHeight,
+  cellarHeight,
+  yardAllowed,
+  cellarAllowed,
+  tension,
+} from './night'
 import { house } from './house'
 import { draw } from './surfaces'
 const $ = (id) => document.getElementById(id)
@@ -70,6 +85,281 @@ let mode = 'title',
   nextStorm = 16
 const cameraDir = new T.Vector3()
 const set = (id, v) => ($(id).textContent = v)
+let area = 'house',
+  arrived = 0,
+  opened = false,
+  seen = 0,
+  feed = 0,
+  extinguished = 0,
+  breath = 0,
+  visited = false,
+  freeze = 0
+const outside = yard(boy),
+  below = cellar(boy)
+const securityCam = new T.PerspectiveCamera(67, cam.aspect, 0.05, 55)
+const backupKey = 'omp.v2.checkpoint'
+function save(n) {
+  try {
+    localStorage.setItem(backupKey, JSON.stringify({ step: n, seen, visited }))
+  } catch {}
+}
+function load() {
+  try {
+    const data = JSON.parse(localStorage.getItem(backupKey))
+    if (data && [0, 5, 7, 9].includes(data.step)) return data
+  } catch {}
+}
+function spawn(where, a, b, angle = 0, tilt = -0.07) {
+  area = where
+  x = a
+  z = b
+  yaw = angle
+  pitch = tilt
+  walk = 0
+  focus = ''
+  keys.clear()
+  const world =
+    where === 'yard' ? outside.scene : where === 'cellar' ? below.scene : scene
+  world.add(torch, torch.target)
+  torchOn = where === 'cellar'
+  say('')
+  refresh()
+}
+function objective() {
+  if (area === 'yard')
+    return opened
+      ? 'Follow the path to the front door.'
+      : 'Open the iron gate of No. 6.'
+  if (area === 'cellar')
+    return extinguished === 3
+      ? 'Open the ledger on the central plinth.'
+      : 'Put out the three candles in reverse camera order.   ' +
+          extinguished +
+          ' / 3'
+  if (step === 5 && seen !== 7)
+    return 'Check the CCTV monitor beside the front door.'
+  if (step === 9) return 'Leave, serve him, or unlock the kitchen floor hatch.'
+  return tasks[step]
+}
+function action() {
+  if (area === 'yard') return opened ? 'porch' : 'gate'
+  if (area === 'cellar') return sequence[extinguished] || 'ledger'
+  return step === 5 && seen !== 7 ? 'monitor' : actions[step]
+}
+function refresh() {
+  set(
+    'time',
+    area === 'yard'
+      ? 'KAIRI BEND   /   10:12 PM'
+      : area === 'cellar'
+        ? 'COLD STORE   /   11:06 PM'
+        : 'NO. 6    /    ' + times[step] + ' PM',
+  )
+  set('task', objective())
+  set('focus', '')
+}
+function allTargets() {
+  return area === 'yard'
+    ? yardTargets
+    : area === 'cellar'
+      ? cellarTargets
+      : targets
+}
+function floorHeight() {
+  return area === 'yard'
+    ? yardHeight(z)
+    : area === 'cellar'
+      ? cellarHeight(z)
+      : 0
+}
+function canWalk(a, b) {
+  return area === 'yard'
+    ? yardAllowed(a, b, opened)
+    : area === 'cellar'
+      ? cellarAllowed(a, b)
+      : allowed(a, b, blocks)
+}
+function openFeed(n) {
+  feed = (n + feeds.length) % feeds.length
+  const channel = feeds[feed]
+  mode = 'camera'
+  keys.clear()
+  unlock()
+  $('hud').hidden = true
+  $('camera').hidden = false
+  document.body.classList.add('watching')
+  securityCam.position.set(...channel.from)
+  securityCam.lookAt(...channel.at)
+  seen |= 1 << feed
+  freeze = 0.24
+  fx('static')
+  set('channel', 'CAM 0' + (feed + 1) + '   /   ' + channel.name.toUpperCase())
+  set('mark', channel.mark.toUpperCase())
+  set(
+    'watch',
+    [
+      'Three people outside. I never heard the gate.',
+      'That raincoat was in my wardrobe.',
+      'That room is under our kitchen. There’s a ring in the floor.',
+    ][feed],
+  )
+  set(
+    'count',
+    seen === 7
+      ? 'All feeds checked. Read Nani’s book.'
+      : 'Check all three feeds   ·   ' +
+          seen.toString(2).replaceAll('0', '').length +
+          ' / 3',
+  )
+  if (step === 9)
+    set('count', 'Nani’s note   /   Put out the lights in reverse order.')
+}
+function closeFeed() {
+  $('camera').hidden = true
+  document.body.classList.remove('watching')
+  $('hud').hidden = false
+  fx('click')
+  if (step === 5) {
+    save(5)
+    say(
+      seen === 7
+        ? 'The man in the dining room was gone. I hadn’t heard him leave.'
+        : 'I needed to check the other feeds.',
+      4,
+    )
+  }
+  refresh()
+  resume()
+}
+$('switch').onclick = () => openFeed(feed + 1)
+$('back').onclick = closeFeed
+function film(dt) {
+  const recording = [outside.scene, scene, below.scene][feed]
+  if (feed === 0) outside.update(dt, 10, true, 0, true)
+  if (feed === 1) {
+    home.update(t, dt, step, 0, 0, false)
+    boy.visible = true
+    boy.position.set(1.69, 0, -0.54)
+    boy.rotation.set(0, -0.77 + 0.08 * Math.sin(t), 0)
+  }
+  if (feed === 2) below.update(t, 0, true)
+  freeze = Math.max(0, freeze - dt)
+  $('burst').style.opacity = freeze * 3
+  const secs = Math.floor(t) % 60
+  set(
+    'stamp',
+    '19 / 07 / 08     ' +
+      (step === 9 ? '23:02:' : '22:41:') +
+      String(secs).padStart(2, '0'),
+  )
+  securityCam.aspect = cam.aspect
+  securityCam.updateProjectionMatrix()
+  torch.intensity = 0
+  renderer.render(recording, securityCam)
+  boy.visible = false
+}
+function outdoorAction(k) {
+  if (k === 'gate') {
+    if (opened) return say('The gate wouldn’t stay shut.')
+    opened = true
+    refresh()
+    fx('gate')
+    say('The padlock was still warm.')
+    return
+  }
+  if (k === 'letter')
+    return popup(
+      'notice',
+      'NIGHT KITCHEN   /   HOUSEHOLD 06',
+      'Final collection',
+      '<p>Two meals supplied. One vessel outstanding.</p><p>Please leave the kitchen light on until the collector arrives. Do not send the boy out alone.</p><p><i>Signed in the space for the customer was my name.</i></p>',
+      [['Put it back', resume]],
+      'paper',
+    )
+  if (k === 'porch') {
+    spawn('house', 1.64, 2.32, pi, -0.09)
+    progress(0)
+    save(0)
+    fx('gate')
+    messages()
+  }
+}
+function cellarAction(k) {
+  if (k === 'stairs') {
+    spawn('house', 4.79, -1.73, pi, -0.59)
+    fx('gate')
+    say('I could still leave through the front door.')
+    return
+  }
+  if (k === 'ledger') {
+    if (extinguished !== 3)
+      return popup(
+        'ledger',
+        'NIGHT KITCHEN    /    KEYHOLDER',
+        'The return ritual',
+        '<p>Every name has three witnesses. Each camera bears a witness’s mark. Snuff their candles from the last camera to the first.</p><p>When the ledger opens, take both slips. Tear them together.</p><p><i>The cooks kept the receipts. Nani kept the instructions for undoing them.</i></p>',
+        [['Close', resume]],
+        'paper',
+      )
+    popup(
+      'release',
+      '19 JULY 1989   /   COPY 02',
+      'No balance due',
+      '<p>Two photos. The same gap between our teeth. In one, a little hand was reaching past the camera.</p><p>Someone behind me took the other end of the paper.</p>',
+      [
+        [
+          'Tear the slips together',
+          () => {
+            $('overlay').hidden = true
+            finish('release')
+          },
+        ],
+        ['Leave them', resume],
+      ],
+      'paper',
+    )
+    return
+  }
+  const next = snuff(extinguished, k)
+  if (next === extinguished) return say('The wick was cold.')
+  extinguished = next
+  refresh()
+  if (next === 0) {
+    fx('alarm')
+    say('They all lit up again. Last camera first.')
+    return
+  }
+  fx('breath')
+  say(
+    [
+      '',
+      'One pair of shoes in the dark.',
+      'Another pair. Closer.',
+      'The lock on the ledger snapped.',
+    ][next],
+  )
+}
+function continueGame() {
+  let data = load()
+  if (!data) return startGame()
+  start()
+  $('menu').hidden = true
+  $('hud').hidden = false
+  opened = true
+  seen = data.seen || 0
+  visited = data.visited || false
+  spawn('house', 1.64, 2.32, pi, -0.09)
+  if (data.step === 7) return danger()
+  if (data.step === 5) spawn('house', 0.87, 2.04, 2.24, -0.22)
+  if (data.step === 9) spawn('house', -6.58, 1.89, -pi / 2, 0)
+  progress(data.step)
+  messages()
+}
+if (load()) {
+  $('continue').hidden = false
+  $('continue').onclick = continueGame
+}
+
 let ignoreUntil = 0
 document.addEventListener('pointerlockchange', () => {
   ignoreUntil = performance.now() + 165
@@ -92,8 +382,7 @@ function say(line, d = 5) {
 function progress(n) {
   $('keys').hidden = n === 8
   step = n
-  set('time', 'NO. 6    /    ' + times[step] + ' PM')
-  set('task', tasks[step])
+  refresh()
   if (texts.some(([s]) => s === n)) {
     unread = true
     fx('sms')
@@ -132,7 +421,7 @@ function help() {
     'help',
     'HOW TO PLAY',
     'Controls',
-    '<p>WASD to walk. Hold Shift to hurry. Use the mouse to look or drag if the cursor is free. Arrow keys also turn and tilt.</p><p>Aim the dot at an object and press E. Look down at low objects. Press M for Ma’s texts, H for a hint, F for the torch and P to pause.</p><p>Take your time until you hear a key in the door.</p>',
+    '<p>WASD to walk. Hold Shift to hurry. Use the mouse to look or drag if the cursor is free. Arrow keys also turn and tilt. Hold Q for a closer look.</p><p>Aim the dot at an object and press E. Look down at low objects. Press M for Ma’s texts, H for a hint, F for the torch and P to pause.</p><p>CCTV uses 1–3 to switch channels and E to exit. In the wardrobe, hold Space when the visitor gets close. Progress saves at key scenes if browser storage is available.</p>',
     [
       [
         'Back',
@@ -151,9 +440,9 @@ function help() {
 function pause() {
   popup(
     'pause',
-    'NO. 6    /    ' + times[step] + ' PM',
+    $('time').textContent,
     'Paused',
-    '<p>' + tasks[step] + '</p>',
+    '<p>' + objective() + '</p>',
     [
       ['Resume', resume],
       ['Controls', help],
@@ -174,6 +463,17 @@ function sound() {
 $('sound').onclick = sound
 $('help').onclick = help
 function messages() {
+  if (area === 'yard') {
+    $('dot').hidden = true
+    return popup(
+      'sms',
+      'INBOX / 10:12 PM',
+      'Ma',
+      '<p>I left the gate unlocked. Check the mailbox if the Kitchen sent anything.</p><p>Go straight up the path. Take the brass key out of your pocket before you get soaked.</p>',
+      [['M   Close', resume]],
+      'sms',
+    )
+  }
   unread = false
   $('dot').hidden = true
   popup(
@@ -193,13 +493,33 @@ function startGame() {
   start()
   $('menu').hidden = true
   $('hud').hidden = false
-  progress(0)
+  opened = false
+  arrived = 0
+  seen = 0
+  visited = false
+  extinguished = 0
+  try {
+    localStorage.removeItem(backupKey)
+  } catch {}
+  spawn('yard', 0, 12.98, 0.11, 0.064)
   popup(
     'opening',
     '19 JULY 2008    /    KAIRI BEND',
     'One night at Nani’s',
-    '<p>I was twenty when we sold my grandmother’s house. Ma had broken her wrist, so I went up alone to pack the last few boxes.</p><p>As I got out, the taxi driver asked if my brother still worked nights.</p><p>I was an only child.</p>',
-    [['Read Ma’s texts', messages]],
+    '<p>I was twenty when we sold my grandmother’s house. Ma had broken her wrist, so I went up alone to pack the last few boxes.</p><p>The taxi driver stopped at our gate. “Your brother still working nights?”</p><p>I was an only child.</p>',
+    [
+      [
+        'Step out of the taxi',
+        () => {
+          resume()
+          fx('taxi')
+          say(
+            'He didn’t wait for me to answer.  [ W ]  Walk   ·   [ E ]  Use',
+            5,
+          )
+        },
+      ],
+    ],
   )
 }
 $('begin').onclick = startGame
@@ -258,6 +578,17 @@ function tin(attempt = '') {
   }
 }
 function danger() {
+  pursuit = []
+  hunting = false
+  replan = 0
+  footAt = 0
+  heardUntil = 0
+  save(7)
+  breath = 0
+  boy.visible = false
+  boy.position.set(1.62, 0, 3.78)
+  boy.rotation.set(0, pi, 0)
+  $('breathing').hidden = true
   x = -6.12
   z = 1.08
   yaw = 2.14
@@ -274,6 +605,37 @@ function danger() {
 function interact() {
   if (!focus || heat > 0) return
   let a = focus
+  if (area === 'yard') return outdoorAction(a)
+  if (area === 'cellar') return cellarAction(a)
+  if (a === 'monitor') {
+    if (step < 5)
+      return say('Nani installed cameras after the last break-in. No signal.')
+    if (step === 7) return say('No time. I needed to hide.')
+    return openFeed(0)
+  }
+  if (a === 'hatch') {
+    if (step !== 9)
+      return say('A brass lock. I didn’t know there was a room down there.')
+    const first = !visited
+    visited = true
+    save(9)
+    spawn('cellar', 0, 6.31, 0, -0.44)
+    fx('gate')
+    if (first)
+      return popup(
+        'cellar',
+        'COLD STORE   /   BACK OF THE KEY TAG',
+        'In Nani’s handwriting',
+        '<p>If they come to take you, put out the three witnesses. Follow the camera marks in reverse. Then tear up the ledger slips.</p><p>You can return upstairs at any time. The steps are behind you.</p>',
+        [['Go down', resume]],
+        'paper',
+      )
+    return
+  }
+  if (step === 5 && seen !== 7 && a === 'book')
+    return say(
+      'The monitor beside the front door had started buzzing. I had to check it first.',
+    )
   if (step === 9 && (a === 'door' || a === 'second')) {
     finish(a)
     return
@@ -337,6 +699,7 @@ function interact() {
             'Hang up',
             () => {
               progress(5)
+              save(5)
               storm = 1
               fx('storm')
               messages()
@@ -353,12 +716,20 @@ function interact() {
       timer = 9
       $('slats').hidden = false
       torchOn = false
-      say('I held the handles together from inside.')
+      say('I heard him coming. Hold SPACE when he reaches the wardrobe.', 3.6)
       break
   }
 }
 function finish(which) {
   mode = 'end'
+  $('slats').hidden = true
+  $('breathing').hidden = true
+  $('continue').hidden = true
+  if (which !== 'caught') {
+    try {
+      localStorage.removeItem(backupKey)
+    } catch {}
+  }
   unlock()
   $('hud').hidden = true
   $('menu').hidden = false
@@ -368,7 +739,9 @@ function finish(which) {
     ? [
         'He found me.',
         '“Ma said I could have my room back.”',
-        'Hide in the wardrobe before he reaches the bedroom.',
+        step === 8
+          ? 'Hold Space until the visitor steps away.'
+          : 'Hide in the wardrobe before he reaches the bedroom.',
       ]
     : ending[which]
   fx(lost ? 'alarm' : 'plate')
@@ -376,9 +749,9 @@ function finish(which) {
     'eyebrow',
     lost
       ? '10:54 PM    /    BEDROOM'
-      : which === 'door'
-        ? 'ENDING   I / II'
-        : 'ENDING   II / II',
+      : 'ENDING    ' +
+          { door: 'I', second: 'II', release: 'III' }[which] +
+          ' / III',
   )
   set('desc', a + '\n\n' + b)
   $('desc').style.whiteSpace = 'pre-line'
@@ -412,7 +785,15 @@ $('world').onclick = () => {
 }
 document.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase()
+  if (e.code === 'Space' && mode === 'play') e.preventDefault()
   if (e.repeat) return
+  if (mode === 'camera') {
+    if (k === 'escape' || k === 'e') closeFeed()
+    else if (k === 'arrowright' || k === 'd') openFeed(feed + 1)
+    else if (k === 'arrowleft' || k === 'a') openFeed(feed - 1)
+    else if (/^[1-3]$/.test(k)) openFeed(Number(k) - 1)
+    return
+  }
   if (mode === 'modal') {
     if (
       ((k === 'm' || k === 'escape') && shown === 'sms') ||
@@ -450,15 +831,20 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()))
 window.onblur = () => {
   keys.clear()
+  if (mode === 'camera') {
+    closeFeed()
+    unlock()
+  }
   if (mode === 'play') pause()
 }
 function aim() {
   cam.getWorldDirection(cameraDir)
   let best = -1
   focus = ''
-  for (const [name, [a, b, c]] of Object.entries(targets)) {
+  for (const [name, [a, b, c]] of Object.entries(allTargets())) {
     if (name === 'second' && step < 9) continue
-    if (a > 3.8 !== x > 3.8 || a < -3.8 !== x < -3.8) continue
+    if (area === 'house' && (a > 3.8 !== x > 3.8 || a < -3.8 !== x < -3.8))
+      continue
     let vector = new T.Vector3(a, b, c).sub(cam.position),
       d = vector.length(),
       score = cameraDir.dot(vector.normalize())
@@ -467,39 +853,53 @@ function aim() {
       score < (name === 'closet' ? 0.77 : 0.906)
     )
       continue
-    score += (name === actions[step] ? 0.05 : 0) - d * 0.022
+    score += (name === action() ? 0.05 : 0) - d * 0.022
     if (score > best) {
       focus = name
       best = score
     }
   }
   let label =
-    focus === actions[step]
+    area === 'house' && focus === actions[step]
       ? labels[step]
       : focus === 'second'
         ? 'Serve him'
-        : targets[focus]?.[3]
-  set('focus', heat ? 'Heating…' : focus ? '[ E ]  ' + label : '')
+        : focus === 'hatch' && step === 9
+          ? 'Unlock the cold store'
+          : focus === 'gate' && opened
+            ? 'Iron gate'
+            : allTargets()[focus]?.[3]
+  set('focus', heat > 0 ? 'Heating…' : focus ? '[ E ]  ' + label : '')
 }
 function hint() {
-  const target = actions[step]
+  const target = area === 'house' && step === 9 && x > 3.8 ? 'hatch' : action()
+  if (area === 'cellar' && extinguished < 3)
+    return say(
+      'Last camera first.  ' +
+        sequence.map((m) => m.toUpperCase()).join('  →  '),
+      4,
+    )
   if (!target) return
-  let [a, b, c, label] = targets[target]
-  if ((x > 3.8 && a <= 3.8) || (x >= -3.8 && x <= 3.8 && a > 3.8)) {
-    a = 3.8
-    b = 1.4
-    c = -1.55
-    label = x > 3.8 ? 'Dining room' : 'Kitchen'
-  } else if (a < -3.8 !== x < -3.8) {
-    a = -3.8
-    b = 1.4
-    c = 1.85
-    label = x < -3.8 ? 'Dining room' : 'Bedroom'
+  if (area === 'yard' && opened && z >= 9.4 && Math.abs(x) > 0.87)
+    return say('Line up with the open gate before going in.', 3)
+  let [a, b, c, label] = allTargets()[target]
+  if (area === 'house') {
+    if ((x > 3.8 && a <= 3.8) || (x >= -3.8 && x <= 3.8 && a > 3.8)) {
+      a = 3.8
+      b = 1.4
+      c = -1.55
+      label = x > 3.8 ? 'Dining room' : 'Kitchen'
+    } else if (a < -3.8 !== x < -3.8) {
+      a = -3.8
+      b = 1.4
+      c = 1.85
+      label = x < -3.8 ? 'Dining room' : 'Bedroom'
+    }
   }
   const angle = Math.atan2(x - a, z - c) - yaw
   const dir = Math.atan2(Math.sin(angle), Math.cos(angle))
   const dist = Math.hypot(x - a, z - c)
-  const tilt = Math.atan2(b - 1.58, dist) - pitch
+  const tilt = Math.atan2(b - 1.58 - floorHeight(), dist) - pitch
   const msg =
     Math.abs(dir) > 0.26
       ? dir > 0
@@ -511,7 +911,9 @@ function hint() {
           ? tilt > 0
             ? 'Look up'
             : 'Look down'
-          : 'Press E'
+          : focus === target
+            ? 'Press E'
+            : 'Walk through'
   say(label + '  ·  ' + msg, 2.4)
 }
 function move(dt) {
@@ -526,9 +928,12 @@ function move(dt) {
   let d = (dt * speed) / Math.max(1, Math.hypot(a, b)),
     u = x + d * (b * Math.cos(yaw) - a * Math.sin(yaw)),
     v = z - d * (a * Math.cos(yaw) + b * Math.sin(yaw))
-  if (allowed(u, z, blocks)) x = u
-  if (allowed(x, v, blocks)) z = v
-  if (a || b) {
+  let oldX = x,
+    oldZ = z
+  if (canWalk(u, z)) x = u
+  if (canWalk(x, v)) z = v
+  if (oldX !== x || oldZ !== z) {
+    if (keys.has('shift') && step === 7) heardUntil = t + 0.5
     walk += dt * speed * 5
     if (t - lastStep > 1 / speed) {
       fx('step')
@@ -537,7 +942,7 @@ function move(dt) {
   }
   cam.position.set(
     x,
-    1.58 + 0.022 * Math.sin(walk) + 0.006 * Math.sin(t * 2),
+    1.58 + floorHeight() + 0.022 * Math.sin(walk) + 0.006 * Math.sin(t * 2),
     z,
   )
   cam.rotation.set(pitch, yaw, 0, 'YXZ')
@@ -545,12 +950,69 @@ function move(dt) {
   torch.position.copy(cam.position)
   torch.target.position.copy(cam.position).add(cameraDir)
 }
+let pursuit = [],
+  replan = 0,
+  hunting = false,
+  heardUntil = 0,
+  footAt = 0
+function pursue(dt) {
+  const p = boy.position,
+    d = Math.hypot(p.x - x, p.z - z)
+  if (d < 0.77) {
+    finish('caught')
+    return true
+  }
+  const sees = d < (torchOn ? 7.5 : 4.7) && clearPath(p.x, p.z, x, z, canWalk)
+  const hears = t < heardUntil && d < 8.5
+  if (!hunting && (sees || hears || timer > 10)) {
+    hunting = true
+    say(
+      hears
+        ? 'He heard me running.'
+        : sees
+          ? 'He saw me.'
+          : 'The footsteps were getting closer.',
+      2,
+    )
+  }
+  if (t > footAt) {
+    footAt = t + (hunting ? 0.38 : 0.69)
+    const pan = Math.sin(Math.atan2(p.x - x, z - p.z) + yaw)
+    fx('visitor', pan, Math.min(1, 3 / Math.max(1, d)))
+  }
+  if (!hunting) return false
+  if (t >= replan || !pursuit.length) {
+    pursuit = searchRoute(p.x, p.z, x, z, canWalk)
+    replan = t + 0.36
+  }
+  let remaining = dt * (sees || hears ? 2.59 : 1.65)
+  while (pursuit.length && remaining > 0) {
+    const [a, b] = pursuit[0],
+      length = Math.hypot(a - p.x, b - p.z)
+    if (length < 0.001) {
+      pursuit.shift()
+      continue
+    }
+    const step = Math.min(remaining, length),
+      angle = Math.atan2(a - p.x, b - p.z)
+    p.x += Math.sin(angle) * step
+    p.z += Math.cos(angle) * step
+    boy.rotation.y = angle
+    remaining -= step
+    if (length <= step) pursuit.shift()
+  }
+  boy.visible = true
+  if (Math.hypot(p.x - x, p.z - z) < 0.77) finish('caught')
+  return true
+}
+
 function encounter(dt) {
   if (t > beatAt) {
     fx('heart')
     beatAt = t + 0.84
   }
   timer += dt
+  if (step === 7 && pursue(dt)) return
   const route = [
     [0, 1.62, 3.78],
     [3.7, 1.62, 1.85],
@@ -563,10 +1025,22 @@ function encounter(dt) {
     cam.position.set(-7.02, 1.52, 1.85)
     cam.rotation.set(-0.04, -pi / 2, 0, 'YXZ')
 
+    $('breathing').hidden = timer < 11 || timer >= 18
+    breath = tension(timer, breath, keys.has(' '), dt)
+    set(
+      'hold',
+      keys.has(' ') ? 'KEEP STILL' : 'HOLD SPACE   /   HOLD YOUR BREATH',
+    )
+    $('noise').style.width = breath * 100 + '%'
+    if (breath >= 1) {
+      finish('caught')
+      return
+    }
     if (timer >= 22) {
       $('slats').hidden = true
       boy.visible = false
       progress(9)
+      save(9)
       x = -6.58
       z = 1.89
       yaw = -pi / 2
@@ -577,12 +1051,6 @@ function encounter(dt) {
     }
     if (timer >= 14 && timer < 18)
       say('“Ma said I could have my room back.”', 3)
-  } else if (
-    timer >= 14 ||
-    Math.hypot(boy.position.x - x, boy.position.z - z) < 0.82
-  ) {
-    finish('caught')
-    return
   }
   let i = route.findIndex(([time]) => time > timer)
   if (i < 1) return
@@ -606,6 +1074,10 @@ function frame(ms) {
   if (mode === 'modal' || mode === 'end') return
   t += dt
   storm = Math.max(0, storm - dt * 2.4)
+  if (mode === 'camera') {
+    film(dt)
+    return
+  }
   if (mode === 'title') {
     title(t)
   } else {
@@ -619,6 +1091,7 @@ function frame(ms) {
     if (heat > 0) {
       heat -= dt
       if (heat <= 0) {
+        heat = 0
         progress(3)
         fx('plate')
         say('I carried it to the table by the big window. Look down to eat.')
@@ -630,7 +1103,23 @@ function frame(ms) {
     }
     if (step === 7 || step === 8) encounter(dt)
   }
+  const desiredFov = mode === 'play' && keys.has('q') && step !== 8 ? 41 : 68
+  if (Math.abs(cam.fov - desiredFov) > 0.01) {
+    cam.fov = T.MathUtils.damp(cam.fov, desiredFov, 12, dt)
+    cam.updateProjectionMatrix()
+  }
   torch.intensity = torchOn ? 6 : 0
+  if (mode === 'play' && area === 'yard') {
+    arrived += dt
+    outside.update(dt, arrived, opened, storm, false)
+    renderer.render(outside.scene, cam)
+    return
+  }
+  if (mode === 'play' && area === 'cellar') {
+    below.update(t, extinguished, false)
+    renderer.render(below.scene, cam)
+    return
+  }
   home.update(t, dt, step, heat, storm, mode === 'title')
   renderer.render(scene, cam)
 }
