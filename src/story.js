@@ -23,9 +23,15 @@ export const tasks = [
   'Leave through the front door or serve the second plate.',
 ]
 export const texts = [
-  [0, 'Reached? Bolt the door first. Warm the rajma. Packing can wait.'],
+  [
+    0,
+    'Reached? Bolt the door. Put the box by the TV on my bed before it gets damp.',
+  ],
   [0, 'Nani kept candles on the table. Leave one burning for her tonight.'],
-  [1, 'Kitchen is on the right as you come in. Check the fridge.'],
+  [
+    1,
+    'The little kitchen radio still works. Tell me who wins. Dinner is in the fridge.',
+  ],
   [
     3,
     'Doctor says I’ll need this plaster for six weeks. Eat before it gets cold.',
@@ -51,6 +57,10 @@ export const texts = [
   [9, 'Take the key and go. Please. You’re my son.'],
 ]
 export const targets = {
+  parcel: [-0.9, 0.983, 3.61, 'Box beside the TV'],
+  bed: [-5.42, 0.94, 3.49, 'Bed'],
+  radio: [6.92, 1.13, -0.32, 'Radio'],
+  sink: [4.89, 1.07, -2.91, 'Sink'],
   monitor: [-1.34, 1.19, 3.49, 'Watch CCTV'],
   hatch: [4.78, 0.11, -0.457, 'Kitchen hatch'],
   door: [1.55, 1.31, 4.02, 'Front door'],
@@ -107,7 +117,7 @@ export function allowed(x, z, blocks) {
 export const ending = {
   release: [
     'No balance due',
-    'The paper split down the middle. For the first time I heard his voice without the whistle. “Can we go home now?”',
+    'The driver reached over and turned the heater up. A voice in the back seat, my voice without the whistle, said, “Can we go home now?”',
     'At dawn, Ma brought two cups of tea out to the hospital steps. One with sugar, one without. She knew which was which.',
   ],
   door: [
@@ -117,7 +127,7 @@ export const ending = {
   ],
   second: [
     'A seat for both of us',
-    'He tore the last roti into two pieces. He gave me the bigger half. Nani had taught us both to do that. At the gate, a cook crossed out “return” and wrote “two mouths”.',
+    'I looked back through the taxi window. A cook at the gate crossed out “return” and wrote “two mouths”. The other boy waved with half a roti still in his hand.',
     'My phone buzzed. Ma again. “Kabir, why is there a third plate outside my ward?”',
   ],
 }

@@ -108,3 +108,67 @@ test('A visitor routes around the table and through the bedroom door', () => {
     }
   }
 })
+import {
+  beats,
+  shortTurn,
+  volumePan,
+  followRoute,
+  shorten,
+  turnKey,
+} from './src/chapters.js'
+test('Every new interaction names a prop with an objective and cue', () => {
+  for (const [key, task, label] of Object.values(beats)) {
+    assert.ok(targets[key], key)
+    assert.ok(task && label)
+  }
+})
+test('An approaching step grows louder and switches ears on a half-turn', () => {
+  const distant = volumePan(10, 0, 0),
+    near = volumePan(1, 0, Math.PI)
+  assert.ok(distant.level < near.level)
+  assert.equal(distant.pan, 1)
+  assert.equal(near.pan, -1)
+  assert.equal(volumePan(0, 0, 0).pan, 0)
+})
+test('The mask turns through the short arc across the angle boundary', () => {
+  const a = Math.PI - 0.1,
+    b = -Math.PI + 0.1
+  assert.ok(shortTurn(a, b, 10, 0.05) > a)
+  assert.ok(shortTurn(a, b, 10, 0.05) < Math.PI + 0.1)
+})
+test('A chase step can cross a corner without overshoot', () => {
+  const path = [
+      [0, 0],
+      [1, 0],
+      [1, 2],
+    ],
+    p = { x: 0, z: 0 }
+  assert.equal(followRoute(p, path, 1.5).travelled, 1.5)
+  assert.deepEqual(p, { x: 1, z: 0.5 })
+  assert.equal(followRoute(p, path, 4).travelled, 1.5)
+  assert.deepEqual(p, { x: 1, z: 2 })
+  assert.equal(path.length, 0)
+})
+test('Route smoothing cannot cut through a wall or table', () => {
+  const valid = (x, z) => allowed(x, z, [[-0.79, 0.79, -1.78, 0.68]])
+  let x = 0,
+    z = 1.5
+  const grid = searchRoute(x, z, 0, -2.6, valid)
+  const path = shorten(grid, x, z, clearPath, valid)
+  assert.ok(path.length > 1 && path.length < grid.length)
+  for (const [a, b] of path) {
+    assert.ok(clearPath(x, z, a, b, valid))
+    x = a
+    z = b
+  }
+  assert.deepEqual([x, z], [0, -2.6])
+})
+test('The latch slips on release and unlocks at either frame rate', () => {
+  assert.equal(turnKey(0, false, 1), 0)
+  assert.ok(turnKey(0.5, false, 0.2) < 0.5)
+  for (const fps of [30, 60, 144]) {
+    let k = 0
+    for (let i = 0; i < fps * 1.5; i++) k = turnKey(k, true, 1 / fps)
+    assert.equal(k, 1)
+  }
+})

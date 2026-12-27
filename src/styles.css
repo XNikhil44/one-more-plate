@@ -370,3 +370,47 @@ article.sms {
 #menu.end {
   overflow: auto;
 }
+#quality {
+  font: 14px monospace;
+  color: #e8d2b6;
+}
+#quality:hover {
+  color: #ff9869;
+}
+#impact {
+  position: fixed;
+  inset: 0;
+  box-shadow: inset 0 0 22vw 7vw #320805e8;
+  background: repeating-linear-gradient(
+    179deg,
+    #190f0c22 0 2px,
+    transparent 2px 7px
+  );
+  pointer-events: none;
+}
+#listening {
+  position: fixed;
+  top: 20%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0c0c0cd6;
+  padding: 14px 18px;
+  color: #efcda8;
+  font: 14px monospace;
+  letter-spacing: 0.1em;
+}
+#listenFill {
+  height: 3px;
+  background: currentColor;
+  margin-top: 10px;
+}
+#sub {
+  max-width: min(760px, 82vw);
+}
+#focus {
+  max-width: 76vw;
+}
+#grain {
+  animation-timing-function: steps(3);
+  opacity: 0.073;
+}

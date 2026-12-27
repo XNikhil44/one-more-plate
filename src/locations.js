@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { animateVisitor } from './visitor'
+import { bakeMeshes } from './batch'
 import { random, draw, timber, blur, paper } from './surfaces'
 import { cellarTargets, sequence } from './night'
 const pi = Math.PI
@@ -68,14 +69,7 @@ function location(sky, density) {
     return shape(new T.PlaneGeometry(w, h), x, y, z, flat(0xffffff, map), p)
   }
   function bake() {
-    fixed.updateMatrixWorld(true)
-    const groups = new Map()
-    fixed.traverse((o) => {
-      if (!o.isMesh) return
-      if (!groups.has(o.material)) groups.set(o.material, [])
-      groups.get(o.material).push(o.geometry.applyMatrix4(o.matrixWorld))
-    })
-    for (const [m, gs] of groups) scene.add(new T.Mesh(mergeGeometries(gs), m))
+    bakeMeshes(fixed, scene)
   }
   return { scene, put, shape, box, tube, flat, light, glow, sign, bake }
 }
@@ -233,13 +227,15 @@ export function yard(visitor) {
   box(0, 3.57, 0.94, 10.45, 0.179, 3.14, beam).rotation.x = 0.19
   box(0, 3.24, 2.37, 10.44, 0.23, 0.14, wood)
   box(0, 1.52, 0.12, 1.55, 2.57, 0.18, beam)
-  box(0, 1.5, 0.235, 1.29, 2.39, 0.12, wood)
-  for (let x of [-0.29, 0.29])
+  box(0, 1.5, 0.222, 1.3, 2.39, 0.018, flat(0x110f0f))
+  const porchDoor = put(new T.Group(), -0.645, 0, 0.293)
+  box(0.645, 1.5, 0, 1.29, 2.39, 0.12, wood, porchDoor)
+  for (let x of [0.355, 0.935])
     for (let y of [0.99, 2.09]) {
-      box(x, y, 0.31, 0.47, 0.93, 0.05, beam)
-      box(x, y, 0.34, 0.4, 0.84, 0.04, wood)
+      box(x, y, 0.08, 0.47, 0.93, 0.05, beam, porchDoor)
+      box(x, y, 0.11, 0.4, 0.84, 0.04, wood, porchDoor)
     }
-  tube(0.44, 1.41, 0.41, 0.073, 0.084, 0xc98839)
+  tube(1.085, 1.41, 0.17, 0.073, 0.084, 0xc98839, 0.073, porchDoor)
   sign(1.18, 1.92, 0.22, 0.59, 0.29, 'No. 6')
   light(0, 2.87, 1.14, 0xffad5b, 7.4, 6.5)
   glow(0, 2.91, 1.24, 2.1, 0xff9940)
@@ -335,7 +331,7 @@ export function yard(visitor) {
     a.visible = false
     return a
   })
-  const drops = new Float32Array(6 * 2400)
+  const drops = new Float32Array(6 * 1500)
   for (let i = 0; i < drops.length; i += 6) {
     drops[i] = random() * 18 - 9
     drops[i + 1] = random() * 8
@@ -357,10 +353,20 @@ export function yard(visitor) {
     ),
   )
   bake()
-  let angle = 0
+  for (const o of [...leaves, porchDoor, car]) bakeMeshes(o)
+  let angle = 0,
+    watchTime = 0
   return {
     scene,
-    update(dt, age, open, storm, cctv) {
+    porchDoor,
+    car,
+    update(dt, age, open, storm, cctv, state = {}) {
+      porchDoor.rotation.y = T.MathUtils.damp(
+        porchDoor.rotation.y,
+        state.doorOpen ? -1.36 : 0,
+        5,
+        dt,
+      )
       for (let i = 1; i < drops.length; i += 6) {
         let delta = dt * (7 + (i % 4))
         if (drops[i] - delta < 0) delta -= 8
@@ -375,10 +381,23 @@ export function yard(visitor) {
       sky.intensity = 0.85 + storm * 2.6
       car.position.x =
         -3.53 - Math.min(28, 0.84 * Math.pow(Math.max(0, age - 0.65), 2))
-      car.visible = age < 7
+      car.visible = age < 7 || !!state.escape
+      if (state.escape) car.position.x = -3.53
       tails.position.x = car.position.x + 2.25
       tails.intensity = car.visible ? 3 : 0
-      watchers.forEach((o) => (o.visible = cctv))
+      if (cctv) watchTime += dt
+      watchers.forEach((o, i) => {
+        o.visible = cctv
+        if (cctv)
+          animateVisitor(
+            o,
+            dt,
+            watchTime + i,
+            0.0,
+            0.3 * Math.sin(watchTime * 0.85 + i * 1.6),
+            0.1 * i,
+          )
+      })
     },
   }
 }
@@ -492,7 +511,7 @@ export function cellar(visitor) {
   bake()
   return {
     scene,
-    update(t, count, watching) {
+    update(t, count, watching, dt = 0) {
       lamps.forEach(({ flame, halo, lamp }, i) => {
         flame.visible = halo.visible = i >= count
         lamp.intensity = flame.visible ? 3 + Math.sin(15 * t + i) * 0.2 : 0
@@ -500,7 +519,25 @@ export function cellar(visitor) {
       overhead.intensity = count === 3 ? 4.3 : 1.66 + 0.14 * Math.cos(t * 23)
       figures.forEach((f, i) => {
         f.visible = watching || count > i
-        f.position.z = watching ? -3.5 : -3.5 + count * 0.56
+        const target = watching ? -3.5 : -3.5 + count * 0.56
+        const before = f.position.z
+        f.position.z =
+          watching || !f.visible
+            ? target
+            : T.MathUtils.damp(before, target, 2.65, dt)
+        if (f.visible) {
+          f.rotation.y = i ? -0.4 : 0.4
+          animateVisitor(
+            f,
+            dt,
+            t + i,
+            watching
+              ? 0
+              : Math.abs(before - f.position.z) / Math.max(0.001, dt),
+            0.15 * Math.sin(t * 1.3 + i),
+            0.14 * count,
+          )
+        }
       })
     },
   }

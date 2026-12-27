@@ -126,3 +126,97 @@ export function fx(name, pan = 0, level = 1) {
       hit(1702, 0, 0.064, 0.12, 0, true)
   }
 }
+
+// A heel, delayed toe and a filtered scrape. Vary each contact so the
+// visitor doesn't sound like the player's sample played louder.
+export function foot(surface, pan = 0, level = 1, heavy = false) {
+  const pitch = 0.91 + Math.random() * 0.18
+  const [base, grain, ring, drag] = {
+    wood: [126, 1170, 246, 0.19],
+    tile: [197, 3650, 720, 0.09],
+    gravel: [109, 4650, 114, 0.33],
+    rug: [92, 603, 162, 0.24],
+    stone: [135, 2700, 410, 0.19],
+  }[surface]
+  const f = base * pitch * (heavy ? 0.67 : 1),
+    v = level * (heavy ? 1.32 : 0.82)
+  hit(f, f * 0.41, 0.173 * v, 0.239, 0, false, pan)
+  hit(grain, 0, 0.143 * v, drag, 0.001, true, pan)
+  hit(ring * pitch, ring * 0.89, 0.045 * v, 0.147, 0.012, false, pan)
+  hit(f * 0.8, f * 0.54, 0.094 * v, 0.174, 0.082, false, pan)
+  hit(grain * 0.59, 0, 0.113 * v, drag, 0.096, true, pan)
+  if (heavy) {
+    hit(345, 0, 0.132 * v, 0.52, 0.13, true, pan)
+    hit(97, 49, 0.042 * v, 0.414, 0.137, false, -pan * 0.44)
+  }
+  if (surface === 'wood' && Math.random() < 0.24)
+    hit(337 * pitch, 239, 0.028 * v, 0.42, 0.12, false, pan)
+  if (surface === 'gravel')
+    for (let i = 0; i < 6; i++)
+      hit(3700, 0, 0.041 * v, 0.055, Math.random() * 0.16, true, pan)
+}
+export function environment(name, pan = 0) {
+  switch (name) {
+    case 'scrape':
+      hit(510, 0, 0.15, 1.5, 0, true, pan)
+      hit(216, 82, 0.053, 1.15, 0.1, false, pan)
+      hit(92, 41, 0.17, 0.36, 1.08, false, pan)
+      break
+    case 'tap':
+      hit(138, 62, 0.22, 0.33, 0, false, pan)
+      hit(920, 0, 0.16, 0.1, 0, true, pan)
+      break
+    case 'pattern':
+      for (let d of [0, 0.37, 1.38]) {
+        hit(d ? 134 : 145, 57, 0.226, 0.36, d, false, pan)
+        hit(d > 1 ? 735 : 410, 292, 0.069, 0.22, d, false, pan)
+        hit(818, 0, 0.115, 0.125, d, true, pan)
+      }
+      break
+    case 'latch':
+      hit(1350, 0, 0.24, 0.12, 0, true, pan)
+      hit(142, 0.45 * 142, 0.158, 0.27, 0.076, false, pan)
+      break
+    case 'hinge':
+      hit(390, 123, 0.032, 0.7, 0, false, pan)
+      hit(480, 0, 0.23, 0.83, 0.1, true, pan)
+      hit(133, 49, 0.13, 0.32, 0.73, false, pan)
+      break
+    case 'splash':
+      for (let i = 0; i < 7; i++) hit(4110, 0, 0.086, 0.76, 0.32 * i, true, pan)
+      break
+    case 'rustle':
+      hit(3100, 0, 0.11, 0.48, 0, true, pan)
+      hit(870, 0, 0.14, 0.36, 0.21, true, pan)
+      break
+    case 'crowd':
+      for (let i = 0; i < 12; i++)
+        hit(1670, 0, 0.053, 0.92, i * 0.21, true, pan)
+      break
+    case 'murmur': // indistinct voices through a wall; captions carry the words
+      for (let i = 0; i < 9; i++) {
+        let f = (pan < 0 ? 112 : 179) * (0.87 + Math.random() * 0.26),
+          d = i * 0.193 + Math.random() * 0.056
+        const v = 0.042 + Math.random() * 0.033
+        hit(f, f * 0.94, v, 0.33, d, false, pan)
+        hit(2 * f, 1.92 * f, v * 0.42, 0.29, d, false, pan)
+        hit(1270, 0, v * 0.7, 0.3, d, true, pan)
+      }
+      break
+    case 'crash':
+      hit(980, 0, 0.39, 1.52, 0, true, pan)
+      hit(82, 28, 0.27, 1.8)
+      hit(429, 116, 0.09, 0.44)
+      for (let i = 0; i < 9; i++)
+        hit(
+          1200 + Math.random() * 1900,
+          1070 + Math.random() * 800,
+          0.026,
+          0.46,
+          0.07 + i * 0.051,
+          false,
+          0.49 * pan,
+        )
+      break
+  }
+}

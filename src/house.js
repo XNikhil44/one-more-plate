@@ -1,5 +1,6 @@
+import { visitor as makeVisitor } from './visitor'
 import * as T from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { bakeMeshes } from './batch'
 import {
   random,
   draw,
@@ -53,7 +54,7 @@ export function house(scene) {
     return put(new T.Mesh(g, m), x, y, z, p)
   }
   const cube = new T.BoxGeometry(),
-    sphere = new T.SphereGeometry(1, 16, 12)
+    sphere = new T.SphereGeometry(1, 9, 6)
   function box(x, y, z, w, h, d, m, p) {
     let b = mesh(cube, m, x, y, z, p)
     b.scale.set(w, h, d)
@@ -65,7 +66,14 @@ export function house(scene) {
     return b
   }
   function cyl(x, y, z, r, h, m, r2 = r, p) {
-    return mesh(new T.CylinderGeometry(r, r2, h, 24), m, x, y, z, p)
+    return mesh(
+      new T.CylinderGeometry(r, r2, h, r < 0.09 ? 8 : 16),
+      m,
+      x,
+      y,
+      z,
+      p,
+    )
   }
   function face(x, y, z, w, h, m, ry = 0, p) {
     let o = mesh(new T.PlaneGeometry(w, h), m, x, y, z, p)
@@ -77,21 +85,15 @@ export function house(scene) {
     b.rotation.x = -Math.PI / 2
     return b
   }
+  const contactShade = new T.MeshBasicMaterial({
+    map: blur,
+    transparent: true,
+    depthWrite: false,
+    color: 0x0,
+    opacity: 0.91,
+  })
   function ao(x, z, w, d, y = 0.008) {
-    floor(
-      x,
-      y,
-      z,
-      w,
-      d,
-      new T.MeshBasicMaterial({
-        map: blur,
-        transparent: true,
-        depthWrite: false,
-        color: 0x0,
-        opacity: 0.91,
-      }),
-    )
+    floor(x, y, z, w, d, contactShade)
   }
   function block(x, z, w, d) {
     blocks.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2])
@@ -214,15 +216,17 @@ export function house(scene) {
   frame(-1.4, 2, 4.26, 1.6, 1.08, view(), pi)
   // front door
   box(1.66, 1.22, 4.22, 1.49, 2.44, 0.18, walnut)
-  box(1.66, 1.17, 4.105, 1.27, 2.34, 0.08, oak)
-  for (let x of [1.38, 1.94])
+  const front = put(new T.Group(), 2.295, 0, 4.105)
+  box(-0.635, 1.17, 0, 1.27, 2.34, 0.08, oak, front)
+  for (let x of [-0.915, -0.355])
     for (let y of [0.57, 1.73]) {
-      box(x, y, 4.05, 0.48, 0.91, 0.04, dark)
-      box(x, y, 4.025, 0.39, 0.81, 0.03, oak)
+      box(x, y, -0.055, 0.48, 0.91, 0.04, dark, front)
+      box(x, y, -0.08, 0.39, 0.81, 0.03, oak, front)
     }
-  oval(1.22, 1.1, 3.97, 0.072, 0.072, 0.072, brass)
-  box(1.07, 1.43, 3.98, 0.42, 0.09, 0.07, iron)
-  const bolt = box(1.22, 1.43, 3.93, 0.36, 0.04, 0.05, brass, scene)
+  oval(-1.075, 1.1, -0.135, 0.072, 0.072, 0.072, brass, front)
+  box(-1.175, 1.43, -0.125, 0.32, 0.09, 0.07, iron, front)
+  const bolt = box(-1.075, 1.43, -0.175, 0.36, 0.04, 0.05, brass, front)
+  face(1.66, 1.17, 4.124, 1.29, 2.34, flat(0x304959, valley), Math.PI)
   floor(1.66, 0.01, 3.5, 1.68, 0.75, mat(0x997558, rug))
   function table(x, z, w, d, h = 0.8) {
     box(x, h - 0.04, z, w, 0.09, d, oak)
@@ -262,7 +266,8 @@ export function house(scene) {
       ring.rotation.x = pi / 2
     }
   }
-  plate(-0.49, 0.827, 0.125)
+  const dinnerDish = put(new T.Group(), -0.49, 0.827, 0.125)
+  plate(0, 0, 0, dinnerDish)
   for (let z of [-1.2, 0.125]) {
     cyl(-0.55, 0.923, z - 0.32, 0.068, 0.211, brass, 0.056)
     box(-0.31, 0.819, z, 0.022, 0.019, 0.255, brass)
@@ -270,7 +275,7 @@ export function house(scene) {
   }
   const food = put(new T.Group(), -0.49, 0.853, 0.125)
   oval(0, 0, 0, 0.14, 0.038, 0.13, 0xe2caa0, food)
-  for (let i = 0; i < 70; i++)
+  for (let i = 0; i < 24; i++)
     oval(
       random() * 0.15 - 0.06,
       0.035 + random() * 0.017,
@@ -394,6 +399,9 @@ export function house(scene) {
   table(-1.35, 3.81, 2.39, 0.68)
   lamp(-2.12, 0.815, 3.73)
   plant(-0.59, 0.82, 3.77, 0.66)
+  const parcel = put(new T.Group(), -0.9, 0.822, 3.72)
+  box(0, 0.124, 0, 0.314, 0.25, 0.393, 0xae8155, parcel)
+  box(0, 0.254, 0, 0.066, 0.009, 0.4, 0xe8c48a, parcel)
   // Security CRT faces the dining table.
   box(-1.34, 1.14, 3.81, 0.81, 0.65, 0.54, iron)
   box(-1.34, 1.17, 3.522, 0.735, 0.515, 0.065, 0x14181a)
@@ -423,6 +431,7 @@ export function house(scene) {
     4.78,
     0.114,
     -0.457,
+    scene,
   )
   pull.rotation.x = -1.22
   // kitchen
@@ -455,21 +464,64 @@ export function house(scene) {
     oval(x, 2.17, -3.04, 0.036, 0.036, 0.031, brass)
   }
   block(7.55, -2.92, 0.93, 1.045)
-  box(7.55, 1.064, -2.92, 0.93, 2.116, 1.045, 0xc5bf9f)
-  for (let [y, h] of [
-    [0.779, 1.43],
-    [1.83, 0.56],
-  ]) {
-    box(7.55, y, -2.38, 0.93, h, 0.074, ivory)
-    box(7.22, y + 0.12, -2.31, 0.047, 0.3, 0.062, iron)
+  box(7.55, 1.06, -3.36, 0.93, 2.116, 0.1, 0xbec3b2)
+  for (let side of [-1, 1])
+    box(7.55 + side * 0.431, 1.06, -2.92, 0.071, 2.116, 1.045, ivory)
+  for (let y of [0.06, 0.51, 0.94, 1.51, 2.08])
+    box(7.55, y, -2.96, 0.91, 0.05, 0.94, ivory)
+  box(7.55, 1.83, -2.38, 0.93, 0.56, 0.074, ivory)
+  box(7.22, 1.95, -2.31, 0.047, 0.3, 0.062, iron)
+  const fridge = put(new T.Group(), 8, 0, -2.38)
+  box(-0.45, 0.779, 0, 0.93, 1.43, 0.074, ivory, fridge)
+  box(-0.78, 1.16, 0.072, 0.047, 0.35, 0.062, iron, fridge)
+  box(-0.32, 1.17, 0.052, 0.259, 0.35, 0.022, 0xffd684, fridge).rotation.z =
+    0.15
+  oval(-0.32, 1.32, 0.07, 0.042, 0.041, 0.028, 0xbe3129, fridge)
+  const cold = put(new T.Group(), 7.52, 1.09, -2.7)
+  cyl(0, 0, 0, 0.165, 0.238, 0xa2b1ad, 0.16, cold)
+  cyl(0, 0.13, 0, 0.174, 0.034, 0xb84b2a, 0.174, cold)
+  const fridgeBulb = box(
+    7.55,
+    1.36,
+    -3.296,
+    0.67,
+    0.17,
+    0.01,
+    flat(0xffefd3),
+    scene,
+  )
+  for (let n = 0; n < 3; n++) {
+    cyl(
+      7.32 + n * 0.221,
+      0.677,
+      -2.8,
+      0.072,
+      0.258,
+      n === 1 ? 0x86341b : 0x869153,
+    )
+    cyl(7.32 + n * 0.221, 0.822, -2.8, 0.078, 0.032, brass)
   }
-  box(7.68, 1.17, -2.33, 0.259, 0.35, 0.022, 0xffd684).rotation.z = 0.15
-  oval(7.68, 1.32, -2.31, 0.042, 0.041, 0.028, 0xbe3129)
   table(6.68, -0.143, 2.35, 0.72)
   plant(7.44, 0.81, -0.19, 0.79)
   frame(6.697, 1.87, 0.32, 1.62, 0.86, hill, pi)
   for (let i = 0; i < 4; i++)
     cyl(5.84 + i * 0.26, 0.94, -0.133, 0.088, 0.27, i % 2 ? brass : ivory)
+  // A transistor set with a fabric grille and analogue dial.
+  box(6.94, 1.029, -0.164, 0.617, 0.435, 0.3, oak)
+  box(6.94, 1.029, -0.324, 0.56, 0.38, 0.036, 0x251d19)
+  for (let i = 0; i < 14; i++)
+    box(6.77 + i * 0.029, 1.02, -0.35, 0.012, 0.316, 0.015, 0xa68b62)
+  const dial = box(
+    6.683,
+    1.153,
+    -0.35,
+    0.076,
+    0.067,
+    0.03,
+    flat(0xffb04b),
+    scene,
+  )
+  for (let y of [1.009, 0.913]) oval(6.69, y, -0.36, 0.04, 0.04, 0.022, brass)
   // bedroom
   table(-5.62, 0.091, 2.75, 0.85)
   lamp(-4.61, 0.811, 0.102)
@@ -510,26 +562,8 @@ export function house(scene) {
   plant(-7.692, 0, 0.156, 1.05)
   block(-7.692, 0.156, 0.535, 0.535)
   floor(-5.957, 0.012, 1.796, 2.664, 2.29, mat(0xb1b2cc, rug))
-  // visitor
-  const boy = put(new T.Group(), 0, 0, 0)
-  const coat = mat(0x74552d),
-    shadow = mat(0x151017)
-  let legs = []
-  for (let s of [-1, 1]) {
-    const hip = put(new T.Group(), 0.113 * s, 0.813, 0, boy)
-    legs.push(hip)
-    cyl(0, -0.378, 0, 0.097, 0.746, shadow, 0.072, hip)
-    oval(0, -0.745, 0.046, 0.086, 0.069, 0.16, iron, hip)
-    cyl(0.247 * s, 1.154, 0, 0.099, 0.699, coat, 0.073, boy).rotation.z =
-      0.128 * s
-    oval(0.29 * s, 0.767, 0.018, 0.056, 0.124, 0.053, 0x966958, boy)
-  }
-  cyl(0, 1.086, 0, 0.225, 0.86, coat, 0.286, boy)
-  oval(0, 1.496, 0, 0.315, 0.124, 0.182, coat, boy)
-  oval(0, 1.725, 0, 0.208, 0.277, 0.23, coat, boy)
-  oval(0, 1.708, 0.103, 0.17, 0.23, 0.176, shadow, boy)
-  for (let s of [-1, 1])
-    oval(s * 0.069, 1.736, 0.266, 0.012, 0.006, 0.009, flat(0xc4a993), boy)
+  const boy = makeVisitor()
+  scene.add(boy)
   boy.visible = false
   const seal = draw((c) => {
     c.strokeStyle = '#93291b'
@@ -571,16 +605,82 @@ export function house(scene) {
   cyl(6.1, 2.56, -1.74, 0.331, 0.032, flat(0xffdfb5))
   light(-6.5, 1.975, 2.61, 0x85a8c9, 2.36, 4.7)
   light(1.53, 2.55, 3.21, 0xffcc8e, 1.67, 3.4)
-  // batch static geometry by material
-  fixed.updateMatrixWorld(true)
-  const groups = new Map()
-  fixed.traverse((o) => {
-    if (!o.isMesh) return
-    let g = o.geometry.clone().applyMatrix4(o.matrixWorld)
-    if (!groups.has(o.material)) groups.set(o.material, [])
-    groups.get(o.material).push(g)
-  })
-  for (let [m, gs] of groups) scene.add(new T.Mesh(mergeGeometries(gs), m))
+  const spareKey = put(new T.Group(), -0.89, 0.94, 3.58)
+  mesh(new T.TorusGeometry(0.05, 0.01, 6, 12), brass, 0, 0.042, 0, spareKey)
+  box(0, -0.047, 0, 0.021, 0.107, 0.019, brass, spareKey)
+  box(-0.021, -0.097, 0, 0.051, 0.02, 0.019, brass, spareKey)
+  const packed = put(new T.Group(), -5.42, 0.77, 3.55)
+  box(0, 0.155, 0, 0.55, 0.31, 0.47, 0xb58156, packed)
+  box(0, 0.317, 0, 0.068, 0.012, 0.48, 0xe2b987, packed)
+  const water = cyl(
+    4.9,
+    1.178,
+    -2.984,
+    0.009,
+    0.39,
+    new T.MeshBasicMaterial({
+      color: 0xaacfe3,
+      transparent: true,
+      opacity: 0.67,
+    }),
+    0.017,
+    scene,
+  )
+  const tracks = put(new T.Group(), 0, 0, 0)
+  const wet = mat(0x271c19, null, 57)
+  for (let i = 0; i < 10; i++) {
+    const mark = put(
+      new T.Group(),
+      1.72 + ((i % 2) - 0.5) * 0.19,
+      0.028,
+      3.74 - i * 0.477,
+      tracks,
+    )
+    mark.rotation.y = 0.09 * (i % 2 ? 1 : -1)
+    oval(0, 0, -0.048, 0.055, 0.004, 0.086, wet, mark)
+    oval(0, 0, 0.092, 0.047, 0.004, 0.047, wet, mark)
+  }
+
+  function updateProps(state, t, dt, step) {
+    pull.rotation.x = -1.22 + (state.hatchBang || 0) * 0.7 * Math.sin(43 * t)
+    dinnerDish.visible = !state.cleared
+    front.position.z =
+      4.105 - (state.rattle ? 0.022 * (1 + Math.sin(t * 41)) : 0)
+    front.rotation.y = T.MathUtils.damp(
+      front.rotation.y,
+      state.doorOpen ? -1.41 : 0,
+      5,
+      dt,
+    )
+    fridge.rotation.y = T.MathUtils.damp(
+      fridge.rotation.y,
+      state.fridgeOpen ? 1.48 : 0,
+      6.4,
+      dt,
+    )
+    cold.visible = step < 2
+    fridgeBulb.visible = !!state.fridgeOpen
+    packed.visible = !!state.packed
+    parcel.visible = !packed.visible && state.item !== 'box'
+    water.visible = !!state.tap
+    tracks.visible = !!state.tracks
+    spareKey.visible = step === 9 && !state.escape
+    dial.visible = !!state.radio
+    if (state.flicker > 0)
+      kitchen.intensity *= Math.sin(44 * t) > 0.2 ? 1 : 0.02
+  }
+  bakeMeshes(fixed, scene)
+  for (const part of [
+    food,
+    tracks,
+    front,
+    fridge,
+    dinnerDish,
+    extra,
+    parcel,
+    packed,
+  ])
+    bakeMeshes(part, part, bolt)
   // A head in the rain, just visible between the glazing bars.
   const visitor = draw(
     (c) => {
@@ -652,9 +752,11 @@ export function house(scene) {
   return {
     blocks,
     boy,
-    update(t, dt, step, heat, storm, title) {
-      figure.visible = title || step === 4
-      print.visible = step >= 5
+    front,
+    fridge,
+    update(t, dt, step, heat, storm, title, state = {}) {
+      figure.visible = !title && state.tracks && !state.pastWindow
+      print.visible = step >= 4 || !!state.tracks
       figure.material.opacity = title ? 0.75 + 0.11 * Math.sin(t * 0.71) : 0.86
       for (let i = 0; i < rain.length; i += 6) {
         let d = dt * (1.6 + (i % 7) * 0.4)
@@ -663,19 +765,17 @@ export function house(scene) {
         rain[i + 4] -= d
       }
       geo.attributes.position.needsUpdate = true
-      food.visible = step === 3
+      food.visible = step === 3 && !!state.served
       extra.visible = step >= 9
       sigil.visible = step >= 6
       gas.visible = heat > 0
-      bolt.position.x = step > 0 && step < 7 ? 1 : 1.22
+      bolt.position.x = step > 0 && step < 7 ? -1.26 : -1.075
       for (let [i, f] of flames.entries())
         f.scale.y = 0.046 + 0.008 * Math.sin(18 * t + i)
       flame.intensity = 2.57 + 0.13 * Math.sin(t * 21) + 0.1 * Math.cos(t * 13)
       moon.intensity = 5.6 + storm * 12
       kitchen.intensity = step >= 5 ? 0.38 : 5.95
-      for (let [i, l] of legs.entries())
-        l.rotation.x =
-          boy.position.x === -6.09 ? 0 : Math.sin(t * 6 + i * pi) * 0.39
+      updateProps(state, t, dt, step)
     },
   }
 }
