@@ -8,6 +8,17 @@ A short, first-person horror game set in Kairi Bend, Uttarakhand, on a wet July 
 
 Start outside No. 6. The gate opens onto a wet verandah. Read the collection notice before going in, then find out why the cameras are still running. Three decisions can end the night. The story document contains spoilers.
 
+## Gameplay preview
+
+![The first playable scene, looking up the path to No. 6 in the rain](docs/screenshots/arrival.png)
+
+<details>
+<summary>See the same gate through the security camera later that night</summary>
+
+![Three visitors at the gate on camera one](docs/screenshots/gate-camera.png)
+
+</details>
+
 ## Controls
 
 | Input | Action |
