@@ -172,3 +172,68 @@ test('The latch slips on release and unlocks at either frame rate', () => {
     assert.equal(k, 1)
   }
 })
+
+import {
+  createDoors,
+  cuts,
+  gap,
+  leaf,
+  footRange,
+  inView,
+  stridePose,
+  swing,
+  transmission,
+} from './src/stealth.js'
+test('Closing either door blocks sight and reduces sound in both directions', () => {
+  for (const d of createDoors()) {
+    const z = d.z + 0.76,
+      ax = d.x - 1,
+      bx = d.x + 1
+    d.angle = 0
+    assert.ok(cuts(d, ax, z, bx, z) && cuts(d, bx, z, ax, z))
+    const shut = transmission([d], ax, z, bx, z)
+    assert.equal(shut, transmission([d], bx, z, ax, z))
+    d.angle = 1.53
+    assert.ok(!cuts(d, ax, z, bx, z))
+    assert.ok(transmission([d], ax, z, bx, z) > shut * 2)
+  }
+})
+test('Door swing stops for a person and resumes after they step aside', () => {
+  for (const fps of [15, 60, 144]) {
+    const [d] = createDoors()
+    d.target = 1.53
+    const body = leaf(d, 1.12, 0.85)
+    for (let i = 0; i < 2 * fps; i++) swing(d, 1 / fps, [body])
+    assert.ok(d.angle > 0 && d.angle < 0.85 && gap(d, ...body) >= 0.245)
+    for (let i = 0; i < 2 * fps; i++) swing(d, 1 / fps, [])
+    assert.equal(d.angle, d.target)
+  }
+})
+test('Quietly opening a door takes longer', () => {
+  const [slow] = createDoors(),
+    normal = { ...slow }
+  slow.quiet = true
+  slow.target = normal.target = 1.53
+  for (let i = 0; i < 30; i++) {
+    swing(slow, 1 / 60, [])
+    swing(normal, 1 / 60, [])
+  }
+  assert.ok(normal.angle > slow.angle * 2)
+})
+test('Rugs, sneaking, light and cover change detection', () => {
+  assert.ok(footRange('rug', false, false) < footRange('wood', false, false))
+  assert.ok(footRange('tile', false, true) < footRange('tile', true, false))
+  assert.ok(!inView(5, 0.8, false, true, false))
+  assert.ok(inView(5, 0.8, false, true, true))
+  assert.ok(!inView(0.75, 1, true, false, true))
+})
+test('A planted boot moves backward relative to the hips and stays flat', () => {
+  for (const u of [0, 0.125, 0.25, 0.375, 0.5]) {
+    const [thigh, knee, ankle] = stridePose(2 * Math.PI * u, 0.6, 1, 0.5, 0.86)
+    assert.ok(Math.abs(thigh + knee + ankle) < 1e-6)
+    const forward = -0.4215 * (Math.sin(thigh) + Math.sin(thigh + knee))
+    const height = 0.86 - 0.4215 * (Math.cos(thigh) + Math.cos(thigh + knee))
+    assert.ok(Math.abs(forward - 0.6 * (0.5 - 2 * u)) < 0.001)
+    assert.ok(Math.abs(height - 0.089) < 0.001)
+  }
+})

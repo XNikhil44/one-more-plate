@@ -1,3 +1,4 @@
+import { stridePose } from './stealth'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { blur } from './surfaces'
@@ -12,7 +13,7 @@ export function visitor() {
     ash = 0x51464b,
     black = 0x0e0c11,
     skin = 0x987961,
-    bone = 0xd3bc9b,
+    bone = 0xa0957f,
     red = 0x74372a
   function joint(p, name, x, y, z) {
     const g = new T.Group()
@@ -29,7 +30,16 @@ export function visitor() {
     g.translate(x, y, z)
     const colors = new Float32Array(3 * g.attributes.position.count),
       c = new T.Color(color)
-    for (let i = 0; i < colors.length; i += 3) c.toArray(colors, i)
+    for (let i = 0; i < colors.length; i += 3) {
+      const point = g.attributes.position.array
+      const worn =
+        0.82 +
+        0.18 *
+          Math.sin(point[i] * 193.2 + point[i + 1] * 71 + point[i + 2] * 532)
+      colors[i] = c.r * worn
+      colors[i + 1] = c.g * worn
+      colors[i + 2] = c.b * worn
+    }
     g.setAttribute('color', new T.BufferAttribute(colors, 3))
     bones.at(-1)[1].push(g)
   }
@@ -67,7 +77,7 @@ export function visitor() {
   const hips = joint(root, 'hips', 0, 0.932, 0)
   cloth(
     [
-      [-0.24, 0.256, 0.186],
+      [-0.344, 0.259, 0.203],
       [-0.134, 0.237, 0.174],
       [0.06, 0.192, 0.136],
     ],
@@ -155,10 +165,10 @@ export function visitor() {
     0.018,
   )
   for (let s of [-1, 1]) {
-    oval(s * 0.052, 0.026, 0.209, 0.038, 0.026, 0.013, black, 0, s * 0.12)
+    oval(s * 0.052, 0.026, 0.209, 0.041, 0.019, 0.014, black, 0, s * 0.12)
     oval(s * 0.052, 0.023, 0.222, 0.009, 0.011, 0.003, 0x4e3729)
     oval(s * 0.052, 0.024, 0.225, 0.003, 0.004, 0.002, 0xffdfba)
-    oval(s * 0.082, -0.027, 0.194, 0.024, 0.039, 0.009, 0xa48368, 0, -s * 0.3)
+    oval(s * 0.082, -0.027, 0.194, 0.018, 0.031, 0.006, 0x776450, 0, -s * 0.3)
     seam(
       [
         [s * 0.049, 0.015, 0.217],
@@ -179,14 +189,14 @@ export function visitor() {
     )
   }
   oval(0, -0.006, 0.222, 0.017, 0.042, 0.023, 0xbba182, 0.22)
-  oval(0, -0.073, 0.211, 0.048, 0.014, 0.007, 0x24171b, 0, 0.093)
+  oval(0, -0.073, 0.211, 0.048, 0.008, 0.007, 0x24171b, 0, 0.093)
   for (let j = -3; j <= 3; j++)
     seam(
       [
         [j * 0.012 - 0.003, -0.089, 0.217],
         [j * 0.012 + 0.003, -0.058, 0.219],
       ],
-      0.0021,
+      0.0016,
       red,
     )
   seam(
@@ -267,12 +277,17 @@ export function visitor() {
     oval(0, -0.027, 0.055, 0.078, 0.059, 0.153, 0x191518)
     oval(0, -0.065, 0.055, 0.08, 0.024, 0.157, 0x100e11)
   }
+  // Dirty rain-dark fabric, mended at the shoulders, with an uneven hem.
+  head.scale.set(0.903, 0.96, 0.947)
   const material = new T.MeshLambertMaterial({
     vertexColors: true,
     side: T.DoubleSide,
   })
   for (let [parent, parts] of bones)
     parent.add(new T.Mesh(mergeGeometries(parts), material))
+  root.traverse((o) => {
+    if (o.isMesh) o.castShadow = o.receiveShadow = true
+  })
   const shade = new T.Mesh(
     new T.PlaneGeometry(1.56, 1.09),
     new T.MeshBasicMaterial({
@@ -308,14 +323,16 @@ export function animateVisitor(
   }
   const prev = Math.floor(r.phase / Math.PI)
   const run = Math.min(1, pace / 3.3)
-  r.phase += (dt * Math.PI * pace) / (0.54 + 0.36 * run)
+  const stride = 0.51 + 0.29 * run
+  r.phase += (dt * Math.PI * pace) / stride
   r.blend = T.MathUtils.damp(r.blend, Math.min(1, pace * 2.5), 14, dt)
   r.turn = T.MathUtils.damp(r.turn, attention, 7, dt)
   const p = r.phase,
     m = r.blend,
     breathe = Math.sin(now * 2.63)
-  r.hips.position.y = 0.932 - 0.027 * m * Math.sin(p) ** 2 - 0.015 * lunge
-  r.hips.position.x = 0.024 * m * Math.sin(p)
+  r.hips.position.y =
+    0.924 - (0.063 + 0.046 * run) * m * Math.cos(p) ** 2 - 0.032 * lunge
+  r.hips.position.x = -0.023 * m * Math.sin(p)
   r.hips.rotation.y = 0.102 * m * Math.cos(p)
   r.back.rotation.set(
     0.092 + 0.2 * run + 0.29 * lunge + 0.01 * breathe,
@@ -329,12 +346,17 @@ export function animateVisitor(
   )
   for (let s of [-1, 1]) {
     let a = p + (s === 1 ? Math.PI : 0),
-      swing = Math.cos(a) * m,
-      flex = Math.max(0, -Math.sin(a)) * m
-    let knee = 0.1 + flex * (0.54 + run * 0.66)
-    r['thigh' + s].rotation.x = -swing * (0.32 + run * 0.21) - knee * 0.48
+      swing = Math.cos(a) * m
+    const [thigh, knee, ankle] = stridePose(
+      a,
+      stride,
+      m,
+      run,
+      r.hips.position.y,
+    )
+    r['thigh' + s].rotation.x = thigh
     r['shin' + s].rotation.x = knee
-    r['boot' + s].rotation.x = -knee * 0.52 + swing * (0.27 + 0.15 * run)
+    r['boot' + s].rotation.x = ankle
     r['arm' + s].rotation.set(
       swing * (0.33 + 0.49 * run) - 0.04 - 0.9 * lunge,
       0.12 * s,

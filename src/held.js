@@ -12,7 +12,16 @@ export function firstPerson() {
     metal = 0x96a7a6,
     skin = 0x9d6547,
     shirt = 0x263036
-  for (let item of ['box', 'tiffin', 'bowl', 'dish', 'key', 'paper']) {
+  for (let item of [
+    'box',
+    'tiffin',
+    'bowl',
+    'dish',
+    'key',
+    'paper',
+    'reach',
+    'spoon',
+  ]) {
     const shapes = []
     function add(g, x, y, z, c, rx = 0, ry = 0, rz = 0) {
       g.rotateX(rx)
@@ -32,7 +41,7 @@ export function firstPerson() {
       add(new T.CylinderGeometry(r, b, h, 32), 0, y, 0, c)
     const oval = (x, y, z, w, h, d, c, rz = 0) =>
       add(new T.SphereGeometry(1, 10, 7).scale(w, h, d), x, y, z, c, 0, 0, rz)
-    const small = item === 'key'
+    const small = ['key', 'reach', 'spoon'].includes(item)
     for (let s of small ? [1] : [-1, 1]) {
       const x = small
         ? 0.04
@@ -65,7 +74,23 @@ export function firstPerson() {
         )
       oval(s * (x - 0.03), 0.006, 0.06, 0.018, 0.018, 0.048, 0xbb805b, s * 0.5)
     }
-    if (item === 'box') {
+    if (item === 'spoon') {
+      box(0.029, -0.02, -0.06, 0.015, 0.008, 0.23, metal)
+      oval(0.029, -0.017, -0.185, 0.035, 0.008, 0.049, metal)
+      oval(0.029, -0.006, -0.185, 0.029, 0.014, 0.04, 0x9e4022)
+    } else if (item === 'reach') {
+      for (let j = 0; j < 4; j++)
+        oval(
+          0.016 + j * 0.016,
+          -0.03,
+          -0.056 - j * 0.003,
+          0.01,
+          0.017,
+          0.046,
+          skin,
+        )
+      oval(0.043, -0.025, 0.014, 0.049, 0.043, 0.074, skin)
+    } else if (item === 'box') {
       box(0, -0.04, 0, 0.322, 0.202, 0.252, 0xb0895d)
       box(0, 0.063, 0, 0.062, 0.005, 0.257, 0xcfac71)
       box(0, -0.032, 0.128, 0.06, 0.19, 0.003, 0xcc9f5e)
@@ -104,8 +129,9 @@ export function firstPerson() {
   }
   let lift = 0,
     previous = ''
-  return (renderer, held, aspect, dt, walk, t) => {
-    const item = held || ''
+  return (renderer, held, aspect, dt, walk, t, m = {}) => {
+    const reach = Math.sin((m.kick || 0) * Math.PI)
+    const item = held || (reach > 0.001 ? 'reach' : '')
     if (previous !== item) {
       previous = item
       lift = 0
@@ -125,6 +151,29 @@ export function firstPerson() {
       -0.528,
     )
     o.rotation.set(0.14, 0, 0.025 * Math.sin(walk * 0.47))
+    o.position.x += 0.16 * m.sway + 0.008 * m.gait * Math.sin(walk)
+    o.position.y -=
+      Math.abs(m.sway) * 0.068 + 0.012 * m.gait * Math.cos(2 * walk)
+    o.rotation.y = m.sway * 0.49
+    if (item === 'reach') {
+      o.position.set(
+        0.18 - 0.14 * reach,
+        -0.384 + 0.309 * reach,
+        -0.32 - 0.21 * reach,
+      )
+      o.rotation.set(0.02, 0.45, -0.28 - 0.31 * reach)
+    } else if (item === 'spoon') {
+      const lift = Math.sin((Math.PI * ((m.eating || 0) % 1.08)) / 1.08) ** 2
+      o.position.set(
+        0.088 - lift * 0.12,
+        -0.256 + lift * 0.21,
+        -0.452 + 0.387 * lift,
+      )
+      o.rotation.set(0.17, 0.18, -0.23)
+    } else if (item === 'key') {
+      o.rotation.z += m.latch * 1.45
+      o.position.y += 0.094 * m.latch
+    }
     renderer.autoClear = false
     renderer.clearDepth()
     renderer.render(scene, camera)

@@ -1,3 +1,13 @@
+import {
+  createDoors,
+  leaf,
+  gap,
+  cuts,
+  swing,
+  transmission,
+  inView,
+  footRange,
+} from './stealth'
 import { firstPerson } from './held'
 import { animateVisitor } from './visitor'
 import {
@@ -11,7 +21,7 @@ import {
   followRoute,
   shorten,
 } from './chapters'
-import { foot, environment } from './sound'
+import { foot, environment, acoustics } from './sound'
 import * as T from 'three'
 import { yard, cellar } from './locations'
 import {
@@ -116,6 +126,11 @@ const { boy, blocks } = home,
   pi = Math.PI,
   keys = new Set()
 const torch = new T.SpotLight(0xffead2, 0, 10, 0.47, 0.76, 1.48)
+torch.shadow.mapSize.set(512, 512)
+torch.shadow.bias = -0.00065
+torch.shadow.normalBias = 0.015
+torch.shadow.camera.near = 0.14
+renderer.shadowMap.type = T.PCFShadowMap
 scene.add(torch, torch.target)
 let mode = 'title',
   step = 0,
@@ -207,7 +222,16 @@ function delay(seconds, done) {
 }
 function footAtWorld(a, b, material = 'wood', gain = 1) {
   let { pan, level } = volumePan(a - cam.position.x, b - cam.position.z, yaw)
-  foot(material, pan, level * gain, true)
+  foot(
+    material,
+    pan,
+    level *
+      gain *
+      (area === 'house'
+        ? transmission(doors, a, b, cam.position.x, cam.position.z)
+        : 1),
+    true,
+  )
 }
 function surprise(kind) {
   if (scare) return
@@ -579,6 +603,9 @@ function startEscape() {
   scare = null
   transition = null
   resetHunter()
+  for (const d of doors) {
+    d.target = 1.53
+  }
   spawn('house', -1.12, 2.74, -1.96, -0.08)
   next('run', 'key')
   runTime = 0
@@ -622,7 +649,8 @@ function chase(dt) {
       return
     }
     runner.visible = true
-    const through = runner.position.z > 9.55
+    const through =
+      runner.position.z > 9.55 || (z <= 8.52 && runner.position.z > 3.16)
     const a = through ? x : 0,
       b = through ? z : Math.min(Math.max(z, 1.1), 9.84)
     const d = Math.hypot(a - runner.position.x, b - runner.position.z)
@@ -646,7 +674,10 @@ function chase(dt) {
 }
 
 const backupKey = 'omp.v3.checkpoint'
+$('titleReturn').onclick = () => location.reload()
+let practicing = false
 function save(n) {
+  if (practicing) return
   try {
     localStorage.setItem(
       backupKey,
@@ -661,7 +692,9 @@ function load() {
   } catch {}
 }
 function spawn(where, a, b, angle = 0, tilt = -0.07) {
+  vx = vz = low = strafe = gait = 0
   area = where
+  acoustics(where)
   x = a
   z = b
   yaw = angle
@@ -677,6 +710,8 @@ function spawn(where, a, b, angle = 0, tilt = -0.07) {
   refresh()
 }
 function objective() {
+  if (step === 7)
+    return 'Stay unseen until the phone rings, or hide in the wardrobe.'
   if (beat === 'run')
     return area === 'house'
       ? 'Run to the front door!'
@@ -722,6 +757,9 @@ function refresh() {
             : 'NO. 6    /    ' + times[step] + ' PM',
   )
   set('task', objective())
+  $('hunt').hidden = step !== 7
+  if (step === 7)
+    set('hunt', '[ C ] Sneak     [ G ] Toss coin  × ' + coinsLeft())
   set('focus', '')
 }
 function allTargets() {
@@ -744,7 +782,7 @@ function canWalk(a, b) {
     ? yardAllowed(a, b, opened)
     : area === 'cellar'
       ? cellarAllowed(a, b)
-      : allowed(a, b, blocks)
+      : allowed(a, b, blocks) && !doors.some((d) => gap(d, a, b) < 0.228)
 }
 function openFeed(n) {
   feed = (n + feeds.length) % feeds.length
@@ -944,6 +982,9 @@ function continueGame() {
     beat = 'clear'
     spawn('house', -0.46, 1.36, 0, -0.53)
   }
+  if (data.step >= 3) {
+    for (const d of doors) d.angle = d.target = 1.53
+  }
   if (data.step === 7) return danger()
   if (data.step === 5) spawn('house', 0.87, 2.04, 2.24, -0.22)
   if (data.step === 9) spawn('house', -6.58, 1.89, -pi / 2, 0)
@@ -1016,7 +1057,7 @@ function help() {
     'help',
     'HOW TO PLAY',
     'Controls',
-    '<p>WASD to walk. Hold Shift to hurry. Use the mouse to look or drag if the cursor is free. Arrow keys also turn and tilt. Hold Q for a closer look.</p><p>Aim the dot at an object and press E. Look down at low objects. Press M for Ma’s texts, H for a hint, F for the torch and P to pause.</p><p>Hold R near the door or hatch to listen when prompted. CCTV uses 1–3 to switch channels and E to exit. In the wardrobe, hold Space when the visitor gets close. Progress saves at key scenes if browser storage is available.</p>',
+    '<p>WASD to walk. Hold Shift to hurry. Use the mouse to look or drag if the cursor is free. Arrow keys also turn and tilt. Hold Q for a closer look.</p><p>Aim the dot at an object and press E. Look down at low objects. Press M for Ma’s texts, H for a hint, F for the torch and P to pause.</p><p>Hold C to crouch and operate room doors quietly. Press G during the search to toss a coin where you aim. Hold R near the door or hatch to listen when prompted. CCTV uses 1–3 to switch channels and E to exit. In the wardrobe, hold Space when the visitor gets close. Progress saves at key scenes if browser storage is available.</p>',
     [
       [
         'Back',
@@ -1124,6 +1165,35 @@ function startGame() {
   )
 }
 $('begin').onclick = startGame
+function practiceHunt() {
+  start()
+  practicing = true
+  $('menu').hidden = true
+  $('hud').hidden = false
+  props.packed = props.tracks = props.cleared = true
+  spawn('house', -6.1, 1.85, -pi / 2, -0.08)
+  step = 0
+  danger()
+}
+$('practice').onclick = () =>
+  popup(
+    'preview',
+    'PRACTICE   /   NO AUTOSAVE',
+    'The search',
+    '<p>Someone is in the hall. Lose him until the phone rings, or get inside the wardrobe before he sees you.</p><p>Hold C to sneak. Press E to use a door. Aim down an open passage and press G to throw one of your two coins. If you hide, hold Space when he comes close.</p><p>Your story checkpoint stays where it is.</p>',
+    [
+      ['Begin the hunt', practiceHunt],
+      [
+        'Back',
+        () => {
+          mode = 'title'
+          shown = ''
+          $('overlay').hidden = true
+        },
+      ],
+    ],
+  )
+
 function readBook() {
   popup(
     'book',
@@ -1184,6 +1254,7 @@ function tin(attempt = '') {
   }
 }
 function danger() {
+  const retry = mode === 'end' || step === 0 || mode === 'title'
   resetHunter()
   next('')
   scare = null
@@ -1196,10 +1267,22 @@ function danger() {
   boy.position.set(1.62, 0, 3.78)
   boy.rotation.set(0, pi, 0)
   $('breathing').hidden = true
-  x = -6.12
-  z = 1.08
-  yaw = 2.14
-  pitch = -0.12
+  if (retry) {
+    x = -6.22
+    z = 1.28
+    yaw = practicing ? -pi / 2 : 0.17
+    pitch = practicing ? -0.087 : -0.25
+    if (practicing) z = 1.85
+  }
+  vx = vz = 0
+  low = 0
+  stamina = 1
+  tired = false
+  if (retry)
+    for (const d of doors) {
+      d.angle = d.target = 1.53
+      d.speed = 0
+    }
   timer = 0
   beatAt = 0
   torchOn = false
@@ -1207,16 +1290,37 @@ function danger() {
   progress(7)
   resume()
   fx('knock')
-  say('The wardrobe. Right in front of me.  [ E ]', 3)
+  say('Two loose coins in the tin. I could throw one to draw him away.', 4)
 }
 function interact() {
-  if (transition || scare) return
+  if (transition || scare || props.eating > 0) return
   if (restTime) {
     endRest()
     return
   }
   if (!focus || heat > 0) return
   let a = focus
+  if (
+    [
+      'door',
+      'porch',
+      'gate',
+      'fridge',
+      'sink',
+      'radio',
+      'hatch',
+      'stove',
+      'closet',
+      'tin',
+      'phone',
+    ].includes(a)
+  )
+    kick = 1
+  if (a === 'leaf') {
+    const d = doorInReach()
+    if (d) useLeaf(d)
+    return
+  }
   if (respond(a)) return
   if (area === 'yard') return outdoorAction(a)
   if (area === 'cellar') return cellarAction(a)
@@ -1302,10 +1406,12 @@ function interact() {
       say('The smell of cumin. I’d forgotten how good it was.')
       break
     case 3:
+      props.eating = 3.24
+      props.served = true
+      props.item = 'spoon'
+      set('task', 'Dinner at Nani’s')
+      say('For a minute, it felt like she was still in the kitchen.', 3.2)
       fx('plate')
-      next('clear')
-      save(3)
-      say('Perfect. I even ate the last bit of rice stuck to the rim.')
       break
     case 4:
       fx('knock')
@@ -1332,7 +1438,15 @@ function interact() {
       tin()
       break
     case 7:
+      if (
+        Math.hypot(boy.position.x - x, boy.position.z - z) < 2.4 &&
+        notice > 0.64
+      ) {
+        surprise('caught')
+        return
+      }
       progress(8)
+      environment('hinge')
       timer = 0
       closeLook = 0
       replan = 0
@@ -1346,11 +1460,13 @@ function interact() {
   }
 }
 function finish(which) {
+  $('practice').hidden = true
+  $('titleReturn').hidden = !practicing
   mode = 'end'
   $('slats').hidden = true
   $('breathing').hidden = true
   $('continue').hidden = true
-  if (which !== 'caught') {
+  if (which !== 'caught' && !practicing) {
     try {
       localStorage.removeItem(backupKey)
     } catch {}
@@ -1369,7 +1485,7 @@ function finish(which) {
           ? 'Hold Shift to run. Press E at the door, hold E at the gate, then press E at the taxi.'
           : step === 8
             ? 'Hold Space until the visitor steps away.'
-            : 'Hide in the wardrobe before he reaches the bedroom.',
+            : 'Break sight before hiding. Hold C to sneak or press G to throw a coin.',
       ]
     : ending[which]
   fx(lost ? 'alarm' : 'plate')
@@ -1404,6 +1520,7 @@ function finish(which) {
     : () => location.reload()
 }
 function turn(a, b) {
+  sway = T.MathUtils.clamp(sway + a, -0.29, 0.29)
   yaw -= a
   pitch = T.MathUtils.clamp(pitch - b, -1.29, 1.27)
 }
@@ -1452,6 +1569,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (mode !== 'play') return
   keys.add(k)
+  if (k === 'g') throwCoin()
   if (k === 'p' || k === 'escape') pause()
   else if (step !== 8) {
     if (k === 'e') {
@@ -1496,7 +1614,9 @@ function aim() {
     )
       continue
     if (name === 'plate' && props.cleared) continue
+    if (step === 7 && name !== 'closet') continue
     if (beat && name !== action()) continue
+    if (area === 'house' && doors.some((d) => cuts(d, x, z, a, c))) continue
     if (area === 'house' && (a > 3.8 !== x > 3.8 || a < -3.8 !== x < -3.8))
       continue
     let vector = new T.Vector3(a, b, c).sub(cam.position),
@@ -1522,6 +1642,8 @@ function aim() {
       best = score
     }
   }
+  const handle = doorInReach()
+  if (handle && (!focus || best < 0.88)) focus = 'leaf'
   let label =
     area === 'house' && focus === actions[step]
       ? labels[step]
@@ -1532,11 +1654,16 @@ function aim() {
           : focus === 'gate' && opened
             ? 'Iron gate'
             : allTargets()[focus]?.[3]
+  if (focus === 'leaf')
+    label =
+      (handle.target > 0 ? 'Close' : 'Open') +
+      (keys.has('c') ? ' quietly' : '') +
+      (handle.side < 0 ? ' · Bedroom' : ' · Kitchen')
   if (focus === action() && beats[beat]) label = beats[beat][2]
   if (beat === 'run' && area === 'house') label = 'Push the door open'
   set(
     'focus',
-    restTime || transition || scare
+    restTime || props.eating || transition || scare
       ? ''
       : heat > 0
         ? 'Heating…'
@@ -1583,6 +1710,8 @@ function hint() {
       label = x < -3.8 ? 'Dining room' : 'Bedroom'
     }
   }
+  if (focus === 'leaf' && doorInReach()?.target === 0)
+    return say('Press E to open the door. Hold C to move it quietly.', 3)
   const angle = Math.atan2(x - a, z - c) - yaw
   const dir = Math.atan2(Math.sin(angle), Math.cos(angle))
   const dist = Math.hypot(x - a, z - c)
@@ -1613,26 +1742,60 @@ function hint() {
   )
 }
 function move(dt) {
-  let held = (k) => Number(keys.has(k))
+  const held = (k) => Number(keys.has(k))
   turn(
     (held('arrowright') - held('arrowleft')) * dt * 1.9,
     (held('arrowdown') - held('arrowup')) * dt * 1.34,
   )
-  let a = held('w') - held('s'),
+  const a = held('w') - held('s'),
     b = held('d') - held('a'),
-    speed = keys.has('shift') ? (beat === 'run' ? 4.4 : 3.4) : 2.02
-  let d = (dt * speed) / Math.max(1, Math.hypot(a, b)),
-    u = x + d * (b * Math.cos(yaw) - a * Math.sin(yaw)),
-    v = z - d * (a * Math.cos(yaw) + b * Math.sin(yaw))
-  let oldX = x,
-    oldZ = z
-  if (canWalk(u, z)) x = u
-  if (canWalk(x, v)) z = v
-  if (oldX !== x || oldZ !== z) {
-    if (keys.has('shift') && step === 7) heardUntil = t + 0.5
-    let distance = Math.hypot(x - oldX, z - oldZ)
-    travel += distance
-    walk += distance * 5
+    input = Math.max(1, Math.hypot(a, b))
+  const crouching = keys.has('c') && beat !== 'run'
+  low = T.MathUtils.damp(low, crouching ? 1 : 0, 10, dt)
+  if (stamina < 0.04 && !tired) {
+    tired = true
+    fx('breath')
+  }
+  if (stamina > 0.36) tired = false
+  const fast = keys.has('shift') && !crouching && (beat === 'run' || !tired)
+  const speed = fast ? (beat === 'run' ? 4.4 : 3.58) : crouching ? 1.04 : 2.06
+  const accel = fast ? 11 : 16
+  vx = T.MathUtils.damp(
+    vx,
+    ((b * Math.cos(yaw) - a * Math.sin(yaw)) * speed) / input,
+    accel,
+    dt,
+  )
+  vz = T.MathUtils.damp(
+    vz,
+    (-(a * Math.cos(yaw) + b * Math.sin(yaw)) * speed) / input,
+    accel,
+    dt,
+  )
+  const fromX = x,
+    fromZ = z
+  const n = Math.max(1, Math.ceil((dt * Math.hypot(vx, vz)) / 0.075))
+  for (let i = 0; i < n; i++) {
+    if (canWalk(x + (vx * dt) / n, z)) x += (vx * dt) / n
+    else vx = 0
+    if (canWalk(x, z + (vz * dt) / n)) z += (vz * dt) / n
+    else vz = 0
+  }
+  const distance = Math.hypot(x - fromX, z - fromZ),
+    pace = distance / Math.max(dt, 0.001)
+  stamina = T.MathUtils.clamp(
+    stamina + dt * (fast && pace > 2.3 ? -0.14 : 0.19),
+    0,
+    1,
+  )
+  gait = T.MathUtils.damp(gait, Math.min(1.48, pace / 2), 9, dt)
+  strafe = T.MathUtils.damp(strafe, b, 8, dt)
+  const stride = fast ? 0.815 : crouching ? 0.49 : 0.661
+  travel += distance
+  walk += (distance * Math.PI) / stride
+  if (travel >= stride && distance > 0.001) {
+    travel -= stride
+    lastStep = 1 - lastStep
     const surface =
       area === 'yard'
         ? z < 2
@@ -1644,28 +1807,35 @@ function move(dt) {
             : 'stone'
           : x > 3.8
             ? 'tile'
-            : Math.abs(x) < 1.78 && z < 1.64 && z > -2.72
+            : (Math.abs(x) < 1.78 && z < 1.64 && z > -2.72) ||
+                (x < -4.65 && z > 0.68 && z < 2.94)
               ? 'rug'
               : 'wood'
-    if (travel > (speed > 3 ? 0.84 : 0.665)) {
-      travel = 0
-      lastStep = 1 - lastStep
-      foot(surface, lastStep ? 0.17 : -0.17, speed > 3 ? 1.12 : 0.83)
-    }
+    foot(surface, lastStep ? 0.17 : -0.17, fast ? 1.2 : crouching ? 0.33 : 0.84)
+    soundAt(x, z, footRange(surface, fast, crouching))
   }
+  const roll = Math.sin(walk) * gait
   cam.position.set(
-    x,
-    1.58 + floorHeight() + 0.022 * Math.sin(walk) + 0.006 * Math.sin(t * 2),
-    z,
+    x + 0.018 * roll * Math.cos(yaw),
+    1.58 -
+      0.65 * low +
+      floorHeight() -
+      0.017 * gait * Math.cos(2 * walk) +
+      0.004 * Math.sin(t * 2),
+    z - 0.018 * roll * Math.sin(yaw),
   )
-  cam.rotation.set(pitch, yaw, 0, 'YXZ')
+  cam.rotation.set(
+    pitch - 0.006 * roll,
+    yaw,
+    0.009 * roll - 0.018 * strafe,
+    'YXZ',
+  )
   aim()
   torch.position.copy(cam.position)
   torch.target.position.copy(cam.position).add(cameraDir)
 }
 let pursuit = [],
   replan = 0,
-  heardUntil = 0,
   alertUntil = 0,
   lastKnown = null,
   velocity = 0,
@@ -1674,29 +1844,84 @@ let pursuit = [],
 function resetHunter() {
   pursuit = []
   replan = 0
-  heardUntil = 0
+  noise = null
+  holdStill = notice = scan = 0
+  disengage = false
+  for (const c of pennies) {
+    c.age = -1
+    c.mesh.visible = false
+  }
+  for (const d of doors) {
+    d.forced = 0
+    d.quiet = false
+  }
   alertUntil = 0
   lastKnown = null
   velocity = 0
   searchIndex = 0
   closeLook = 0
 }
+const nav = (a, b) => allowed(a, b, blocks)
 function track(v, dt, speed, a, b) {
   const p = v.position
   if (t >= replan || (!pursuit.length && Math.hypot(a - p.x, b - p.z) > 0.45)) {
     pursuit = shorten(
-      searchRoute(p.x, p.z, a, b, canWalk),
+      searchRoute(p.x, p.z, a, b, nav),
       p.x,
       p.z,
       clearPath,
-      canWalk,
+      nav,
     )
     replan = t + 0.29
   }
-  velocity = T.MathUtils.damp(velocity, speed, 5, dt)
-  const { travelled, heading } = followRoute(p, pursuit, velocity * dt)
-  if (heading !== undefined)
-    v.rotation.y = shortTurn(v.rotation.y, heading, 9, dt)
+  let alignment = 1,
+    headTurn = 0
+  if (pursuit.length) {
+    const [u, w] = pursuit[0]
+    const goal = Math.atan2(u - p.x, w - p.z)
+    const delta = Math.atan2(
+      Math.sin(goal - v.rotation.y),
+      Math.cos(goal - v.rotation.y),
+    )
+    headTurn = T.MathUtils.clamp(delta, -0.63, 0.63)
+    alignment = Math.max(0.03, Math.cos(delta))
+    v.rotation.y = shortTurn(v.rotation.y, goal, 6.5, dt)
+    for (const d of doors) {
+      const near = gap(d, p.x, p.z)
+      const crosses = cuts(d, p.x, p.z, u, w)
+      if (
+        (near < 1.1 || d.forced > 0) &&
+        d.angle < 1.47 &&
+        (crosses || near < 0.43 || d.forced > 0)
+      ) {
+        if (!d.forced) {
+          d.forced = t + 0.64
+          environment('latch', volumePan(d.x - x, d.z - z, yaw).pan)
+        }
+        if (t >= d.forced && d.target !== 1.53) {
+          d.quiet = false
+          d.target = 1.53
+          environment('hinge')
+        }
+        // Give a door opening toward the visitor room to swing.
+        const away = -d.side
+        if ((p.x - d.x) * away > 0 && Math.abs(p.x - d.x) < 1.85) {
+          const dest = p.x + away * dt * 1.45
+          if (nav(dest, p.z)) p.x = dest
+        }
+        velocity = 0
+        animateVisitor(v, dt, t, 0, headTurn, 0.25)
+        return
+      }
+      if (d.angle >= 1.47) d.forced = 0
+    }
+  }
+  velocity = T.MathUtils.damp(velocity, speed * alignment, 5, dt)
+  const { travelled } = followRoute(
+    p,
+    pursuit,
+    velocity * dt * Math.max(0.12, alignment),
+  )
   const d = Math.hypot(x - p.x, z - p.z)
   if (
     animateVisitor(
@@ -1704,13 +1929,154 @@ function track(v, dt, speed, a, b) {
       dt,
       t,
       travelled / Math.max(0.001, dt),
-      0.06 * Math.sin(t * 2),
-      Math.max(0, 1.5 - d),
+      headTurn + 0.045 * Math.sin(t * 2),
+      step === 8 || disengage ? 0 : Math.max(0, 1.45 - d),
     )
   )
     footAtWorld(p.x, p.z, p.x > 3.8 ? 'tile' : 'wood')
-  if (step !== 8 && d < 0.78 && clearPath(p.x, p.z, x, z, canWalk))
+  if (
+    step !== 8 &&
+    !disengage &&
+    d < 0.78 &&
+    clearPath(p.x, p.z, x, z, canWalk)
+  )
     surprise('caught')
+}
+const doors = createDoors()
+props.doors = doors
+let tired = false
+let low = 0,
+  strafe = 0,
+  gait = 0,
+  vx = 0,
+  vz = 0,
+  kick = 0,
+  sway = 0,
+  stamina = 1
+let noise = null,
+  notice = 0,
+  holdStill = 0,
+  disengage = false,
+  scan = 0
+const pennies = Array.from({ length: 2 }, () => {
+  const mesh = new T.Mesh(
+    new T.CylinderGeometry(0.026, 0.026, 0.005, 14),
+    new T.MeshPhongMaterial({ color: 0xfcd081, shininess: 42 }),
+  )
+  mesh.visible = false
+  scene.add(mesh)
+  return { mesh, age: -1 }
+})
+const coinsLeft = () => pennies.filter((c) => c.age < 0).length
+function soundAt(a, b, range, duration = 3) {
+  if (step !== 7 || disengage) return
+  const p = boy.position
+  if (
+    Math.hypot(p.x - a, p.z - b) >
+    range * transmission(doors, p.x, p.z, a, b)
+  )
+    return
+  noise = { x: a, z: b, until: t + duration }
+}
+function throwCoin() {
+  const coin = pennies.find((c) => c.age < 0)
+  if (!coin || step !== 7 || scare || disengage) return
+  const d = T.MathUtils.clamp(5.75 + pitch * 3, 1.2, 6.5)
+  let a = x,
+    b = z
+  for (let r = 0.06; r < d; r += 0.06) {
+    const u = x - Math.sin(yaw) * r,
+      v = z - Math.cos(yaw) * r
+    if (!canWalk(u, v)) break
+    a = u
+    b = v
+  }
+  coin.age = 0
+  coin.from = cam.position.clone()
+  coin.from.y -= 0.23
+  coin.to = new T.Vector3(a, 0.018, b)
+  coin.mesh.visible = true
+  coin.duration = 0.38 + Math.hypot(x - a, z - b) * 0.061
+  kick = 1
+  refresh()
+}
+function updateCoins(dt) {
+  for (const c of pennies) {
+    if (c.age < 0 || c.age > c.duration + 0.46) continue
+    const old = c.age
+    c.age += dt
+    const u = Math.min(1, c.age / c.duration),
+      after = c.age - c.duration
+    c.mesh.position.lerpVectors(c.from, c.to, u)
+    c.mesh.position.y +=
+      3.2 * u * (1 - u) +
+      Math.max(0, 0.17 - after * 0.42) *
+        Math.abs(Math.sin(Math.max(0, after) * 18))
+    c.mesh.rotation.x =
+      after < 0 ? u * 19 : Math.max(0, 1 - after * 2.35) * Math.sin(after * 46)
+    if (old < c.duration && after >= 0) {
+      const { x: a, z: b } = c.to
+      environment('coin', volumePan(a - x, b - z, yaw).pan)
+      soundAt(a, b, 16, 5.3)
+    }
+  }
+}
+function visiblePath(a, b, u, v, duck) {
+  if (doors.some((d) => cuts(d, a, b, u, v))) return false
+  // Standing visitors can see over a table. Crouching gives the table cover.
+  return clearPath(a, b, u, v, (i, j) => allowed(i, j, duck ? blocks : []))
+}
+function useLeaf(d) {
+  if (d.forced > 0) {
+    say('Someone was holding it on the other side.', 1.4)
+    return
+  }
+  d.quiet = keys.has('c')
+  d.target = d.target > 0 ? 0 : 1.53
+  environment(
+    d.quiet ? 'rustle' : 'hinge',
+    volumePan(d.x - x, d.z + 0.766 - z, yaw).pan,
+  )
+  if (!d.quiet) soundAt(x, z, 6)
+  kick = 0.6
+}
+function hinges(dt) {
+  const bodies = [[x, z]]
+  if (boy.visible) bodies.push([boy.position.x, boy.position.z])
+  for (const d of doors) {
+    const prev = d.angle
+    if (swing(d, dt, bodies) && !d.quiet) {
+      const [a, b] = leaf(d)
+      environment('latch', volumePan(a - x, b - z, yaw).pan)
+    }
+    if (
+      !d.forced &&
+      prev === d.angle &&
+      d.target !== d.angle &&
+      gap(d, x, z) < 0.31 &&
+      dt > 0 &&
+      step !== 8
+    )
+      say('A step back would give the door room to swing.', 0.8)
+  }
+}
+function doorInReach() {
+  if (area !== 'house' || beat === 'run' || step === 8) return null
+  let best = 0.69,
+    selected = null
+  for (const d of doors) {
+    for (const u of [0.26, 0.77, 1.36]) {
+      const [a, b] = leaf(d, u)
+      const vec = new T.Vector3(a, 1.22, b).sub(cam.position)
+      const len = vec.length(),
+        score = vec.normalize().dot(cameraDir)
+      if (len < 1.92 && score > best) {
+        best = score
+        selected = d
+      }
+    }
+  }
+  return selected
 }
 function hunt(dt) {
   const p = boy.position,
@@ -1720,24 +2086,57 @@ function hunt(dt) {
   const facing =
     (Math.sin(boy.rotation.y) * dx + Math.cos(boy.rotation.y) * dz) /
     Math.max(0.01, d)
-  const sees =
-    (facing > 0.26 || d < 1.42 || torchOn) &&
-    d < (torchOn ? 8 : 5.75) &&
-    clearPath(p.x, p.z, x, z, canWalk)
-  const hears = t < heardUntil && d < 7
+  const sees = inView(
+    d,
+    facing,
+    !visiblePath(p.x, p.z, x, z, low > 0.6),
+    low > 0.6,
+    torchOn,
+  )
   boy.visible = true
-  if (sees || hears) {
-    if (t > alertUntil) {
-      say(hears ? 'He heard me.' : 'He turned towards me.', 1.75)
+  props.doorOpen = timer < 2.3 || disengage
+  if (disengage) {
+    track(boy, dt, 1.67, 1.62, 3.8)
+    if (Math.hypot(p.x - 1.62, p.z - 3.8) < 0.25 || timer > 39) {
+      props.doorOpen = false
+      environment('latch')
+      endSearch(false)
+    }
+    return
+  }
+  notice = T.MathUtils.clamp(
+    notice +
+      dt * (sees ? (torchOn || d < 2 ? 4.8 : low > 0.55 ? 0.84 : 2.2) : -1.8),
+    0,
+    1,
+  )
+  if (sees && notice > 0.7) {
+    if (!lastKnown) {
       replan = 0
+      fx('breath')
     }
     lastKnown = [x, z]
-    alertUntil = t + 2.42
+    alertUntil = t + 2.9
+    noise = null
+    holdStill = 0
+  } else if (t > alertUntil) lastKnown = null
+  if (noise && noise.until < t) noise = null
+  if (noise && !lastKnown && !noise.heard) {
+    noise.heard = true
+    replan = 0
+    holdStill = t + 0.27
   }
-  const path = [
-    [1.68, 1.89],
+  if (timer > 25 && !lastKnown && !sees && d > 1.32) {
+    disengage = true
+    fx('ring')
+    replan = 0
+    say('The phone rang once. He headed for the door.', 3)
+    return
+  }
+  const route = [
+    [1.65, 1.98],
     [-3.13, 1.84],
-    [-5.97, 1.84],
+    [-5.9, 1.84],
     [-6.62, 1.84],
     [-4.6, 1.69],
     [2.24, 1.37],
@@ -1745,14 +2144,60 @@ function hunt(dt) {
     [6.25, -1.44],
     [2.34, -1.56],
   ]
-  if (t > alertUntil) lastKnown = null
-  let target = lastKnown || path[searchIndex]
-  if (!lastKnown && Math.hypot(target[0] - p.x, target[1] - p.z) < 0.19) {
-    searchIndex = (searchIndex + 1) % path.length
-    target = path[searchIndex]
+  const target = lastKnown || (noise ? [noise.x, noise.z] : route[searchIndex])
+  if (!lastKnown && Math.hypot(target[0] - p.x, target[1] - p.z) < 0.22) {
+    holdStill = t + (noise ? 2.7 : 0.93)
+    if (noise) noise = null
+    else searchIndex = (searchIndex + 1) % route.length
     replan = 0
   }
-  track(boy, dt, lastKnown ? (sees ? 2.85 : 1.98) : 1.22, ...target)
+  if (holdStill > t && !lastKnown) {
+    velocity *= Math.exp(-10 * dt)
+    scan = Math.sin(t * 3.1) * 0.85
+    animateVisitor(boy, dt, t, 0, scan)
+    if (d < 0.78 && sees) surprise('caught')
+    return
+  }
+  track(
+    boy,
+    dt,
+    lastKnown ? (sees ? 2.96 : 2.08) : noise ? 1.76 : 1.19,
+    ...target,
+  )
+}
+function endSearch(hidden) {
+  $('slats').hidden = true
+  boy.visible = false
+  props.doorOpen = false
+  if (practicing) {
+    popup(
+      'escaped',
+      'PRACTICE   /   SEARCH OVER',
+      'He’s gone.',
+      '<p>' +
+        (hidden
+          ? 'You held your breath behind the slats.'
+          : 'You stayed out of sight until the phone rang.') +
+        '</p><p>Coins used &nbsp; ' +
+        (2 - coinsLeft()) +
+        ' / 2</p>',
+      [
+        ['Try again', practiceHunt],
+        ['Title screen', () => location.reload()],
+      ],
+    )
+    return
+  }
+  progress(9)
+  save(9)
+  if (hidden) {
+    x = -6.58
+    z = 1.89
+    yaw = -pi / 2
+    pitch = 0
+  }
+  say('Someone had set a second plate.', 5)
+  messages()
 }
 function encounter(dt) {
   if (t > beatAt) {
@@ -1799,16 +2244,7 @@ function encounter(dt) {
     p.x += pace * dt
     if (animateVisitor(boy, dt, t, pace)) footAtWorld(p.x, p.z)
     if (timer >= 22) {
-      $('slats').hidden = true
-      boy.visible = false
-      progress(9)
-      save(9)
-      x = -6.58
-      z = 1.89
-      yaw = -pi / 2
-      pitch = 0
-      say('When I came out, someone had set a second plate.')
-      messages()
+      endSearch(true)
     }
   }
 }
@@ -1835,10 +2271,26 @@ function frame(ms) {
       nextStorm = t + 23 + Math.random() * 10
     }
     if (t > subUntil) set('sub', '')
+    if (!scare && area === 'house') {
+      hinges(dt)
+      updateCoins(dt)
+    }
+    if (props.eating > 0) {
+      const old = props.eating
+      props.eating = Math.max(0, old - dt)
+      if (Math.floor(old / 1.08) > Math.floor(props.eating / 1.08) && old < 3.2)
+        fx('plate')
+      if (!props.eating) {
+        props.served = false
+        next('clear')
+        save(3)
+        say('I had the whole house to myself.', 3)
+      }
+    }
     if (!scare) tickStory(dt)
     if (mode !== 'play') return
     if (!transition && !scare) {
-      if (step !== 8) move(restTime ? 0 : dt)
+      if (step !== 8) move(restTime || props.eating ? 0 : dt)
       if (beat === 'run') chase(dt)
     }
     if (heat > 0) {
@@ -1865,11 +2317,26 @@ function frame(ms) {
   }
   torch.intensity = torchOn ? 6 : 0
   if (mode === 'end' || mode === 'modal') return
+  props.shadow = graphics !== 'Low' && limit > 850
+  torch.castShadow = props.shadow && torchOn
+  renderer.shadowMap.enabled = props.shadow
+
+  props.motion = { kick, sway, gait, low, latch, eating: props.eating }
+  sway *= Math.exp(-7 * dt)
+  kick = Math.max(0, kick - dt * 2.85)
   if (mode === 'play' && area === 'yard') {
     arrived += dt
     outside.update(dt, arrived, opened, storm, false, props)
     renderer.render(outside.scene, cam)
-    drawHeld(renderer, scare ? '' : props.item, cam.aspect, dt, walk, t)
+    drawHeld(
+      renderer,
+      scare ? '' : props.item,
+      cam.aspect,
+      dt,
+      walk,
+      t,
+      props.motion,
+    )
     return
   }
   if (mode === 'play' && area === 'cellar') {
@@ -1879,6 +2346,14 @@ function frame(ms) {
   }
   home.update(t, dt, step, heat, storm, mode === 'title', props)
   renderer.render(scene, cam)
-  drawHeld(renderer, scare ? '' : props.item, cam.aspect, dt, walk, t)
+  drawHeld(
+    renderer,
+    scare ? '' : props.item,
+    cam.aspect,
+    dt,
+    walk,
+    t,
+    props.motion,
+  )
 }
 requestAnimationFrame(frame)

@@ -414,3 +414,46 @@ article.sms {
   animation-timing-function: steps(3);
   opacity: 0.073;
 }
+
+#hunt {
+  position: absolute;
+  left: 4%;
+  bottom: 6%;
+  font: 14px monospace;
+  color: #f6cf98;
+  white-space: pre;
+}
+#grain {
+  opacity: 0.038;
+}
+canvas {
+  image-rendering: auto;
+}
+#practice,
+#titleReturn {
+  display: block;
+  font-size: 1.02em;
+  color: #ffd3a4;
+  margin-bottom: 0.6em;
+}
+#practice:hover,
+#titleReturn:hover {
+  color: #ff9869;
+}
+#menu {
+  overflow: auto;
+}
+@media (max-height: 630px) {
+  #menu {
+    padding: 4vh 6vw;
+  }
+  h1 {
+    font-size: 12vh;
+  }
+  #begin {
+    margin-bottom: 0;
+  }
+  #practice {
+    margin-bottom: 0.1em;
+  }
+}

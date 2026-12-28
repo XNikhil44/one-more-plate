@@ -171,6 +171,28 @@ export function house(scene) {
     box(x, 2.45, z, 0.3, 0.1, 1.94, oak)
     box(x, 0.011, z, 0.32, 0.02, 1.7, oak)
   }
+  const leaves = [-1, 1].map((side) => {
+    const pivot = put(
+      new T.Group(),
+      side * 3.8,
+      0,
+      (side < 0 ? 1.85 : -1.55) - 0.766,
+    )
+    box(0, 1.19, 0.766, 0.076, 2.38, 1.53, walnut, pivot)
+    for (let f of [-1, 1]) {
+      for (let h of [0.58, 1.73])
+        for (let q of [0.41, 1.12]) {
+          box(f * 0.043, h, q, 0.03, 1.026, 0.62, dark, pivot)
+          box(f * 0.062, h, q, 0.023, 0.925, 0.526, oak, pivot)
+        }
+      box(f * 0.092, 1.12, 1.366, 0.063, 0.26, 0.087, brass, pivot)
+      oval(f * 0.167, 1.16, 1.368, 0.073, 0.059, 0.066, brass, pivot)
+      for (let h of [0.28, 1.22, 2.07])
+        cyl(f * 0.058, h, 0.014, 0.024, 0.147, brass, 0.024, pivot)
+    }
+    bakeMeshes(pivot)
+    return pivot
+  })
   // window, rain washed valley, pleated curtains
   const valley = view(true),
     hill = view()
@@ -308,11 +330,27 @@ export function house(scene) {
   candle(0, 0.816, -0.49, 0.43)
   candle(0.13, 0.816, -0.75, 0.265)
   candle(-0.07, 0.816, -0.97, 0.35)
+  const fabric = flat(
+    0xffffff,
+    draw((c) => {
+      const g = c.createLinearGradient(0, 0, 0, 512)
+      g.addColorStop(0, '#ab6136')
+      g.addColorStop(0.38, '#ffe1a1')
+      g.addColorStop(0.69, '#ffd58b')
+      g.addColorStop(1, '#aa5a28')
+      c.fillStyle = g
+      c.fillRect(0, 0, 512, 512)
+      for (let i = 0; i < 512; i += 4) {
+        c.fillStyle = i % 16 ? '#7f3e1610' : '#71320d48'
+        c.fillRect(i, 0, 2, 512)
+      }
+    }),
+  )
   function lamp(x, y, z) {
     cyl(x, y + 0.03, z, 0.145, 0.06, brass, 0.2)
     cyl(x, y + 0.27, z, 0.031, 0.45, brass)
     oval(x, y + 0.22, z, 0.096, 0.16, 0.096, 0x8d4828)
-    cyl(x, y + 0.56, z, 0.156, 0.335, flat(0xffc283), 0.28)
+    cyl(x, y + 0.56, z, 0.156, 0.335, fabric, 0.28)
     cyl(x, y + 0.39, z, 0.28, 0.026, brass)
     cyl(x, y + 0.73, z, 0.16, 0.025, brass)
     glow(x, y + 0.5, z, 1.95, 0xff9b49, 0.29)
@@ -596,7 +634,7 @@ export function house(scene) {
     new T.MeshBasicMaterial({ map: seal, transparent: true }),
     scene,
   )
-  scene.add(new T.HemisphereLight(0xa6c3ed, 0x997975, 0.47))
+  scene.add(new T.HemisphereLight(0xa6c3ed, 0x997975, 0.36))
   const moon = light(0, 2.12, -2.965, 0x7dc2ff, 5.6, 5.9)
   const flame = light(0, 1.422, -0.58, 0xff9b41, 2.5, 4.73)
   const kitchen = light(6.1, 2.53, -1.74, 0xffd299, 5.95, 5.6)
@@ -641,7 +679,251 @@ export function house(scene) {
     oval(0, 0, 0.092, 0.047, 0.004, 0.047, wet, mark)
   }
 
-  function updateProps(state, t, dt, step) {
+  // A family kitchen in July 2008. The crossed-out date matches the return slip.
+  const calendar = draw(
+    (c) => {
+      c.fillStyle = '#d3c09a'
+      c.fillRect(0, 0, 512, 640)
+      c.fillStyle = '#672922'
+      c.fillRect(0, 0, 512, 113)
+      c.fillStyle = '#eee2b8'
+      c.font = 'bold 51px Georgia'
+      c.fillText('JULY   2008', 53, 73)
+      c.font = 'bold 29px Georgia'
+      c.textAlign = 'center'
+      for (let j = 0; j < 7; j++) {
+        c.fillStyle = j ? '#312a24' : '#9d3025'
+        c.fillText('SMTWTFS'[j], 52 + 68 * j, 164)
+      }
+      for (let i = 1; i < 32; i++) {
+        const j = (i + 1) % 7,
+          a = 52 + j * 68,
+          b = 225 + 68 * Math.floor((i + 1) / 7)
+        c.fillStyle = j ? '#312a24' : '#9d3025'
+        c.fillText(i, a, b)
+        if (i === 19) {
+          c.strokeStyle = '#991d19'
+          c.lineWidth = 5
+          c.beginPath()
+          c.ellipse(a, b - 10, 29, 27, 0.4, 0, Math.PI * 2)
+          c.stroke()
+        }
+      }
+      c.fillStyle = '#472e22'
+      c.font = 'italic 32px Georgia'
+      c.fillText('Last day to return', 240, 599)
+    },
+    512,
+    640,
+  )
+  face(8.036, 1.68, -1.238, 0.649, 0.812, mat(0xffffff, calendar), -pi / 2)
+  box(8.019, 2.084, -1.238, 0.035, 0.043, 0.67, walnut)
+  const slip = draw((c) => {
+    c.fillStyle = '#dec98d'
+    c.fillRect(0, 0, 512, 512)
+    c.fillStyle = '#3a3330'
+    c.font = 'italic 62px Georgia'
+    ;['Salt', 'Ginger', 'Milk  x 2', 'Call Ma!'].forEach((line, i) =>
+      c.fillText(line, 42, 102 + 107 * i),
+    )
+  })
+  face(
+    -0.376,
+    1.083,
+    0.064,
+    0.231,
+    0.234,
+    mat(0xffffff, slip),
+    0,
+    fridge,
+  ).rotation.z = 0.126
+  for (let j = 0; j < 5; j++) {
+    const a = 7.247 + 0.137 * j
+    box(
+      a,
+      1.728 + Math.sin(j * 3) * 0.045,
+      -2.319,
+      0.084,
+      0.089,
+      0.027,
+      [0x8e3330, 0x416362, 0x9b6d37][j % 3],
+    ).rotation.z = Math.cos(j * 5) * 0.22
+  }
+  // Cooking utensils, spice bottles, rag and draining board.
+  for (let i = 0; i < 3; i++) {
+    const a = 6.2 + 0.245 * i
+    cyl(a, 1.49, -3.102, 0.018, 0.41, iron)
+    oval(a, 1.302, -3.102, 0.064, 0.091, 0.026, i === 1 ? brass : iron)
+    cyl(a, 1.711, -3.102, 0.024, 0.18, walnut)
+    cyl(a, 1.053, -2.616, 0.057, 0.177, [0xaa4b20, 0xb49743, 0x563f28][i])
+    cyl(a, 1.152, -2.616, 0.06, 0.022, ivory)
+    cyl(a, 1.074, -2.616, 0.058, 0.067, 0xc1b28b)
+    ao(a, -2.616, 0.236, 0.224, 0.962)
+  }
+  box(6.486, 1.808, -3.167, 0.75, 0.042, 0.073, brass)
+  for (let j = 0; j < 12; j++)
+    box(5.31 + j * 0.031, 0.969, -2.986, 0.012, 0.015, 0.503, iron)
+  cyl(4.64, 1.091, -3.211, 0.057, 0.229, 0x685c3d)
+  cyl(4.64, 1.221, -3.211, 0.028, 0.05, ivory)
+  box(4.642, 1.251, -3.182, 0.037, 0.023, 0.115, ivory)
+  const towel = draw((c) => {
+    c.fillStyle = '#bda878'
+    c.fillRect(0, 0, 512, 512)
+    for (let i = 0; i < 512; i += 65) {
+      c.fillStyle = '#571e1d88'
+      c.fillRect(0, i, 512, 22)
+      c.fillRect(i, 0, 22, 512)
+      c.fillStyle = '#50262599'
+      c.fillRect(i + 27, 0, 4, 512)
+      c.fillRect(0, i + 27, 512, 4)
+    }
+  })
+  const cloth = mat(0xffffff, towel)
+  box(4.939, 0.602, -2.404, 0.299, 0.452, 0.031, cloth)
+  box(4.939, 0.814, -2.43, 0.299, 0.039, 0.078, cloth)
+  const tea = mat(0x503122, null, 36)
+  for (const [a, b, h] of [
+    [-0.57, -1.52, 0.81],
+    [-5.97, 0.121, 0.815],
+    [6.044, -0.286, 0.814],
+  ]) {
+    cyl(a, h + 0.066, b, 0.073, 0.128, ivory, 0.062)
+    cyl(a, h + 0.132, b, 0.063, 0.003, tea)
+    mesh(
+      new T.TorusGeometry(0.043, 0.011, 6, 15),
+      ivory,
+      a + 0.073,
+      h + 0.068,
+      b,
+    )
+    ao(a, b, 0.319, 0.284, h + 0.003)
+  }
+  for (let j = 0; j < 3; j++) {
+    const a = -5.39 + j * 0.222
+    box(a, 0.832, -0.129, 0.189, 0.042, 0.112, walnut).rotation.y = 0.12 * j
+  }
+  // Nani's glasses lie folded across the notebook.
+  for (let j of [-1, 1]) {
+    mesh(
+      new T.TorusGeometry(0.047, 0.003, 5, 21),
+      brass,
+      -5.36 + 0.059 * j,
+      0.885,
+      0.077,
+    ).rotation.x = pi / 2
+    box(
+      -5.362 + 0.103 * j,
+      0.887,
+      0.14,
+      0.004,
+      0.006,
+      0.152,
+      brass,
+    ).rotation.y = -0.32 * j
+  }
+  box(-5.36, 0.889, 0.077, 0.033, 0.006, 0.006, brass)
+  for (const i of [-1, 1]) {
+    const a = -5.34 + i * 0.113
+    oval(a, 0.059, 2.99, 0.099, 0.061, 0.203, 0x342724)
+    oval(a, 0.111, 2.937, 0.087, 0.032, 0.079, 0x171311)
+    ao(a, 2.99, 0.45, 0.59, 0.023)
+  }
+  // A dog-eared packing list and pencil.
+  const note = draw((c) => {
+    c.fillStyle = '#d4c198'
+    c.fillRect(0, 0, 512, 512)
+    c.fillStyle = '#473725'
+    c.font = 'bold 52px Georgia'
+    c.fillText('NO. 6', 42, 72)
+    c.font = 'italic 38px Georgia'
+    ;['Books', 'Tiffins', 'Winter clothes', 'Photo albums', 'Receipts'].forEach(
+      (line, i) => {
+        c.fillText(line, 52, 150 + i * 73)
+        if (i < 3) c.fillRect(42, 136 + i * 73, 324, 3)
+      },
+    )
+  })
+  floor(0.399, 0.813, -1.322, 0.397, 0.493, mat(0xffffff, note)).rotation.z =
+    -0.21
+  box(0.619, 0.823, -1.267, 0.015, 0.015, 0.26, 0xc29048).rotation.y = 0.13
+  for (let j = 0; j < 3; j++) {
+    const a = 0.445 + j * 0.042,
+      b = -0.773 - j * 0.066
+    oval(a, 0.885, b, 0.075, 0.074, 0.072, j === 2 ? 0xa64322 : 0xc46b26)
+    cyl(a, 0.961, b, 0.011, 0.024, 0x564022)
+    ao(a, b, 0.34, 0.3, 0.81)
+  }
+  // Warm light through the fabric lamp shades.
+  const vapor = Array.from({ length: 6 }, () => {
+    const sp = put(
+      new T.Sprite(
+        new T.SpriteMaterial({
+          map: blur,
+          opacity: 0.16,
+          transparent: true,
+          depthWrite: false,
+          color: 0xeedcd5,
+        }),
+      ),
+      0,
+      0,
+      0,
+    )
+    return sp
+  })
+  const lightBeam = new T.SpotLight(0x82bffc, 32, 10, 0.96, 0.49, 1.55)
+  lightBeam.position.set(0.38, 2.63, -3.24)
+  lightBeam.target.position.set(-0.73, 0.14, 0.54)
+  lightBeam.shadow.mapSize.set(768, 768)
+  lightBeam.shadow.normalBias = 0.022
+  lightBeam.shadow.bias = -0.00042
+  lightBeam.shadow.camera.near = 0.15
+  scene.add(lightBeam, lightBeam.target)
+  // The window light never moves. Reuse its depth map during quiet scenes.
+  lightBeam.shadow.autoUpdate = false
+  let shadowState = ''
+
+  function updateProps(state, t, dt, step, heat, storm) {
+    lightBeam.castShadow = !!state.shadow
+    if (lightBeam.castShadow) {
+      const stamp = [
+        step,
+        state.cleared,
+        state.served,
+        state.packed,
+        state.item,
+        state.doors?.[0].angle,
+        state.doors?.[1].angle,
+        boy.visible,
+      ].join('/')
+      if (stamp !== shadowState || boy.visible || state.eating) {
+        lightBeam.shadow.needsUpdate = true
+        shadowState = stamp
+      }
+    } else shadowState = ''
+    lightBeam.intensity = 16 + storm * 37
+    food.scale.setScalar(state.eating ? Math.sqrt(state.eating / 3.24) : 1)
+    vapor.forEach((v, i) => {
+      v.visible = heat > 0 || !!state.served
+      if (!v.visible) return
+      const q = (t * 0.68 + i * 0.167) % 1
+      const a = heat > 0 ? 5.97 : -0.49,
+        b = heat > 0 ? -2.95 : 0.125,
+        h = heat > 0 ? 1.42 : 0.962
+      v.position.set(
+        a + 0.068 * Math.cos(5 * q + i) + 0.11 * q,
+        h + 0.39 * q,
+        b + 0.052 * Math.sin(4 * q + i),
+      )
+      v.scale.set(0.083 + q * 0.18, 0.167 + q * 0.19, 1)
+      v.material.opacity = Math.sin(q * Math.PI) * 0.167
+    })
+
+    leaves.forEach(
+      (mesh, i) =>
+        (mesh.rotation.y = (i ? -1 : 1) * (state.doors?.[i].angle ?? 1.53)),
+    )
+
     pull.rotation.x = -1.22 + (state.hatchBang || 0) * 0.7 * Math.sin(43 * t)
     dinnerDish.visible = !state.cleared
     front.position.z =
@@ -681,6 +963,11 @@ export function house(scene) {
     packed,
   ])
     bakeMeshes(part, part, bolt)
+  scene.traverse((o) => {
+    if (!o.isMesh || o.material.transparent || o.material.isMeshBasicMaterial)
+      return
+    o.castShadow = o.receiveShadow = true
+  })
   // A head in the rain, just visible between the glazing bars.
   const visitor = draw(
     (c) => {
@@ -769,13 +1056,18 @@ export function house(scene) {
       extra.visible = step >= 9
       sigil.visible = step >= 6
       gas.visible = heat > 0
-      bolt.position.x = step > 0 && step < 7 ? -1.26 : -1.075
+      bolt.position.x = T.MathUtils.damp(
+        bolt.position.x,
+        step > 0 && step < 7 ? -1.26 : -1.075,
+        11,
+        dt,
+      )
       for (let [i, f] of flames.entries())
         f.scale.y = 0.046 + 0.008 * Math.sin(18 * t + i)
       flame.intensity = 2.57 + 0.13 * Math.sin(t * 21) + 0.1 * Math.cos(t * 13)
-      moon.intensity = 5.6 + storm * 12
+      moon.intensity = 3.38 + storm * 8
       kitchen.intensity = step >= 5 ? 0.38 : 5.95
-      updateProps(state, t, dt, step)
+      updateProps(state, t, dt, step, heat, storm)
     },
   }
 }

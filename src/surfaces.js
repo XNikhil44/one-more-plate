@@ -5,7 +5,7 @@ export function draw(fn, w = 512, h = w) {
   const cv = document.createElement('canvas')
   cv.width = w
   cv.height = h
-  const c = cv.getContext('2d')
+  const c = cv.getContext('2d', { willReadFrequently: true })
   fn(c, w, h)
   const t = new T.CanvasTexture(cv)
   t.colorSpace = T.SRGBColorSpace

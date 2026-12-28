@@ -45,7 +45,7 @@ Then a fresh slip. “Original recovered. Return the loan.” It bears yesterday
 
 ## Don't let him see you
 
-A key turns in the front door. The chain comes loose from the inside. A young man under a stitched mask searches the house, stopping to listen at the bedroom door. Kabir hides behind the slats and holds his breath. A voice outside the wardrobe says “Ma said I could have my room back.” For the first time the voice sounds scared. If Kabir gets caught, the player can retry from the moment the lock turns.
+A key turns in the front door. The chain comes loose from the inside. A young man under a stitched mask searches the house, stopping to listen at the bedroom door. Kabir finds two coins in the tin. A coin on the floor buys him time to move. He can duck into the wardrobe and hold his breath or slip away and wait for the phone to draw the man outside. If he hides inside, a voice outside the wardrobe says “Ma said I could have my room back.” For the first time the voice sounds scared. If Kabir gets caught, the player can retry from the moment the lock turns.
 
 Ma admits she knew. A cook has been coming to her ward for a signature. She fell trying to get away. She says the little boy who needed the kitchen light is her son. She tells him to take the key and run.
 

@@ -2,6 +2,9 @@
 let ac,
   out,
   noise,
+  reflections,
+  air,
+  room,
   muted = false
 export function start() {
   if (ac) {
@@ -10,7 +13,38 @@ export function start() {
   }
   ac = new AudioContext()
   out = ac.createGain()
-  out.connect(ac.destination)
+  const limiter = ac.createDynamicsCompressor()
+  limiter.threshold.value = -10
+  limiter.ratio.value = 5
+  out.connect(limiter).connect(ac.destination)
+  // Short, asymmetric early returns from the walls. A larger, harder
+  // sounding space below the kitchen and virtually no returns outside.
+  reflections = ac.createGain()
+  air = ac.createGain()
+  air.connect(out)
+  for (const [time, volume, side] of [
+    [0.021, 0.19, -0.71],
+    [0.033, 0.145, 0.55],
+    [0.054, 0.096, -0.26],
+    [0.081, 0.06, 0.41],
+  ]) {
+    const delay = ac.createDelay(0.1),
+      gain = ac.createGain(),
+      filter = ac.createBiquadFilter(),
+      pan = ac.createStereoPanner()
+    delay.delayTime.value = time
+    gain.gain.value = volume
+    pan.pan.value = side
+    filter.frequency.value = 2300
+    reflections
+      .connect(delay)
+      .connect(filter)
+      .connect(gain)
+      .connect(pan)
+      .connect(out)
+  }
+  acoustics(room || 'yard')
+
   out.gain.value = muted ? 0 : 0.64
   noise = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate)
   let a = noise.getChannelData(0)
@@ -26,7 +60,7 @@ export function start() {
     filter.frequency.value = freq
     let gain = ac.createGain()
     gain.gain.value = v
-    src.connect(filter).connect(gain).connect(out)
+    src.connect(filter).connect(gain).connect(air)
     src.start()
   }
 }
@@ -57,7 +91,9 @@ function hit(f, end, v, d, delay = 0, hiss = false, pan = 0) {
   g.gain.exponentialRampToValueAtTime(v, t + 0.012)
   g.gain.exponentialRampToValueAtTime(0.0001, t + d)
   g.connect(p).connect(out)
-  s.start(t)
+  p.connect(reflections)
+  if (hiss) s.start(t, Math.random() * Math.max(0.001, 3.995 - d))
+  else s.start(t)
   s.stop(t + d)
 }
 export function fx(name, pan = 0, level = 1) {
@@ -162,6 +198,14 @@ export function environment(name, pan = 0) {
       hit(216, 82, 0.053, 1.15, 0.1, false, pan)
       hit(92, 41, 0.17, 0.36, 1.08, false, pan)
       break
+    case 'coin':
+      for (let i = 0; i < 4; i++) {
+        const delay = [0, 0.157, 0.25, 0.298][i]
+        hit(2850, 2330, 0.123 / (i + 1), 0.64, delay, false, pan)
+        hit(1422, 1267, 0.134 / (i + 1), 0.45, delay, false, pan)
+        hit(5320, 0, 0.19 / (i + 1), 0.089, delay, true, pan)
+      }
+      break
     case 'tap':
       hit(138, 62, 0.22, 0.33, 0, false, pan)
       hit(920, 0, 0.16, 0.1, 0, true, pan)
@@ -219,4 +263,19 @@ export function environment(name, pan = 0) {
         )
       break
   }
+}
+
+export function acoustics(where) {
+  room = where
+  if (!ac) return
+  air.gain.setTargetAtTime(
+    where === 'yard' ? 1.32 : where === 'cellar' ? 0.16 : 0.73,
+    ac.currentTime,
+    0.24,
+  )
+  reflections.gain.setTargetAtTime(
+    where === 'yard' ? 0.06 : where === 'cellar' ? 1.7 : 0.85,
+    ac.currentTime,
+    0.13,
+  )
 }
