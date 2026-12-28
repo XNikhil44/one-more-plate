@@ -140,3 +140,15 @@ export const ending = {
     'My phone buzzed. Ma again. “Kabir, why is there a third plate outside my ward?”',
   ],
 }
+
+// This order is shared by the gallery hotkeys and the story ending cards.
+export const finaleRoutes = [
+  ['door', 'I', 'Take the slips upstairs and try the front door.'],
+  ['second', 'II', 'Take the slips upstairs and serve the second plate.'],
+  ['release', 'III', 'Tear both slips together at the cellar ledger.'],
+  [
+    'neel',
+    'IV',
+    'Lift the bedside drawer lining, sign with the kitchen eye, then call him Neel at the ledger.',
+  ],
+]

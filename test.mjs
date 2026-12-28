@@ -405,3 +405,19 @@ test('Cellar checkpoints preserve the order of jars, dishes, witnesses and ledge
       i === 3 ? 'ledger' : 'candles',
     )
 })
+
+import { finaleRoutes } from './src/story.js'
+test('Preview shortcuts match the four playable endings in order', () => {
+  assert.deepEqual(
+    finaleRoutes.map(([id]) => id),
+    ['door', 'second', 'release', 'neel'],
+  )
+  assert.deepEqual(
+    finaleRoutes.map(([, numeral]) => numeral),
+    ['I', 'II', 'III', 'IV'],
+  )
+  for (const [id, , hint] of finaleRoutes) {
+    assert.ok(ending[id][0])
+    assert.ok(hint.length > 0)
+  }
+})

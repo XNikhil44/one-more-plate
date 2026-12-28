@@ -4,6 +4,12 @@ A short, first-person horror game set in Kairi Bend, Uttarakhand, on a wet July 
 
 **Play** — On GitHub, open [the playable build](dist/One-More-Plate.html), click **Download raw file**, then open the downloaded HTML in desktop Chrome or Edge with hardware acceleration and WebGL 2 enabled. No server or internet connection is needed. The first click starts the audio. Contains sudden sounds, brief lighting changes, bereavement and a pursuit sequence.
 
+## Ending shortcuts · v0.7.1
+
+Select **Endings** on the title screen or press **F8**. Choose **1–4** to jump straight to an ending. Press another number or use **Next ending** to compare outcomes. Each preview explains how to unlock that route. Use **Sign as Kabir** or **Sign with the eye** to compare the two receipt variants for endings I–III. Ending IV requires the eye.
+
+**Play this escape** starts the taxi chase with your chosen ending. You can fail, retry or return to the title without replacing the story checkpoint. Press **P** during the chase for the title option. **Start the night** still clears the existing story checkpoint.
+
 ## Do Chammach · v0.7
 
 At dawn Ma slides a glass of tea towards an empty bench. Seven hours earlier, only one person was supposed to be home for dinner.

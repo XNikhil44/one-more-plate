@@ -166,6 +166,7 @@ import {
   allowed,
   code,
   ending,
+  finaleRoutes,
 } from './story'
 const { boy, blocks } = home,
   pi = Math.PI,
@@ -1349,7 +1350,11 @@ function chase(dt) {
 }
 
 const backupKey = 'omp.v3.checkpoint'
-$('titleReturn').onclick = () => location.reload()
+function returnToTitle() {
+  if (location.hash === '#endings') location.hash = ''
+  location.reload()
+}
+$('titleReturn').onclick = returnToTitle
 let practicing = false
 function save(n) {
   if (practicing) return
@@ -2036,7 +2041,7 @@ function pause() {
           pause()
         },
       ],
-      ['Title screen', () => location.reload()],
+      ['Title screen', returnToTitle],
     ],
   )
 }
@@ -2433,10 +2438,66 @@ function interact() {
       break
   }
 }
+// A shortcut starts only from the title or another preview. The hunt's
+// no-save flag protects the whole escape, including failure and retry.
+let previewing = false
+let previewSignature = 'eye'
+let galleryOrigin = 'title'
+function closeGallery() {
+  mode = galleryOrigin
+  shown = ''
+  $('overlay').hidden = true
+  $('endings').focus()
+}
+function gallery() {
+  galleryOrigin = mode
+  popup(
+    'gallery',
+    'SPOILERS   /   NO AUTOSAVE',
+    'Endings',
+    '<p>Choose a number to see the final scene. Your story checkpoint stays untouched.</p>',
+    [
+      ...finaleRoutes.map(([id], i) => [
+        i + 1 + '   ·   ' + ending[id][0],
+        () => previewEnding(i),
+      ]),
+      ['Back', closeGallery],
+    ],
+    'gallery',
+  )
+  $('sheet').querySelector('button').focus()
+}
+function previewEnding(i) {
+  start()
+  practicing = true
+  previewing = true
+  endingChoice = finaleRoutes[i][0]
+  rite.signature = endingChoice === 'neel' ? 'eye' : previewSignature
+  rite.tag = endingChoice === 'neel'
+  props.packed = props.tracks = props.cleared = props.inspected = true
+  props.pastWindow = true
+  shown = ''
+  $('overlay').hidden = true
+  finish(endingChoice)
+}
+$('signature').onclick = () => {
+  previewSignature = previewSignature === 'eye' ? 'kabir' : 'eye'
+  previewEnding(finaleRoutes.findIndex(([id]) => id === endingChoice))
+}
+$('endings').onclick = gallery
+$('lastRide').onclick = () => {
+  if (previewing) startEscape()
+}
+if (location.hash === '#endings') gallery()
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#endings' && mode === 'title') gallery()
+})
 function finish(which) {
   score('')
   $('practice').hidden = true
   $('titleReturn').hidden = !practicing
+  $('endings').hidden = !previewing
+  $('lastRide').hidden = !previewing || which === 'caught'
   mode = 'end'
   $('slats').hidden = true
   $('breathing').hidden = true
@@ -2449,13 +2510,19 @@ function finish(which) {
   unlock()
   $('hud').hidden = true
   $('menu').hidden = false
-  $('menu').className = 'end'
+  $('menu').className = previewing ? 'end preview' : 'end'
+  $('signature').hidden = !previewing || which === 'caught' || which === 'neel'
+  set(
+    'signature',
+    previewSignature === 'eye' ? 'Sign as Kabir' : 'Sign with the eye',
+  )
   let lost = which === 'caught'
   if (which === 'neel' || which === 'release') {
     $('menu').classList.add('ward')
     dawn(which)
   }
   loss = lost && beat === 'run'
+  const route = finaleRoutes.find(([id]) => id === which)
   let [title, a, b] = lost
     ? [
         'He found me.',
@@ -2480,10 +2547,11 @@ function finish(which) {
         ? '11:12 PM    /    THE LAST RIDE'
         : '10:54 PM    /    BEDROOM'
       : 'ENDING    ' +
-          { door: 'I', second: 'II', release: 'III', neel: 'IV' }[which] +
+          route[1] +
           ' / IV   ·   ' +
-          duration(),
+          (previewing ? 'PREVIEW   ·   1–4' : duration()),
   )
+  if (previewing && !lost) b += '\n\nHow to unlock · ' + route[2]
   set('desc', a + '\n\n' + b)
   $('desc').style.whiteSpace = 'pre-line'
   document.querySelector('h1').textContent = title
@@ -2495,6 +2563,13 @@ function finish(which) {
         : 'Retry from the bedroom'
       : 'Play again',
   )
+  $('menu').scrollTop = 0
+  if (previewing && !lost) {
+    set('begin', 'Next ending  →')
+    $('begin').onclick = () =>
+      previewEnding((finaleRoutes.indexOf(route) + 1) % finaleRoutes.length)
+    return
+  }
   $('begin').onclick = lost
     ? () => {
         $('menu').hidden = true
@@ -2527,6 +2602,18 @@ document.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase()
   if (e.code === 'Space' && mode === 'play') e.preventDefault()
   if (e.repeat) return
+  if (!e.ctrlKey && !e.altKey && !e.metaKey) {
+    const inGallery = mode === 'modal' && shown === 'gallery'
+    const onCard = mode === 'end' && previewing
+    if (k === 'f8' && (mode === 'title' || inGallery || onCard)) {
+      e.preventDefault()
+      return inGallery ? closeGallery() : gallery()
+    }
+    if (inGallery || onCard) {
+      if (/^[1-4]$/.test(k)) return previewEnding(Number(k) - 1)
+      if (k === 'escape') return inGallery ? closeGallery() : gallery()
+    }
+  }
   if (mode === 'camera') {
     if (k === 'escape' || k === 'e') closeFeed()
     else if (k === 'arrowright' || k === 'd') openFeed(feed + 1)
@@ -3272,7 +3359,7 @@ function endSearch(hidden) {
         ' / 2</p>',
       [
         ['Try again', practiceHunt],
-        ['Title screen', () => location.reload()],
+        ['Title screen', returnToTitle],
       ],
     )
     return
@@ -3378,7 +3465,7 @@ function frame(ms) {
     (mode === 'play' ||
       mode === 'camera' ||
       (mode === 'modal' &&
-        !['pause', 'help', 'opening', 'practice'].includes(shown)))
+        !['pause', 'help', 'opening', 'practice', 'gallery'].includes(shown)))
   )
     played += Math.max(0, Math.min(1, (ms - last) / 1000))
   let dt = Math.min(0.1, Math.max(0, (ms - last) / 1000))
