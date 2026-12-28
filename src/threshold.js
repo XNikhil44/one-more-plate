@@ -1,72 +1,44 @@
-import * as T from 'three'
-
-// The two sets meet at a doorway. Render from the eye through its four
-// corners, so the far room moves naturally when you sidestep on the porch.
-function opening(scene, x, y, z, yaw) {
-  const texture = new T.WebGLRenderTarget(480, 768, { depthBuffer: true })
-  const pane = new T.Mesh(
-    new T.PlaneGeometry(1.302, 2.398),
-    new T.MeshBasicMaterial({
-      map: texture.texture,
-      toneMapped: false,
-      fog: false,
-    }),
+// Both sets share one hinge and a continuous walkable strip. A change of
+// origin only translates the eye. It never changes heading or momentum.
+export const origin = { x: 1.66, y: -0.32, z: 4.61 }
+export const frontZ = 4.34
+export const frontLeaf = () => ({
+  x: frontZ,
+  z: -2.295,
+  side: 1,
+  length: 1.27,
+  angle: 0,
+  target: 0,
+  speed: 0,
+  quiet: false,
+  forced: 0,
+})
+export function frontPath(x, z, angle) {
+  return (
+    z >= 3.98 && z <= 5.47 && Math.abs(x - origin.x) < 0.435 && angle > 0.035
   )
-  pane.position.set(x, y, z)
-  pane.rotation.y = yaw
-  pane.visible = false
-  scene.add(pane)
-  return { pane, texture }
 }
-export function threshold(inside, outside) {
-  const yard = opening(outside, 0, 1.51, 0.236, 0)
-  const home = opening(inside, 1.66, 1.181, 4.123, Math.PI)
-  const lens = new T.PerspectiveCamera()
-  let previous = '',
-    updated = -Infinity
-  return function drawPass(renderer, cam, area, amount) {
-    const entering = area === 'yard'
-    const { pane, texture } = entering ? yard : home
-    yard.pane.visible = home.pane.visible = false
-    if (amount < 0.008) {
-      previous = ''
-      return
-    }
-    pane.visible = true
-    const sign = entering ? 1 : -1
-    const eye = cam.position
-    const d = Math.max(0.08, (eye.z - pane.position.z) * sign)
-    const lateral = (eye.x - pane.position.x) * sign,
-      vertical = eye.y - pane.position.y
-    const stamp = [area, ...eye.toArray().map((v) => v.toFixed(2))].join()
-    const now = performance.now()
-    if (stamp === previous && now - updated < 100) return
-    updated = now
-    previous = stamp
-    const other = (entering ? home : yard).pane.position
-    lens.position.set(
-      other.x + sign * lateral,
-      other.y + vertical,
-      other.z + sign * d,
-    )
-    lens.rotation.y = entering ? 0 : Math.PI
-    // Exclude the far set's door, trim and latch from its own view.
-    const near = d + 0.25,
-      k = near / d
-    lens.near = near
-    lens.far = 38
-    lens.projectionMatrix.makePerspective(
-      (-0.651 - lateral) * k,
-      (0.651 - lateral) * k,
-      (1.199 - vertical) * k,
-      (-1.199 - vertical) * k,
-      near,
-      38,
-    )
-    lens.projectionMatrixInverse.copy(lens.projectionMatrix).invert()
-    const target = renderer.getRenderTarget()
-    renderer.setRenderTarget(texture)
-    renderer.render(entering ? inside : outside, lens)
-    renderer.setRenderTarget(target)
+export function crossing(outside, x, z) {
+  const s = outside ? 1 : -1
+  return { x: x + s * origin.x, z: z + s * origin.z }
+}
+
+// Draw the other side directly into the same depth buffer. No portal
+// texture, near-plane pop, or full-scene light leakage at the threshold.
+export function drawThrough(renderer, cam, other, fromYard) {
+  const bg = other.background,
+    clear = renderer.autoClear
+  const s = fromYard ? 1 : -1
+  renderer.autoClear = false
+  other.background = null
+  const { x, y, z } = cam.position
+  cam.position.set(x + origin.x * s, y + origin.y * s, z + origin.z * s)
+  try {
+    renderer.render(other, cam)
+  } finally {
+    cam.position.set(x, y, z)
+    cam.updateMatrixWorld()
+    other.background = bg
+    renderer.autoClear = clear
   }
 }

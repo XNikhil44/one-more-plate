@@ -37,9 +37,12 @@ export function wetGround(scene) {
  float depth=smoothstep(.26,.68,.73*n2(land*1.1)+.27*n2(land*5.));
  float wave=n2(land*vec2(16.,42.)+vec2(clock*1.2,clock*2.9))-.5;
  vec2 projected=vUv.xy/vUv.w+vec2(.003,.017)*wave;
- vec3 colorRef=texture2D(tDiffuse,projected).rgb;
+ vec2 delta=vec2(.004,.006)*(1.-depth);
+ vec3 colorRef=texture2D(tDiffuse,projected).rgb*.52+
+ (texture2D(tDiffuse,projected+delta).rgb+texture2D(tDiffuse,projected-delta).rgb)*.24;
+ float grazing=1.-abs(normalize(cameraPosition-vec3(land.x,0.,land.y)).y);
  float dist=length(cameraPosition.xz-land);
- gl_FragColor=vec4(colorRef*vec3(.91,.99,1.1),area*(.085+.52*depth)*smoothstep(.25,4.,dist));
+ gl_FragColor=vec4(colorRef*vec3(.91,.99,1.1),area*(.036+.78*depth)*(.25+.75*grazing)*smoothstep(.25,4.,dist));
  `,
         ),
     },
@@ -113,5 +116,53 @@ export function wetGround(scene) {
     sheen.forEach(
       (o, i) => (o.material.opacity = 0.12 + 0.032 * Math.sin(i + time * 7)),
     )
+  }
+}
+
+// The taxi has one fixed departure curve. Reconstruct the axle position at
+// each droplet's birth instead of retaining a growing trail of particles.
+export function wheelSpray(scene) {
+  const count = 192,
+    drop = new T.InstancedMesh(
+      new T.PlaneGeometry(1, 1),
+      new T.MeshBasicMaterial({
+        color: 0xb8d6e2,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.49,
+        side: T.DoubleSide,
+      }),
+      count,
+    )
+  drop.frustumCulled = false
+  scene.add(drop)
+  const m = new T.Object3D()
+  return (age) => {
+    drop.visible = age > 0.74 && age < 5.16
+    if (!drop.visible) return
+    for (let i = 0; i < count; i++) {
+      const life = 0.32 + 0.14 * Math.sin(i * 19.47)
+      const t = life * ((age / life + i * 0.617) % 1)
+      const at = Math.max(0, age - t - 0.65)
+      const side = i % 2 ? 1 : -1
+      const velocity = 1.68 * at
+      const distance = (1 - Math.exp(-3 * t)) * 0.3333
+      const y =
+        0.035 + (1.7 + 0.8 * Math.cos(2.43 * i)) * distance - 4.9 * t * t
+      m.position.set(
+        -3.53 -
+          0.84 * at * at +
+          (i % 4 < 2 ? -1.37 : 1.37) +
+          distance * (0.43 + 0.18 * velocity),
+        y,
+        12.52 + side * (0.83 + distance * (0.28 + 0.3 * Math.sin(i))),
+      )
+      const w = y > 0 && at > 0.12 ? 0.005 + 0.003 * Math.cos(i) : 0
+      m.scale.set(w, w * (2 + velocity * 0.48), 1)
+      m.rotation.z = -0.4 - t * 2.8
+      m.updateMatrix()
+      drop.setMatrixAt(i, m.matrix)
+    }
+    drop.instanceMatrix.needsUpdate = true
   }
 }

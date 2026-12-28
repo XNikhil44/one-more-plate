@@ -4,13 +4,30 @@ A short, first-person horror game set in Kairi Bend, Uttarakhand, on a wet July 
 
 **Play** — On GitHub, open [the playable build](dist/One-More-Plate.html), click **Download raw file**, then open the downloaded HTML in desktop Chrome or Edge with hardware acceleration and WebGL 2 enabled. No server or internet connection is needed. The first click starts the audio. Contains sudden sounds, brief lighting changes, bereavement and a pursuit sequence.
 
-## The Second Sitting · v0.5
+## Upstairs at No. 6 · v0.6
 
-Start a fresh night to see the whole chapter. At the porch, press E once to open the door. Sidestep to look into the dining room, then press E again to enter. If your old save is already at the hunt, it starts after the new chapter.
+Press **E** to open the front door and walk through with **W**. The view and movement carry through the doorway. You can step back onto the porch until you bolt the door. Turn around once you are inside and use E to secure it. Hold **C** when opening doors for a slower, quieter swing. If a door stops against you, give it room.
+
+![The two-storey house in the rain](docs/screenshots/monsoon.png)
+
+After dinner, turn off the tap in the kitchen. The stairs are to the left of the dining room window as you face it. Follow the sound to the washroom. Check the upstairs bedroom and the landing desk before heading back down. Press H for directions. Older checkpoints at the hunt or later skip this part of the night.
+
+## The Second Sitting
 
 The unplugged radio has one more broadcast. Follow it back out into the rain, investigate three hiding places in any order, evade a scanning light, reconnect the house exchange and perform a counter-ritual at the table. Your signature changes what follows you home. The target is about 20 minutes on a first visit. Actual time varies with exploration and puzzles. Press P for elapsed playtime, including reading time. The clock stops while paused or in a hidden tab.
 
 ![Looking through the open door from the porch](docs/screenshots/porch.png)
+
+![Looking down the stairs from the landing](docs/screenshots/landing.png)
+
+<details>
+<summary>See the new rooms · contains a puzzle clue</summary>
+
+![Upstairs bedroom](docs/screenshots/upstairs.png)
+
+![A message on the washroom mirror](docs/screenshots/washroom.png)
+
+</details>
 
 <details>
 <summary>Ritual screenshot · contains a puzzle spoiler</summary>
@@ -68,11 +85,13 @@ Use headphones for the footsteps. Listen for a heavy shuffle after each heel str
 | Hold Space | Quiet your breathing when the visitor approaches the wardrobe. |
 | Hold Q | Zoom in to inspect the scene. |
 
-Look down to interact with a tabletop. The wardrobe encounter has an immediate retry. The final decision happens in the world. Checkpoints cover arrival, dinner, the investigation, the wardrobe encounter, the final choice and the getaway. Version 0.5 keeps the 0.3 save slot and saves individual offerings and the signed receipt. Try the hunt leaves that slot alone. Continue restores the last checkpoint in the same browser if local storage is available. The candle puzzle restarts when reloading a checkpoint. Starting a new night or finishing an ending clears that slot.
+Look down to interact with a tabletop. The wardrobe encounter has an immediate retry. The game saves your progress upstairs as you find clues. Checkpoints cover arrival, dinner, the investigation, the wardrobe encounter, the final choice and the getaway. Version 0.6 keeps the earlier save slot and saves individual offerings and the signed receipt. Try the hunt leaves that slot alone. Continue restores the last checkpoint in the same browser if local storage is available. The candle puzzle restarts when reloading a checkpoint. Starting a new night or finishing an ending clears that slot.
 
 ## Graphics
 
-Auto adjusts the internal resolution while you play. Select Low or High from the title or pause menu for a fixed resolution cap. High caps internal width at 1920 pixels. Low disables planar reflections and the moonlight and torch shadow maps. Auto can disable them when it scales down. Lighting and additional furnishings cost extra GPU work compared with the previous version.
+Auto adapts to slow frames and uses a local dusk sky. Low caps rendering at 800 pixels wide and drops reflections and shadow maps. High caps the internal width at 1920 pixels and adds half-resolution ambient occlusion, shallow ground mist with light shafts, and a subtle colour grade. The lighting effects pause at the open doorway so they cannot outline the join between the two rooms. The opening itself uses the same depth buffer on both sides.
+
+High optionally streams [Belfast Sunset Pure Sky, Poly Haven](https://polyhaven.com/a/belfast_sunset_puresky) (CC0) for the sky and reflections. A built-in gradient and environment map keep the game playable offline. The rain, reflections on the road and spray from the taxi tyres adapt the lighting to Kairi Bend.
 
 ## Build and test
 
@@ -84,7 +103,7 @@ npm test
 npm run build
 ```
 
-Open the generated HTML in dist. The three audio files in assets are embedded at build time. The finished game needs no CDN or external files. The build embeds the Three.js license. The npm tests check passageways, collision clearance, visitor navigation, ritual order, breathing and story data.
+Open the generated HTML in dist. The three audio files in assets are embedded at build time. Only the optional High-mode sky needs a network connection. The build embeds the Three.js license. The npm tests check passageways, collision clearance, visitor navigation, ritual order, breathing and story data.
 
 ## Repository contents
 
@@ -99,6 +118,8 @@ Open the generated HTML in dist. The three audio files in assets are embedded at
 - `src/surfaces.js` draws the wallpaper, wood, rug, sky and framed landscapes.
 - `src/story.js` holds the objectives, texts, endings and collision bounds.
 - `src/rites.js` contains relay clues, offerings, the sweeping beam test and music cues.
+- `src/upper.js` builds the upper storey. `src/storey.js` defines its walking surfaces, room boundaries and clues.
+- `src/lighting.js` handles surface roughness, sky lighting, taxi finishes and contact shadows. `src/film.js` handles High-mode post-processing.
 - `src/threshold.js` renders the view through the open door from the player’s eye. `src/monsoon.js` handles the wet path, reflected light and splashes.
 - `src/score.js` fades between three movements of an original score, filters rain indoors and plays the scare impact. The audio in `assets/` was generated for this game with Sound. `src/sound.js` synthesizes spatial footsteps, phone, hinges and other details with Web Audio.
 - `STORY.md` contains the full treatment and spoilers.

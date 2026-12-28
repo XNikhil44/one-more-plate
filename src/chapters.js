@@ -1,6 +1,8 @@
+import { highBeats } from './storey.js'
 import { rites, wires } from './rites.js'
 // Extra beats within the original checkpoint numbers, in story order.
 export const beats = {
+  ...highBeats,
   ...rites,
   ...wires,
   pack: [

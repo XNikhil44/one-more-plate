@@ -11,7 +11,13 @@ There’s a notice on the letterbox about the lunch van. On the back, a shopping
 
 Kabir bolts the door, takes the last box to the bedroom and tunes the kitchen radio. The match goes down to the last ball. Ma wants to know if he saved her a corner piece of cake. He watches the rain run down the glass. Nani used to bet him a biscuit on which drop would win.
 
-He heats the rajma, eats and clears his plate. A chair scrapes overhead. Kabir blames the neighbours until he remembers the roof is directly above him.
+He heats the rajma, eats and clears his plate. A chair scrapes in Ma’s old bedroom. Kabir turns the kitchen tap off. Water keeps running overhead.
+
+## My side of the bed
+
+Kabir climbs the stairs by the dining room window. The washroom basin is running. When he shuts it off, he sees a little handprint in the mist on the mirror. He wipes the glass. Four words come through. “My side of the bed.”
+
+The bedside drawer beside Ma’s lamp holds half a page. Kabir fits it to a ledger on the landing. Ma once moved a cot above the kitchen because it was the only place her little boy could sleep. A child has pencilled a correction under the entry. He was trying to hear his brother.
 
 ## Move your ear
 

@@ -1,4 +1,19 @@
-import { yardTargets } from './src/night.js'
+import {
+  rise,
+  stairHeight,
+  flight,
+  levelAt,
+  upstairs,
+  upstairsTargets,
+} from './src/storey.js'
+import {
+  frontLeaf,
+  frontPath,
+  frontZ,
+  origin,
+  crossing,
+} from './src/threshold.js'
+import { yardTargets, yardHeight } from './src/night.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -119,7 +134,7 @@ import {
 } from './src/chapters.js'
 test('Every new interaction names a prop with an objective and cue', () => {
   for (const [key, task, label] of Object.values(beats)) {
-    assert.ok(targets[key] || yardTargets[key], key)
+    assert.ok(targets[key] || yardTargets[key] || upstairsTargets[key], key)
     assert.ok(task && label)
   }
 })
@@ -292,4 +307,51 @@ test('The score leaves space for clues and the hiding sequence', () => {
   assert.equal(music(6, 'bind', 'house'), 'rite')
   assert.equal(music(8, '', 'house'), '')
   assert.equal(music(9, 'run', 'yard'), 'chase')
+})
+
+test('The entrance preserves world position and eye height from both sides', () => {
+  for (let x of [-0.32, 0, 0.32]) {
+    const yardZ = frontZ - origin.z
+    const inside = crossing(true, x, yardZ)
+    assert.ok(frontPath(inside.x, inside.z, 1.53))
+    const back = crossing(false, inside.x, inside.z)
+    assert.ok(Math.abs(back.x - x) < 1e-8 && Math.abs(back.z - yardZ) < 1e-8)
+    assert.ok(Math.abs(yardHeight(yardZ) + origin.y) < 1e-8)
+  }
+  assert.equal(frontPath(1.66, frontZ, 0), false)
+  assert.equal(frontPath(2.26, frontZ, 1.53), false)
+})
+test('The porch leaf blocks a closed doorway, opens both ways and stops for a body', () => {
+  for (let side of [1, -1]) {
+    const d = { ...frontLeaf(), side, target: 1.53 }
+    assert.ok(gap(d, frontZ, -1.66) < 0.01)
+    const body = leaf(d, 0.96, 0.91)
+    for (let i = 0; i < 90; i++) swing(d, 1 / 60, [body])
+    assert.ok(d.angle < 0.91 && gap(d, ...body) >= 0.245)
+    for (let i = 0; i < 90; i++) swing(d, 1 / 60, [])
+    assert.ok(gap(d, frontZ, -1.66) > 0.49)
+  }
+})
+test('Both landings meet the walking surface without camera jumps', () => {
+  let high = false,
+    prev = 0
+  for (let n of [1, -1])
+    for (let i = 0; i <= 375; i++) {
+      const x = n === 1 ? -3.3 - i * 0.02 : -10.8 + i * 0.02
+      high = levelAt(high, x, -1.55)
+      const y = high ? rise : flight(x, -1.55) ? stairHeight(x) : 0
+      assert.ok(Math.abs(y - prev) < 0.021)
+      prev = y
+      if (x < -9.29) assert.equal(high, true)
+    }
+  assert.equal(high, false)
+})
+test('Upper doors, hall and sink can be reached without crossing the stair void', () => {
+  for (let z = -1.55; z < 0.5; z += 0.02) assert.ok(upstairs(-10, z))
+  for (let x = -10; x < -4.61; x += 0.02) assert.ok(upstairs(x, 0.51))
+  for (const z of [-1.55, 1.85])
+    for (let x = -4.61; x < -1.79; x += 0.02) assert.ok(upstairs(x, z))
+  assert.equal(upstairs(-7.2, -1.55), false)
+  assert.equal(upstairs(-1.9, 0), false)
+  assert.equal(upstairs(-1, 3), false)
 })

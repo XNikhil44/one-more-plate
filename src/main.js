@@ -1,3 +1,14 @@
+import { filmStack } from './film'
+import { skyLight } from './lighting'
+import {
+  rise,
+  stairHeight,
+  flight,
+  levelAt,
+  upstairs,
+  upstairsTargets,
+  highBeats,
+} from './storey'
 import { wires, slips, connected, beamRisk } from './rites'
 import { score } from './score'
 import {
@@ -9,7 +20,14 @@ import {
   offeringOrder,
   music,
 } from './rites'
-import { threshold } from './threshold'
+import {
+  frontLeaf,
+  frontPath,
+  frontZ,
+  origin,
+  crossing,
+  drawThrough,
+} from './threshold'
 import {
   createDoors,
   leaf,
@@ -72,6 +90,7 @@ try {
 } catch {}
 function quality() {
   graphics = { Auto: 'Low', Low: 'High', High: 'Auto' }[graphics]
+  applySky(graphics)
   try {
     localStorage.setItem('omp.quality', graphics)
   } catch {}
@@ -84,10 +103,10 @@ function showQuality() {
   set('quality', 'Graphics · ' + graphics)
 }
 function measure(ms) {
-  if (graphics !== 'Auto' || ms < 1 || ms > 150 || mode !== 'play' || scare)
+  if (graphics !== 'Auto' || ms < 1 || ms > 250 || mode !== 'play' || scare)
     return
   avg = avg * 0.945 + ms * 0.055
-  if (++samples < 100) return
+  if (++samples < (avg > 35 ? 24 : 90)) return
   samples = 0
   const old = limit
   if (avg > 23) limit = Math.max(720, limit - 144)
@@ -165,6 +184,7 @@ let mode = 'title',
   shown = '',
   last = 0,
   nextStorm = 16
+const lookVector = new T.Vector3()
 const cameraDir = new T.Vector3()
 const set = (id, v) => {
   const el = $(id)
@@ -181,7 +201,99 @@ let area = 'house',
   freeze = 0
 const outside = yard(boy),
   below = cellar(boy)
-const drawOpening = threshold(scene, outside.scene)
+const applySky = skyLight(renderer, outside, scene)
+applySky(graphics)
+const entrance = frontLeaf()
+const porchPanel = home.front.clone()
+porchPanel.position.set(0.635, 0.32, frontZ - origin.z)
+outside.scene.add(porchPanel)
+let crossed = false,
+  high = false
+const upperDoors = [1.85, -1.55].map((z, i) => ({
+  ...createDoors()[0],
+  z: z - 0.766,
+  label: i ? 'Washroom' : 'Ma’s bedroom',
+}))
+const activeDoors = () => (high ? upperDoors : doors)
+function toggleEntrance() {
+  if (!entrance.angle) entrance.side = area === 'yard' ? 1 : -1
+  entrance.quiet = keys.has('c') && beat !== 'run'
+  props.doorOpen = !props.doorOpen
+  environment(entrance.quiet ? 'rustle' : 'hinge')
+  if (props.doorOpen && area === 'yard')
+    say(
+      beat === 'returnHome'
+        ? 'The upstairs light was on again.'
+        : 'She always left the hall light on for me.',
+      3.8,
+    )
+  refresh()
+}
+function frontMotion(dt) {
+  const yard = area === 'yard',
+    a = yard ? x + origin.x : x,
+    b = yard ? z + origin.z : z
+  if (crossed && step !== 0 && Math.abs(b - frontZ) > 1.53) {
+    props.doorOpen = false
+    crossed = false
+  }
+  entrance.target = props.doorOpen ? 1.53 : 0
+  if (swing(entrance, dt, [[b, -a]]) && !entrance.quiet) environment('latch')
+  props.frontAngle = -entrance.side * entrance.angle
+  porchPanel.rotation.y = props.frontAngle
+}
+function walkThrough() {
+  const yard = area === 'yard'
+  if (
+    !passage() ||
+    !props.doorOpen ||
+    !entrance.angle ||
+    !['yard', 'house'].includes(area)
+  )
+    return
+  if (yard ? z + origin.z >= frontZ : z <= frontZ) return
+  const pos = crossing(yard, x, z)
+  x = pos.x
+  z = pos.z
+  area = yard ? 'house' : 'yard'
+  acoustics(area)
+  ;(yard ? scene : outside.scene).add(torch, torch.target)
+  crossed = true
+  if (yard) {
+    if (beat === 'returnHome') {
+      torchOn = false
+      advance('wardrobe')
+      say(
+        'A light swept across the room. Keep low. Hold C. Leave the torch off.',
+        6,
+      )
+    } else {
+      progress(0)
+      save(0)
+      say('Ma sent a message.  [ M ]   Close and bolt the door behind you.', 5)
+    }
+  } else if (step === 0) {
+    refresh()
+  } else if (beat === 'run') {
+    boy.visible = false
+    opened = false
+    runTime = 0
+    refresh()
+    say('The cab! Open the gate and get in!', 2.5)
+  } else {
+    opened = true
+    arrived = 12
+    torchOn = true
+    advance('search')
+    say('Three hiding places. The van was already on the road.  [ J ] Notes')
+  }
+}
+function passage() {
+  return area === 'yard'
+    ? beat === 'returnHome' || (!beat && step === 0 && opened)
+    : area === 'house' &&
+        (beat === 'venture' || beat === 'run' || (step === 0 && props.doorOpen))
+}
 const securityCam = new T.PerspectiveCamera(67, cam.aspect, 0.05, 55)
 // One story clock. Pausing freezes dialogue, interactions, pursuit and scares.
 const props = {
@@ -530,21 +642,13 @@ function perform(a) {
   }
   if (beat === 'frequency') return tune()
   if (beat === 'venture') {
-    props.doorOpen = true
-    environment('hinge')
-    delay(1.15, () => {
-      props.doorOpen = false
-      opened = true
-      arrived = 12
-      spawn('yard', 0, 1.45, pi, -0.11)
-      torchOn = true
-      advance('search')
-      say('Three hiding places. The van was already on the road.  [ J ] Notes')
-    })
+    toggleEntrance()
     return
   }
   if (beat === 'search') {
     if (!entries.includes(a) || rite.found.includes(a)) return
+    crossed = false
+    props.doorOpen = false
     const [what, title, description, inscription] = keepsakes[a]
     environment(a === 'barrel' ? 'splash' : a === 'letter' ? 'rustle' : 'coin')
     return popup(
@@ -707,15 +811,7 @@ function respond(a) {
   if (!beat) return false
   if (beat === 'run') {
     if (area === 'house' && a === 'door') {
-      props.doorOpen = true
-      environment('hinge')
-      delay(0.78, () => {
-        boy.visible = false
-        opened = false
-        runTime = 0
-        spawn('yard', 0, 1.38, Math.PI, -0.1)
-        say('The cab! Open the gate and get in!', 2.5)
-      })
+      if (!props.doorOpen) toggleEntrance()
     } else if (area === 'yard' && a === 'gate' && !opened) {
       say('Hold E. The key is sticking!', 1.4)
     } else if (area === 'yard' && a === 'taxi' && opened) {
@@ -781,22 +877,63 @@ function respond(a) {
       fx('plate')
       environment('scrape', -0.58)
       next('rinse', 'dish')
-      say('I could hear the upstairs neighbours dragging a chair.')
+      say('A chair scraped across the floor in Ma’s old room.')
       break
     case 'rinse':
       props.tap = true
       environment('splash')
       next('leak')
-      say('Then I remembered. We were the top floor.')
+      say('I stopped washing. The water kept running upstairs.')
       break
     case 'leak':
       props.tap = false
       props.radio = false
-      next('listen')
-      wetTimer = 0.01
-      listenTime = 0
+      next('drip')
+      save(3)
+      say(
+        'I needed the stairs beside the dining room window.  [ H ] Directions',
+      )
+      break
+    case 'drip':
       environment('latch')
-      say('Someone was crossing the verandah.')
+      next('steam')
+      save(3)
+      say('A hand had wiped the mirror from the other side.')
+      break
+    case 'steam':
+      environment('rustle')
+      next('drawer')
+      save(3)
+      footAtWorld(-2, 2.78)
+      say('“My side of the bed.” Ma slept beside the lamp.')
+      break
+    case 'drawer':
+      environment('scrape')
+      next('paperTrail', 'paper')
+      save(3)
+      say('Half a page. Someone had torn it out of the ledger on the landing.')
+      break
+    case 'paperTrail':
+      popup(
+        'carbon',
+        'MA’S HANDWRITING   /   4 SEPTEMBER 1989',
+        'The first night',
+        '<p>“I put the cot by my bed. He cried until I moved it above the kitchen. Now every time the pipes knock he puts a finger to his lips.”</p><p>The page I found in the drawer fitted the torn edge. Underneath, in a child’s pencil, someone had written <i>I was trying to hear my brother.</i></p>',
+        [
+          [
+            'Close the ledger',
+            () => {
+              next('listen')
+              listenTime = 0
+              wetTimer = 0.01
+              save(3)
+              resume()
+              say('Footsteps outside. Back down the stairs to the front door.')
+            },
+          ],
+        ],
+        'paper',
+      )
       break
     case 'listen':
       say('Stay near the door and hold R to listen.', 2)
@@ -902,7 +1039,7 @@ function tickStory(dt) {
   }
   if (beat === 'below') {
     const near = x > 4.12 && Math.hypot(x - 4.78, z + 0.457) < 1.92
-    const active = keys.has('r') && near
+    const active = !high && keys.has('r') && near
     $('listening').hidden = !active
     if (active) {
       set('listenLabel', 'LISTENING THROUGH THE FLOOR')
@@ -930,7 +1067,7 @@ function tickStory(dt) {
   }
   if (beat === 'listen') {
     set('listenLabel', 'LISTENING AT THE DOOR')
-    if (wetTimer > 0 && since >= wetTimer) {
+    if (!high && wetTimer > 0 && since >= wetTimer) {
       footAtWorld(
         4.3 - Math.min(5, Math.round(wetTimer / 0.68)) * 0.54,
         4.14,
@@ -940,7 +1077,7 @@ function tickStory(dt) {
       wetTimer = wetTimer > 3 ? 0 : wetTimer + 0.68
     }
     const near = Math.hypot(x - 1.55, z - 4.02) < 2.05
-    if (keys.has('r') && near) {
+    if (!high && keys.has('r') && near) {
       listenTime += dt
       props.rattle = listenTime > 13.8
       const n = Math.floor(listenTime / 2.97)
@@ -965,6 +1102,10 @@ function tickStory(dt) {
       props.rattle = false
       $('listening').hidden = true
     }
+  }
+  if (beat === 'drip' && since > 2.13) {
+    environment('splash', volumePan(-1.8 - x, -3.2 - z, yaw).pan)
+    since = 0
   }
   if (beat === 'leak' && since > 2.4) {
     environment('splash')
@@ -1134,6 +1275,10 @@ function load() {
 }
 function spawn(where, a, b, angle = 0, tilt = -0.07) {
   vx = vz = low = strafe = gait = 0
+  high = false
+  crossed = false
+  entrance.angle = entrance.speed = 0
+  entrance.side = 1
   area = where
   acoustics(where)
   x = a
@@ -1151,6 +1296,10 @@ function spawn(where, a, b, angle = 0, tilt = -0.07) {
   refresh()
 }
 function objective() {
+  if (step === 0 && area === 'house' && props.doorOpen)
+    return 'Turn around and bolt the door.   [ E ]'
+  if (high && !highBeats[beat])
+    return 'Go downstairs. ' + (beats[beat]?.[1] || tasks[step])
   if (beat === 'search')
     return (
       'Find ' +
@@ -1169,7 +1318,10 @@ function objective() {
       rite.found.length +
       '/3'
     )
-  if (beat === 'returnHome' && props.doorOpen) return 'Press E to step inside.'
+  if (passage() && props.doorOpen && !(area === 'house' && step === 0))
+    return area === 'yard'
+      ? 'Walk through the doorway.'
+      : 'Walk out to the gate.'
   if (beat === 'bind')
     return (
       'Fill the rings from outside in.   ' + rite.placed + '/3   [ J ] Notes'
@@ -1183,8 +1335,7 @@ function objective() {
         ? 'Get in the taxi on the right!'
         : 'Sprint to the gate. Hold E to turn the key!'
   if (beats[beat]) return beats[beat][1]
-  if (area === 'yard' && props.doorOpen)
-    return 'Press E at the open door to step inside.'
+
   if (area === 'yard')
     return opened
       ? 'Follow the path to the front door.'
@@ -1211,6 +1362,10 @@ function action() {
   return step === 5 && seen !== 7 ? 'monitor' : actions[step]
 }
 function refresh() {
+  props.drip = beat === 'drip'
+  props.wiped = ['drawer', 'paperTrail'].includes(beat)
+  props.drawer = beat === 'paperTrail'
+
   if (!wires[beat]) {
     props.sweep = null
     set('watcher', '')
@@ -1225,20 +1380,22 @@ function refresh() {
   $('notes').hidden = !(rites[beat] || wires[beat])
   set(
     'time',
-    wires[beat]
-      ? 'RETURN EXCHANGE   /   10:50 PM'
-      : step === 6 && (rites[beat] || rite.signature)
-        ? 'THE SECOND SITTING   /   ' +
-          (rite.notes.length ? '10:52 PM' : '10:49 PM')
-        : beat === 'run' || beat === 'key'
-          ? 'KAIRI BEND   /   11:12 PM'
-          : restTime
-            ? 'NO. 6   /   10:25 PM'
-            : area === 'yard'
-              ? 'KAIRI BEND   /   10:12 PM'
-              : area === 'cellar'
-                ? 'COLD STORE   /   11:06 PM'
-                : 'NO. 6    /    ' + times[step] + ' PM',
+    high
+      ? 'UPSTAIRS   /   ' + times[step] + ' PM'
+      : wires[beat]
+        ? 'RETURN EXCHANGE   /   10:50 PM'
+        : step === 6 && (rites[beat] || rite.signature)
+          ? 'THE SECOND SITTING   /   ' +
+            (rite.notes.length ? '10:52 PM' : '10:49 PM')
+          : beat === 'run' || beat === 'key'
+            ? 'KAIRI BEND   /   11:12 PM'
+            : restTime
+              ? 'NO. 6   /   10:25 PM'
+              : area === 'yard'
+                ? 'KAIRI BEND   /   10:12 PM'
+                : area === 'cellar'
+                  ? 'COLD STORE   /   11:06 PM'
+                  : 'NO. 6    /    ' + times[step] + ' PM',
   )
   set('task', objective())
   $('hunt').hidden = step !== 7
@@ -1247,6 +1404,7 @@ function refresh() {
   set('focus', '')
 }
 function allTargets() {
+  if (high) return upstairsTargets
   if (beat === 'run' && area === 'yard') return exitTargets
   return area === 'yard'
     ? yardTargets
@@ -1259,9 +1417,50 @@ function floorHeight() {
     ? yardHeight(z)
     : area === 'cellar'
       ? cellarHeight(z)
-      : 0
+      : high
+        ? rise
+        : flight(x, z)
+          ? stairHeight(x)
+          : 0
 }
 function canWalk(a, b) {
+  if (high)
+    return upstairs(a, b) && !upperDoors.some((d) => gap(d, a, b) < 0.228)
+  if (
+    area === 'house' &&
+    a < -3.43 &&
+    Math.abs(b + 1.55) < 0.57 &&
+    a >= -9.47 &&
+    step !== 7 &&
+    beat !== 'run'
+  )
+    return true
+
+  if (area === 'yard' || area === 'house') {
+    const u = area === 'yard' ? a + origin.x : a,
+      v = area === 'yard' ? b + origin.z : b
+    if (gap(entrance, v, -u) < 0.228) return false
+    // Back out of the reveal even if the player closes the door halfway.
+    if (area === 'yard' && v >= frontZ && v < 5.48 && Math.abs(a) < 0.435)
+      return true
+    if (
+      area === 'house' &&
+      v <= frontZ &&
+      v >= 3.98 &&
+      Math.abs(a - origin.x) < 0.435
+    )
+      return true
+    if (
+      v >= 3.98 &&
+      v < 5.48 &&
+      (passage() ||
+        (crossed && (area === 'yard' ? v >= frontZ : v <= frontZ))) &&
+      props.doorOpen &&
+      frontPath(u, v, entrance.angle)
+    )
+      return true
+  }
+
   return area === 'yard'
     ? yardAllowed(a, b, opened)
     : area === 'cellar'
@@ -1372,40 +1571,7 @@ function outdoorAction(k) {
       [['Put it back', resume]],
       'paper',
     )
-  if (k === 'porch') {
-    if (!props.doorOpen) {
-      props.doorOpen = true
-      environment('hinge')
-      set('task', 'Look inside. Press E to step through.')
-      say(
-        beat === 'returnHome'
-          ? 'There was a wet footprint on my chair.'
-          : 'She used to leave the hall light on for me.',
-        3,
-      )
-      return
-    }
-    if (outside.porchDoor.rotation.y > -0.94) return
-    delay(0.22, () => {
-      spawn('house', 1.64, 2.32, pi, -0.09)
-      props.doorOpen = false
-      environment('latch')
-      if (beat === 'returnHome') {
-        advance('wardrobe')
-        popup(
-          'blackout',
-          'POWER CUT   /   10:50 PM',
-          'Someone has a light',
-          '<p>The kitchen went dark. A torch swept across the dining room. There was a service card taped to the door.</p><p>“Before washing the seal, route the call through all three rooms. Spare instructions in the coat pocket.”</p><p>Hold C to crouch under the beam. Keep your torch off while you cross.</p>',
-          [['Keep low', resume]],
-        )
-        return
-      }
-      progress(0)
-      save(0)
-      messages()
-    })
-  }
+  if (k === 'porch') toggleEntrance()
 }
 function cellarAction(k) {
   if (k === 'stairs') {
@@ -1492,6 +1658,22 @@ function continueGame() {
   }
   if (data.step >= 3) {
     for (const d of doors) d.angle = d.target = 1.53
+  }
+  if (data.step === 3 && (highBeats[data.beat] || data.beat === 'listen')) {
+    beat = data.beat
+    props.cleared = true
+    if (highBeats[beat]) {
+      spawn('house', -10.06, -1.55, -pi / 2, -0.15)
+      high = true
+      if (beat === 'paperTrail') props.item = 'paper'
+    } else {
+      spawn('house', -0.53, 2.4, pi, -0.04)
+      wetTimer = 0.01
+      listenTime = 0
+    }
+    progress(3)
+    resume()
+    return
   }
   if (data.step === 6) {
     props.inspected = props.pastWindow = true
@@ -1920,6 +2102,12 @@ function interact() {
   fx('click')
   switch (step) {
     case 0:
+      if (z > 3.72 && props.doorOpen) {
+        say('Step inside so the door can close.', 2)
+        break
+      }
+      props.doorOpen = false
+      crossed = false
       environment('latch')
       progress(1)
       next('pack')
@@ -2145,6 +2333,13 @@ function aim() {
   let best = -1
   focus = ''
   for (const [name, [a, b, c]] of Object.entries(allTargets())) {
+    if (
+      high &&
+      (!highBeats[beat] ||
+        x < -3.8 !== a < -3.8 ||
+        (x > -3.8 && z < 0 !== c < 0))
+    )
+      continue
     if (name === 'second' && step < 9) continue
     if (
       name === 'parcel' &&
@@ -2158,10 +2353,11 @@ function aim() {
     if (beat === 'search') {
       if (!entries.includes(name) || rite.found.includes(name)) continue
     } else if (beat && name !== action()) continue
-    if (area === 'house' && doors.some((d) => cuts(d, x, z, a, c))) continue
+    if (area === 'house' && activeDoors().some((d) => cuts(d, x, z, a, c)))
+      continue
     if (area === 'house' && (a > 3.8 !== x > 3.8 || a < -3.8 !== x < -3.8))
       continue
-    let vector = new T.Vector3(a, b, c).sub(cam.position),
+    let vector = lookVector.set(a, b, c).sub(cam.position),
       d = vector.length(),
       score = cameraDir.dot(vector.normalize())
     if (
@@ -2200,11 +2396,17 @@ function aim() {
     label =
       (handle.target > 0 ? 'Close' : 'Open') +
       (keys.has('c') ? ' quietly' : '') +
-      (handle.side < 0 ? ' · Bedroom' : ' · Kitchen')
+      (handle.label
+        ? ' · ' + handle.label
+        : handle.side < 0
+          ? ' · Bedroom'
+          : ' · Kitchen')
   if (focus === action() && beats[beat]) label = beats[beat][2]
-  if (focus === 'porch' && props.doorOpen) label = 'Step inside'
+  if ((focus === 'porch' || focus === 'door') && props.doorOpen)
+    label = area === 'house' && step === 0 ? 'Close and bolt' : 'Close door'
   if (beat === 'search' && focus === 'letter') label = 'Search the postbox'
-  if (beat === 'run' && area === 'house') label = 'Push the door open'
+  if (beat === 'run' && area === 'house')
+    label = props.doorOpen ? 'Run through' : 'Push the door open'
   set(
     'focus',
     restTime || props.eating || transition || scare
@@ -2241,8 +2443,40 @@ function hint() {
     Math.abs(x) > 0.87
   )
     return say('Line up with the open gate before going in.', 3)
-  let [a, b, c, label] = allTargets()[target]
-  if (area === 'house') {
+  let [a, b, c, label] = allTargets()[target] ||
+    targets[target] ||
+    upstairsTargets[target] || [0, 0, 0, 'Stairs']
+  if (high) {
+    const goingDown = !highBeats[beat]
+    if (x > -3.8 && (goingDown || a < -3.8 || z < 0 !== c < 0)) {
+      a = -3.8
+      b = rise + 1.3
+      c = z < 0 ? -1.55 : 1.85
+      label = 'Return to the landing'
+    } else if (x < -3.8) {
+      if (goingDown) {
+        ;[a, b, c, label] =
+          x < -9.32
+            ? [-9.27, rise + 1, -1.55, 'Down the stairs']
+            : [-10, rise + 1, 0.34, 'Stair landing']
+      } else if (x < -5.52 && z < -0.42 && a > -9.28) {
+        ;[a, b, c, label] = [-10, rise + 1, 0.43, 'Walk around the railing']
+      } else if (c < 0 && x < -5.51) {
+        ;[a, b, c, label] = [-4.88, rise + 1, 0.25, 'Follow the rail']
+      } else if (a > -3.8) {
+        a = -3.8
+        c = c < 0 ? -1.55 : 1.85
+        b = rise + 1.2
+        label = c < 0 ? 'Washroom' : 'Bedroom'
+      }
+    }
+  } else if (area === 'house' && flight(x, z)) {
+    ;[a, b, c, label] = highBeats[beat]
+      ? [-9.87, rise + 1.36, -1.55, 'Upstairs']
+      : [-3, 1.33, -1.55, 'Dining room']
+  } else if (area === 'house' && highBeats[beat] && Math.abs(x) < 3.8) {
+    ;[a, b, c, label] = [-4.15, 1.12, -1.55, 'Stairs beside the window']
+  } else if (area === 'house') {
     if ((x > 3.8 && a <= 3.8) || (x >= -3.8 && x <= 3.8 && a > 3.8)) {
       a = 3.8
       b = 1.4
@@ -2276,7 +2510,7 @@ function hint() {
             ? 'Press E'
             : 'Walk through'
   say(
-    (beats[beat]?.[2] && a === allTargets()[target][0]
+    (beats[beat]?.[2] && a === allTargets()[target]?.[0]
       ? beats[beat][2]
       : label) +
       '  ·  ' +
@@ -2305,7 +2539,7 @@ function move(dt) {
   if (stamina > 0.36) tired = false
   const fast = keys.has('shift') && !crouching && (beat === 'run' || !tired)
   const speed = fast ? (beat === 'run' ? 4.4 : 3.58) : crouching ? 1.04 : 2.06
-  const accel = fast ? 11 : 16
+  const accel = fast ? 11 : 14
   vx = T.MathUtils.damp(
     vx,
     ((b * Math.cos(yaw) - a * Math.sin(yaw)) * speed) / input,
@@ -2326,6 +2560,13 @@ function move(dt) {
     else vx = 0
     if (canWalk(x, z + (vz * dt) / n)) z += (vz * dt) / n
     else vz = 0
+    if (area === 'house') {
+      const upper = levelAt(high, x, z)
+      if (high !== upper) {
+        high = upper
+        refresh()
+      }
+    }
   }
   const distance = Math.hypot(x - fromX, z - fromZ),
     pace = distance / Math.max(dt, 0.001)
@@ -2336,7 +2577,14 @@ function move(dt) {
   )
   gait = T.MathUtils.damp(gait, Math.min(1.48, pace / 2), 9, dt)
   strafe = T.MathUtils.damp(strafe, b, 8, dt)
-  const stride = fast ? 0.815 : crouching ? 0.49 : 0.661
+  const stride =
+    area === 'house' && !high && flight(x, z)
+      ? 0.566
+      : fast
+        ? 0.815
+        : crouching
+          ? 0.49
+          : 0.661
   travel += distance
   walk += (distance * Math.PI) / stride
   if (travel >= stride && distance > 0.001) {
@@ -2351,15 +2599,20 @@ function move(dt) {
           ? z > 3
             ? 'wood'
             : 'stone'
-          : x > 3.8
-            ? 'tile'
-            : (Math.abs(x) < 1.78 && z < 1.64 && z > -2.72) ||
-                (x < -4.65 && z > 0.68 && z < 2.94)
-              ? 'rug'
+          : high
+            ? x > -3.8 && z < 0
+              ? 'tile'
               : 'wood'
+            : x > 3.8
+              ? 'tile'
+              : (Math.abs(x) < 1.78 && z < 1.64 && z > -2.72) ||
+                  (x < -4.65 && z > 0.68 && z < 2.94)
+                ? 'rug'
+                : 'wood'
     foot(surface, lastStep ? 0.17 : -0.17, fast ? 1.2 : crouching ? 0.33 : 0.84)
     soundAt(x, z, footRange(surface, fast, crouching))
   }
+  walkThrough()
   const roll = Math.sin(walk) * gait
   cam.position.set(
     x + 0.018 * roll * Math.cos(yaw),
@@ -2490,6 +2743,7 @@ function track(v, dt, speed, a, b) {
 }
 const doors = createDoors()
 props.doors = doors
+props.upDoors = upperDoors
 let tired = false
 let low = 0,
   strafe = 0,
@@ -2589,7 +2843,7 @@ function useLeaf(d) {
 function hinges(dt) {
   const bodies = [[x, z]]
   if (boy.visible) bodies.push([boy.position.x, boy.position.z])
-  for (const d of doors) {
+  for (const d of activeDoors()) {
     const prev = d.angle
     if (swing(d, dt, bodies) && !d.quiet) {
       const [a, b] = leaf(d)
@@ -2610,10 +2864,12 @@ function doorInReach() {
   if (area !== 'house' || beat === 'run' || step === 8) return null
   let best = 0.69,
     selected = null
-  for (const d of doors) {
+  for (const d of activeDoors()) {
     for (const u of [0.26, 0.77, 1.36]) {
       const [a, b] = leaf(d, u)
-      const vec = new T.Vector3(a, 1.22, b).sub(cam.position)
+      const vec = lookVector
+        .set(a, 1.22 + (high ? rise : 0), b)
+        .sub(cam.position)
       const len = vec.length(),
         score = vec.normalize().dot(cameraDir)
       if (len < 1.92 && score > best) {
@@ -2794,6 +3050,19 @@ function encounter(dt) {
     }
   }
 }
+let cinema
+function drawWorld(world, through) {
+  if (
+    graphics === 'High' &&
+    renderer.extensions.has('EXT_color_buffer_float')
+  ) {
+    cinema ??= filmStack(renderer, cam, outside)
+    cinema(world, t, through)
+  } else {
+    renderer.render(world, cam)
+    through?.()
+  }
+}
 function frame(ms) {
   requestAnimationFrame(frame)
   if ((mode === 'title' || mode === 'camera') && ms - last < 32 && ms > last)
@@ -2825,6 +3094,7 @@ function frame(ms) {
       nextStorm = t + 23 + Math.random() * 10
     }
     if (t > subUntil) set('sub', '')
+    if (area !== 'cellar') frontMotion(dt)
     if (!scare && area === 'house') {
       hinges(dt)
       updateCoins(dt)
@@ -2875,20 +3145,20 @@ function frame(ms) {
   torch.castShadow = props.shadow && torchOn
   renderer.shadowMap.enabled = props.shadow
 
+  props.blockStairs = step === 7 || beat === 'run'
   props.motion = { kick, sway, gait, low, latch, eating: props.eating }
   sway *= Math.exp(-7 * dt)
   kick = Math.max(0, kick - dt * 2.85)
   if (mode === 'play' && area === 'yard') {
     arrived += dt
     outside.update(dt, arrived, opened, storm, false, props)
-    if (props.doorOpen)
-      home.update(t, dt, step, heat, storm, false, {
-        ...props,
-        doorOpen: false,
-        shadow: false,
-      })
-    drawOpening(renderer, cam, area, Math.abs(outside.porchDoor.rotation.y))
-    renderer.render(outside.scene, cam)
+    porchPanel.visible = entrance.angle < 0.001
+    if (!porchPanel.visible)
+      home.update(t, dt, step, heat, storm, false, { ...props, shadow: false })
+    drawWorld(
+      outside.scene,
+      porchPanel.visible ? null : () => drawThrough(renderer, cam, scene, true),
+    )
     drawHeld(
       renderer,
       scare ? '' : props.item,
@@ -2902,18 +3172,23 @@ function frame(ms) {
   }
   if (mode === 'play' && area === 'cellar') {
     below.update(t, extinguished, false, dt)
-    renderer.render(below.scene, cam)
+    drawWorld(below.scene)
     return
   }
   home.update(t, dt, step, heat, storm, mode === 'title', props)
-  if (Math.abs(home.front.rotation.y) > 0.008)
+  if (entrance.angle > 0.001) {
+    porchPanel.visible = false
     outside.update(dt, arrived, opened, storm, false, {
       ...props,
-      doorOpen: false,
       portal: true,
     })
-  drawOpening(renderer, cam, area, Math.abs(home.front.rotation.y))
-  renderer.render(scene, cam)
+  }
+  drawWorld(
+    scene,
+    entrance.angle > 0.001
+      ? () => drawThrough(renderer, cam, outside.scene, false)
+      : null,
+  )
   drawHeld(
     renderer,
     scare ? '' : props.item,

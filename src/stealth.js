@@ -21,7 +21,7 @@ export function gap(d, x, z, angle = d.angle) {
   const along = clamp(
     -dx * d.side * Math.sin(angle) + dz * Math.cos(angle),
     0,
-    1.53,
+    d.length ?? 1.53,
   )
   const [u, v] = leaf(d, along, angle)
   return Math.hypot(x - u, z - v)

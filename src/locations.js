@@ -1,4 +1,5 @@
-import { wetGround } from './monsoon'
+import { finish, carFinish } from './lighting'
+import { wetGround, wheelSpray } from './monsoon'
 import * as T from 'three'
 import { animateVisitor } from './visitor'
 import { bakeMeshes } from './batch'
@@ -90,7 +91,7 @@ function stone() {
     }
   })
   map.repeat.set(2, 2)
-  return new T.MeshPhongMaterial({ map, shininess: 18, specular: 0x292c2e })
+  return finish(0xffffff, 0.72, map)
 }
 export function yard(visitor) {
   const { scene, put, shape, box, tube, flat, light, glow, sign, bake } =
@@ -99,25 +100,30 @@ export function yard(visitor) {
     beam = 0x382929,
     black = 0x14161c,
     gold = flat(0xffc57b),
-    wood = new T.MeshLambertMaterial({ map: timber() }),
+    wood = finish(0xffffff, 0.62, timber()),
     cream = new T.MeshLambertMaterial({ map: paper })
   const sky = new T.HemisphereLight(0xb5d8ff, 0x49505d, 0.85)
   scene.add(sky)
-  put(new T.DirectionalLight(0x98c2ff, 0.56), 4, 8, -6)
+  const sun = put(new T.DirectionalLight(0xfdb481, 1.18), 6.47, 4.41, -16.15)
+  sun.target.position.set(0, 0, 8)
+  scene.add(sun.target)
+  Object.assign(sun.shadow.camera, {
+    left: -16,
+    right: 16,
+    top: 10,
+    bottom: -10,
+    near: 0.5,
+    far: 54,
+  })
+  sun.shadow.camera.updateProjectionMatrix()
+  sun.shadow.mapSize.set(2048, 2048)
+  sun.shadow.radius = 2
+  sun.shadow.bias = -0.00019
+  sun.shadow.normalBias = 0.026
+  sun.shadow.autoUpdate = false
+  sun.shadow.needsUpdate = true
   box(0, -0.19, 6, 60, 0.32, 48, 0x1d312a)
-  box(
-    0,
-    -0.054,
-    13.34,
-    48,
-    0.1,
-    6.6,
-    new T.MeshPhongMaterial({
-      color: 0x21262d,
-      shininess: 12,
-      specular: 0x8a98ab,
-    }),
-  )
+  box(0, -0.054, 13.34, 48, 0.1, 6.6, finish(0x27313b, 0.42))
   for (let x = -22; x <= 22; x += 3)
     box(x, 0.005, 15.3, 1.42, 0.012, 0.08, 0xb7b89f)
   for (let j = 0; j < 12; j++)
@@ -137,7 +143,7 @@ export function yard(visitor) {
         ).rotation.z = random() - 0.5
     }
     for (let n = 0; n < 37; n++) {
-      let x = s * (7 + random() * 16),
+      let x = s * (18 + random() * 8),
         z = -7 + random() * 32,
         h = 4 + random() * 9
       tube(x, h * 0.3, z, 0.13, h * 0.6, beam, 0.35)
@@ -154,7 +160,7 @@ export function yard(visitor) {
     }
     for (let j = 0; j < 14; j++) {
       let x = 2 * j - 14,
-        z = s > 0 ? 20 : -9,
+        z = s > 0 ? 20 : -17,
         h = 8 + random() * 7
       tube(x, h * 0.44, z, 0.14, h * 0.9, black, 0.29)
       for (let k = 0; k < 4; k++)
@@ -170,14 +176,30 @@ export function yard(visitor) {
     }
   }
   // The bungalow and its wraparound timber verandah
-  box(0, 1.95, -2.58, 12, 3.9, 5.2, cream)
-  box(0, 0.44, 0.07, 12, 0.87, 0.22, rock)
+  for (const side of [-1, 1]) {
+    box(3.35 * side, 1.79, 0.045, 5.3, 3.58, 0.17, cream)
+    box(3.35 * side, 0.44, 0.07, 5.3, 0.87, 0.22, rock)
+  }
+  box(0, 3.1, 0.045, 1.42, 0.88, 0.17, cream)
+  // Upper storey, sash windows, eaves and lit landing.
+  box(0, 5.11, -2.58, 12, 3.26, 5.2, cream)
+  box(0, 3.7, 0.08, 12.18, 0.19, 0.28, wood)
+  for (let x of [-4.4, -1.5, 1.5, 4.4]) {
+    box(x, 5.12, 0.09, 1.74, 1.99, 0.18, beam)
+    box(x, 5.12, 0.19, 1.53, 1.76, 0.05, flat(x === -1.5 ? 0xdb9758 : 0x344d64))
+    for (let j of [-1, 0, 1])
+      box(x + j * 0.4, 5.12, 0.24, 0.041, 1.78, 0.05, wood)
+    for (let y of [4.23, 5.1, 6.01]) box(x, y, 0.24, 1.78, 0.074, 0.11, wood)
+    box(x, 4.09, 0.22, 1.97, 0.131, 0.45, rock)
+  }
+  glow(-1.5, 5.12, 0.4, 2.74, 0xff9f56)
+
   for (let s of [-1, 1]) {
-    box(3.13 * s, 4.73, -2.49, 7.1, 0.24, 6.84, beam).rotation.z = -s * 0.325
+    box(3.13 * s, 7.63, -2.49, 7.1, 0.24, 6.84, beam).rotation.z = -s * 0.325
     for (let k = 0; k < 30; k++)
       box(
         3.13 * s,
-        4.88,
+        7.78,
         -5.82 + k * 0.227,
         7.12,
         0.07,
@@ -187,10 +209,10 @@ export function yard(visitor) {
     for (let i = 0; i < 13; i++)
       box(
         s * (i * 0.46 + 0.23),
-        3.94,
+        6.81 + (12 - i) * 0.075,
         0.043,
         0.46,
-        3.88 - i * 0.302,
+        0.14 + (12 - i) * 0.15,
         0.09,
         wood,
       )
@@ -222,21 +244,15 @@ export function yard(visitor) {
       box(x + i * 0.212, 0.71, 2.01, 0.056, 0.84, 0.06, wood)
     glow(x, 1.94, 0.42, 2.88, s === 1 ? 0xff9b49 : 0x689eba)
   }
-  box(0, 0.126, 1.02, 10, 0.39, 2.19, wood)
+  box(0, 0.126, 0.89, 10, 0.39, 2.45, wood)
   box(0, 0.06, 2.28, 3.8, 0.24, 0.37, rock)
   box(0, 0, 2.66, 3.8, 0.16, 0.39, rock)
   box(0, 3.57, 0.94, 10.45, 0.179, 3.14, beam).rotation.x = 0.19
   box(0, 3.24, 2.37, 10.44, 0.23, 0.14, wood)
-  box(0, 1.52, 0.12, 1.55, 2.57, 0.18, beam)
+  for (let x of [-0.713, 0.713]) box(x, 1.51, 0.134, 0.156, 2.46, 0.205, beam)
+  box(0, 2.76, 0.134, 1.58, 0.19, 0.205, beam)
   const water = wetGround(scene)
-  const porchDoor = put(new T.Group(), -0.645, 0, 0.293)
-  box(0.645, 1.5, 0, 1.29, 2.39, 0.12, wood, porchDoor)
-  for (let x of [0.355, 0.935])
-    for (let y of [0.99, 2.09]) {
-      box(x, y, 0.08, 0.47, 0.93, 0.05, beam, porchDoor)
-      box(x, y, 0.11, 0.4, 0.84, 0.04, wood, porchDoor)
-    }
-  tube(1.085, 1.41, 0.17, 0.073, 0.084, 0xc98839, 0.073, porchDoor)
+  const spray = wheelSpray(scene)
   sign(1.18, 1.92, 0.22, 0.59, 0.29, 'No. 6')
   light(0, 2.87, 1.14, 0xffad5b, 7.4, 6.5)
   glow(0, 2.91, 1.24, 2.1, 0xff9940)
@@ -404,29 +420,28 @@ export function yard(visitor) {
     shape(new T.TubeGeometry(wire, 26, 0.016, 4, false), 0, 0, 0, black)
   }
   const car = put(new T.Group(), -3.53, 0, 12.52)
-  box(0, 0.58, 0, 4.27, 0.68, 1.7, 0xc2b187, car)
-  box(0.11, 1.15, 0, 2.36, 0.69, 1.59, 0x17212a, car)
-  box(0.11, 1.55, 0, 2.57, 0.115, 1.78, 0xd9ceb6, car)
+  const { chrome, tire, paint, glass, headlights } = carFinish(car)
+  box(0, 0.58, 0, 4.27, 0.68, 1.7, paint, car)
+  box(2.16, 0.39, 0, 0.154, 0.122, 1.76, chrome, car)
+  box(-2.16, 0.39, 0, 0.154, 0.122, 1.76, chrome, car)
+  for (let s of [-1, 1]) {
+    box(-2.158, 0.644, s * 0.58, 0.07, 0.22, 0.368, flat(0xffe9bc), car)
+    box(1.308, 1.203, s * 0.36, 0.029, 0.455, 0.638, glass, car)
+  }
+  box(0.11, 1.15, 0, 2.36, 0.69, 1.59, glass, car)
+  box(0.11, 1.55, 0, 2.57, 0.115, 1.78, paint, car)
   box(0, 1.71, 0, 0.67, 0.23, 0.33, gold, car)
   for (let s of [-1, 1]) {
     for (let j of [-1, 1]) {
-      tube(
-        s * 1.37,
-        0.384,
-        j * 0.83,
-        0.368,
-        0.2,
-        black,
-        0.368,
-        car,
-      ).rotation.x = pi / 2
+      tube(s * 1.37, 0.384, j * 0.83, 0.368, 0.2, tire, 0.368, car).rotation.x =
+        pi / 2
       tube(
         s * 1.37,
         0.384,
         j * 0.943,
         0.2,
         0.042,
-        0x83786a,
+        chrome,
         0.2,
         car,
       ).rotation.x = pi / 2
@@ -449,7 +464,7 @@ export function yard(visitor) {
   for (let i = 0; i < drops.length; i += 6) {
     drops[i] = random() * 18 - 9
     drops[i + 1] = random() * 8
-    drops[i + 2] = random() * 17
+    drops[i + 2] = 2.55 + random() * 15
     drops[i + 3] = drops[i] + 0.024
     drops[i + 4] = drops[i + 1] + 0.158
     drops[i + 5] = drops[i + 2]
@@ -467,22 +482,31 @@ export function yard(visitor) {
     ),
   )
   bake()
-  for (const o of [...leaves, porchDoor, car]) bakeMeshes(o)
+  for (const o of leaves) bakeMeshes(o)
+  scene.traverse((o) => {
+    if (
+      !o.isMesh ||
+      o.material.transparent ||
+      o.material.isMeshBasicMaterial ||
+      o.material.isShaderMaterial
+    )
+      return
+    o.receiveShadow = true
+    o.castShadow = o.geometry.type !== 'PlaneGeometry'
+  })
   let angle = 0,
-    watchTime = 0
+    watchTime = 0,
+    shadowStamp = ''
   return {
     scene,
-    porchDoor,
+
     car,
+    sun,
+    headlights,
     update(dt, age, open, storm, cctv, state = {}) {
       upper.visible = state.watching === 3
+      spray(state.escape ? 0 : age)
       water(dt, !cctv && !!state.shadow && !state.portal)
-      porchDoor.rotation.y = T.MathUtils.damp(
-        porchDoor.rotation.y,
-        state.doorOpen ? -1.36 : 0,
-        5,
-        dt,
-      )
       for (let i = 1; i < drops.length; i += 6) {
         let delta = dt * (7 + (i % 4))
         if (drops[i] - delta < 0) delta -= 8
@@ -494,7 +518,19 @@ export function yard(visitor) {
       if (!open) angle = 0
       leaves[0].rotation.y = angle
       leaves[1].rotation.y = -angle
-      sky.intensity = 0.85 + storm * 2.6
+      sky.intensity = 0.56 + storm * 2.6
+      const key = [
+        Math.round(angle * 12),
+        Math.min(64, Math.floor(age * 8)),
+        state.escape,
+        state.watching,
+        cctv,
+        state.shadow,
+      ].join('/')
+      if (key !== shadowStamp) {
+        sun.shadow.needsUpdate = true
+        shadowStamp = key
+      }
       car.position.x =
         -3.53 - Math.min(28, 0.84 * Math.pow(Math.max(0, age - 0.65), 2))
       car.visible = age < 7 || !!state.escape

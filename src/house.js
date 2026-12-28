@@ -1,3 +1,5 @@
+import { finish } from './lighting'
+import { buildUpper } from './upper'
 import { visitor as makeVisitor } from './visitor'
 import * as T from 'three'
 import { bakeMeshes } from './batch'
@@ -19,7 +21,7 @@ export function house(scene) {
     plank = timber(true)
   const oak = mat(0xdcb996, wood),
     dark = mat(0x916e60, wood),
-    brass = mat(0xc89754, null, 22),
+    brass = finish(0xd0a467, 0.38, null, 0.54),
     iron = mat(0x343031, null, 18),
     ivory = mat(0xf6e7c8, null, 35),
     walnut = mat(0x56372c, wood)
@@ -39,7 +41,9 @@ export function house(scene) {
     let t = tex.clone()
     t.repeat.set(x, z)
     t.needsUpdate = true
-    return mat(color, t)
+    return tex === tile || tex === plank
+      ? finish(color, tex === tile ? 0.37 : 0.65, t)
+      : mat(color, t)
   }
   function put(obj, x, y, z, parent = scene) {
     parent.add(obj)
@@ -154,7 +158,11 @@ export function house(scene) {
     floor(x, 0, z, w, d, tiled(x > 0 ? tile : plank, w / 2.3, d / 2.3))
     box(x, 3.26, z, w, 0.08, d, 0xa49a84)
     wall(x, z - d / 2, w)
-    wall(x, z + d / 2, w)
+    if (x === 0) {
+      wall(-1.39, 4.4, 4.82)
+      wall(3.055, 4.4, 1.49)
+      box(1.66, 2.81, 4.4, 1.31, 0.86, 0.16, oak)
+    } else wall(x, z + d / 2, w)
     for (let i = -w / 2 + 0.35; i < w / 2; i += 1.95)
       box(x + i, 3.13, z, 0.17, 0.15, d, dark)
   }
@@ -164,7 +172,12 @@ export function house(scene) {
     [3.8, -1.55],
     [-3.8, 1.85],
   ]) {
-    side(x, -3.6, z - 0.85)
+    if (x < 0) {
+      side(x, -3.6, -2.4)
+      side(x, -0.7, 1)
+      box(x, 2.85, -1.55, 0.22, 0.79, 1.8, walnut)
+      for (let q of [-2.42, -0.68]) box(x, 1.23, q, 0.32, 2.46, 0.1, oak)
+    } else side(x, -3.6, z - 0.85)
     side(x, z + 0.85, 4.4)
     for (let s of [-1, 1]) box(x, 1.26, z + 0.86 * s, 0.28, 2.52, 0.13, oak)
     box(x, 2.85, z, 0.2, 0.79, 1.8, walnut)
@@ -233,18 +246,25 @@ export function house(scene) {
   windowFrame(4.97, -3.41, 1.48)
   frame(-2.65, 1.96, -3.47, 0.97, 0.77, hill)
   frame(2.66, 1.9, -3.47, 0.78, 1.12, view())
-  frame(-3.66, 2, -1.62, 1.69, 1.08, view(), pi / 2)
+
   frame(3.66, 2.05, 1.58, 1.23, 0.85, hill, -pi / 2)
   frame(-1.4, 2, 4.26, 1.6, 1.08, view(), pi)
   // front door
-  box(1.66, 1.22, 4.22, 1.49, 2.44, 0.18, walnut)
-  const front = put(new T.Group(), 2.295, 0, 4.105)
+  for (let x of [0.96, 2.36]) box(x, 1.19, 4.32, 0.135, 2.38, 0.21, walnut)
+  box(1.66, 2.415, 4.32, 1.54, 0.127, 0.21, walnut)
+  const front = put(new T.Group(), 2.295, 0, 4.34)
   box(-0.635, 1.17, 0, 1.27, 2.34, 0.08, oak, front)
   for (let x of [-0.915, -0.355])
     for (let y of [0.57, 1.73]) {
       box(x, y, -0.055, 0.48, 0.91, 0.04, dark, front)
       box(x, y, -0.08, 0.39, 0.81, 0.03, oak, front)
     }
+  for (let q of [-0.915, -0.355])
+    for (let y of [0.57, 1.73]) {
+      box(q, y, 0.055, 0.48, 0.91, 0.04, dark, front)
+      box(q, y, 0.08, 0.39, 0.81, 0.03, oak, front)
+    }
+  oval(-1.075, 1.1, 0.135, 0.072, 0.072, 0.072, brass, front)
   oval(-1.075, 1.1, -0.135, 0.072, 0.072, 0.072, brass, front)
   box(-1.175, 1.43, -0.125, 0.32, 0.09, 0.07, iron, front)
   const bolt = box(-1.075, 1.43, -0.175, 0.36, 0.04, 0.05, brass, front)
@@ -989,13 +1009,8 @@ export function house(scene) {
       })
     dinnerDish.visible = !state.cleared
     front.position.z =
-      4.105 - (state.rattle ? 0.022 * (1 + Math.sin(t * 41)) : 0)
-    front.rotation.y = T.MathUtils.damp(
-      front.rotation.y,
-      state.doorOpen ? -1.41 : 0,
-      5,
-      dt,
-    )
+      4.34 - (state.rattle ? 0.022 * (1 + Math.sin(t * 41)) : 0)
+    front.rotation.y = state.frontAngle || 0
     fridge.rotation.y = T.MathUtils.damp(
       fridge.rotation.y,
       state.fridgeOpen ? 1.48 : 0,
@@ -1013,6 +1028,7 @@ export function house(scene) {
     if (state.flicker > 0)
       kitchen.intensity *= Math.sin(44 * t) > 0.2 ? 1 : 0.02
   }
+  const updateUpper = buildUpper(scene)
   bakeMeshes(fixed, scene)
   for (const part of [
     food,
@@ -1104,6 +1120,7 @@ export function house(scene) {
     front,
     fridge,
     update(t, dt, step, heat, storm, title, state = {}) {
+      updateUpper(dt, state)
       figure.visible =
         !title && ((state.tracks && !state.pastWindow) || state.sweep != null)
       print.visible = step >= 4 || !!state.tracks
