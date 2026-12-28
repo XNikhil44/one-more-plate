@@ -4,7 +4,19 @@ A short, first-person horror game set in Kairi Bend, Uttarakhand, on a wet July 
 
 **Play** — On GitHub, open [the playable build](dist/One-More-Plate.html), click **Download raw file**, then open the downloaded HTML in desktop Chrome or Edge with hardware acceleration and WebGL 2 enabled. No server or internet connection is needed. The first click starts the audio. Contains sudden sounds, brief lighting changes, bereavement and a pursuit sequence.
 
-## Upstairs at No. 6 · v0.6
+## Do Chammach · v0.7
+
+At dawn Ma slides a glass of tea towards an empty bench. Seven hours earlier, only one person was supposed to be home for dinner.
+\n![Ward 3 at dawn](docs/screenshots/ward.png)
+
+[Read the 18-scene Hinglish screenplay](SCREENPLAY.md) or [the English story outline](STORY.md). Both reveal all four endings. For the complete route choose **Start the night**. This replaces the current checkpoint.
+
+- The choice you make at the drawer beside the sink changes a clue in the cold store. Watch what happens when you wash up.
+- Upstairs, the washroom points to Ma’s bedside drawer. Decide how closely to look before you take the page to the landing.
+- After the search, every route visits the basement. Aim at individual utensils and press **E** once for each tap. The subtitles show your progress. **H** gives an additional hint near the shelf.
+- The receipt and the bedroom clue can change how you answer the boy. Your choice still leaves you with a gate to unlock and a taxi to catch.
+
+## Upstairs at No. 6
 
 Press **E** to open the front door and walk through with **W**. The view and movement carry through the doorway. You can step back onto the porch until you bolt the door. Turn around once you are inside and use E to secure it. Hold **C** when opening doors for a slower, quieter swing. If a door stops against you, give it room.
 
@@ -49,7 +61,7 @@ Bedroom and kitchen doors swing toward the dining room. Step back if you block t
 
 Tune in for the last over of the cricket match. Watch the rain with Ma on the other end of a text conversation. Carry dinner to the table and wash up. By the time you can hear somebody eating, you should be standing at the sink.
 
-The night includes three listening scenes, a tapping game through the kitchen hatch, three CCTV feeds and a masked visitor who searches the house. Each of the three decisions leads to a playable escape. [Read the full story](STORY.md) for spoilers.
+The night includes three listening scenes, a tapping game through the kitchen hatch, three CCTV feeds and a masked visitor who searches the house. All four outcomes include a playable escape. [Read the full story](STORY.md) for spoilers.
 
 Use headphones for the footsteps. Listen for a heavy shuffle after each heel strike. Try turning away from a sound and back again to locate it. Sprinting can give you away. The torch makes you easier to see.
 
@@ -85,13 +97,26 @@ Use headphones for the footsteps. Listen for a heavy shuffle after each heel str
 | Hold Space | Quiet your breathing when the visitor approaches the wardrobe. |
 | Hold Q | Zoom in to inspect the scene. |
 
-Look down to interact with a tabletop. The wardrobe encounter has an immediate retry. The game saves your progress upstairs as you find clues. Checkpoints cover arrival, dinner, the investigation, the wardrobe encounter, the final choice and the getaway. Version 0.6 keeps the earlier save slot and saves individual offerings and the signed receipt. Try the hunt leaves that slot alone. Continue restores the last checkpoint in the same browser if local storage is available. The candle puzzle restarts when reloading a checkpoint. Starting a new night or finishing an ending clears that slot.
+Look down to interact with a tabletop. The wardrobe encounter has an immediate retry. The game saves your progress upstairs as you find clues. Checkpoints cover arrival, dinner, the investigation, the wardrobe encounter, the final choice and the getaway. Version 0.7 reuses the earlier slot. Old saves without a spoon choice default to the straight spoon. Try the hunt leaves that slot alone. Continue restores the last checkpoint in the same browser if local storage is available. The jar, completed rhythm and each candle save separately. Leaving the cellar or reloading during the six taps resets that rhythm. Starting a new night or finishing an ending clears that slot.
 
 ## Graphics
 
-Auto adapts to slow frames and uses a local dusk sky. Low caps rendering at 800 pixels wide and drops reflections and shadow maps. High caps the internal width at 1920 pixels and adds half-resolution ambient occlusion, shallow ground mist with light shafts, and a subtle colour grade. The lighting effects pause at the open doorway so they cannot outline the join between the two rooms. The opening itself uses the same depth buffer on both sides.
+Auto adapts to slow frames, uses a local dusk sky and retains wet highlights and ripples. High adds the live planar reflection and doubles the outdoor shadow map width from 1024 to 2048. Low caps rendering at 800 pixels wide and drops reflections and shadow maps. High caps the internal width at 1920 pixels and adds half-resolution ambient occlusion, shallow ground mist with light shafts, and a subtle colour grade. The lighting effects pause at the open doorway so they cannot outline the join between the two rooms. The opening itself uses the same depth buffer on both sides.
 
 High optionally streams [Belfast Sunset Pure Sky, Poly Haven](https://polyhaven.com/a/belfast_sunset_puresky) (CC0) for the sky and reflections. A built-in gradient and environment map keep the game playable offline. The rain, reflections on the road and spray from the taxi tyres adapt the lighting to Kairi Bend.
+
+### Rendering comparison
+
+These are single-frame WebGL submission counts for matching camera positions in Auto at 384 × 216 in Chromium using software WebGL. They include secondary renders and shadow updates in the sampled frame. Counts can change with the camera and shadow cache. These measurements describe rendering work, not frame rate.
+
+| View | Draw calls 0.6 → 0.7 | Triangles 0.6 → 0.7 |
+| --- | ---: | ---: |
+| Dining room | 133 → 112 | 117,626 → 97,338 |
+| Upstairs bedroom | 57 → 19 | 56,744 → 11,990 |
+| Porch, opening the door | 155 → 118 | 214,418 → 116,148 |
+| Yard, looking towards the gate | 88 → 40 | 107,706 → 36,072 |
+
+The cost of the additional cellar props is excluded from this comparison. The upstairs rooms and lower floor can now be hidden independently. The stairs stay visible from below. Looking away from the open entrance skips the second scene when the entire doorway leaves the camera view.
 
 ## Build and test
 
@@ -116,6 +141,7 @@ Open the generated HTML in dist. The three audio files in assets are embedded at
 - `src/night.js` defines the witness marks, ritual, movement boundaries and pursuit route search.
 - `src/house.js` constructs the rooms, furnishings, visitor, weather and light sources.
 - `src/surfaces.js` draws the wallpaper, wood, rug, sky and framed landscapes.
+- `src/dawn.js` builds the hospital shot. `src/sitting.js` contains the dinner clue, the rhythm and the fourth ending condition.
 - `src/story.js` holds the objectives, texts, endings and collision bounds.
 - `src/rites.js` contains relay clues, offerings, the sweeping beam test and music cues.
 - `src/upper.js` builds the upper storey. `src/storey.js` defines its walking surfaces, room boundaries and clues.
@@ -124,4 +150,4 @@ Open the generated HTML in dist. The three audio files in assets are embedded at
 - `src/score.js` fades between three movements of an original score, filters rain indoors and plays the scare impact. The audio in `assets/` was generated for this game with Sound. `src/sound.js` synthesizes spatial footsteps, phone, hinges and other details with Web Audio.
 - `STORY.md` contains the full treatment and spoilers.
 
-This is a desktop browser prototype with stylised 3D characters. Muffled sounds accompany subtitled dialogue. The visitor follows a patrol, investigates sounds, then looks for the last place he saw you. His search and the final chase are separate sequences. The hospital and ending scenes are told through text. Mobile controls are not included.
+This is a desktop browser prototype with stylised 3D characters. Muffled sounds accompany subtitled dialogue. The visitor follows a patrol, investigates sounds, then looks for the last place he saw you. His search and the final chase are separate sequences. The hospital framing uses a 3D still and text. Some scenes in the screenplay are condensed into messages or narration. Decorative furniture and most cabinets remain static. Mobile controls are not included.

@@ -16,7 +16,9 @@ export function bakeMeshes(group, destination = group, keep = null) {
     const tint =
       !m.map &&
       !m.transparent &&
-      (m.isMeshLambertMaterial || m.isMeshPhongMaterial)
+      (m.isMeshLambertMaterial ||
+        m.isMeshPhongMaterial ||
+        m.isMeshBasicMaterial)
     const key = tint
       ? [m.type, m.shininess, m.specular?.getHex(), m.side].join('/')
       : m
@@ -37,6 +39,10 @@ export function bakeMeshes(group, destination = group, keep = null) {
   })
   for (const child of [...group.children])
     if (child !== keep && !child.isSprite) group.remove(child)
-  for (const [material, list] of batches.values())
-    destination.add(new T.Mesh(mergeGeometries(list), material))
+  for (const [material, list] of batches.values()) {
+    const mesh = new T.Mesh(mergeGeometries(list), material)
+    // The parent may animate. The vertices already contain the local transform.
+    mesh.matrixAutoUpdate = false
+    destination.add(mesh)
+  }
 }

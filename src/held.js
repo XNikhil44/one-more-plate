@@ -21,6 +21,7 @@ export function firstPerson() {
     'paper',
     'reach',
     'spoon',
+    'bent',
   ]) {
     const shapes = []
     function add(g, x, y, z, c, rx = 0, ry = 0, rz = 0) {
@@ -41,7 +42,7 @@ export function firstPerson() {
       add(new T.CylinderGeometry(r, b, h, 32), 0, y, 0, c)
     const oval = (x, y, z, w, h, d, c, rz = 0) =>
       add(new T.SphereGeometry(1, 16, 11).scale(w, h, d), x, y, z, c, 0, 0, rz)
-    const small = ['key', 'reach', 'spoon'].includes(item)
+    const small = ['key', 'reach', 'spoon', 'bent'].includes(item)
     for (let s of small ? [1] : [-1, 1]) {
       const x = small
         ? 0.04
@@ -100,10 +101,20 @@ export function firstPerson() {
       )
       oval(s * (x - 0.03), 0.006, 0.06, 0.018, 0.018, 0.048, 0xbb805b, s * 0.5)
     }
-    if (item === 'spoon') {
-      box(0.029, -0.02, -0.06, 0.015, 0.008, 0.23, metal)
-      oval(0.029, -0.017, -0.185, 0.035, 0.008, 0.049, metal)
-      oval(0.029, -0.006, -0.185, 0.029, 0.014, 0.04, 0x9e4022)
+    if (item === 'spoon' || item === 'bent') {
+      const offset = item === 'bent' ? 0.043 : 0
+      box(0.029, -0.02, 0, 0.015, 0.008, 0.11, metal)
+      add(
+        new T.BoxGeometry(0.015, 0.008, 0.128),
+        0.029 + offset / 2,
+        -0.02,
+        -0.112,
+        metal,
+        0,
+        offset ? -0.356 : 0,
+      )
+      oval(0.029 + offset, -0.017, -0.185, 0.035, 0.008, 0.049, metal)
+      oval(0.029 + offset, -0.006, -0.185, 0.029, 0.014, 0.04, 0x9e4022)
     } else if (item === 'reach') {
       for (let j = 0; j < 4; j++)
         oval(
@@ -188,7 +199,7 @@ export function firstPerson() {
         -0.32 - 0.21 * reach,
       )
       o.rotation.set(0.02, 0.45, -0.28 - 0.31 * reach)
-    } else if (item === 'spoon') {
+    } else if (item === 'spoon' || item === 'bent') {
       const lift = Math.sin((Math.PI * ((m.eating || 0) % 1.08)) / 1.08) ** 2
       o.position.set(
         0.088 - lift * 0.12,

@@ -54,6 +54,11 @@ export const highBeats = {
     'Check the drawer by the upstairs bed.',
     'Slide the drawer open',
   ],
+  lining: [
+    'bedside',
+    'A corner of the drawer lining is curled up.',
+    'Check the paper',
+  ],
   paperTrail: [
     'writing',
     'Take the torn page to the writing desk on the landing.',

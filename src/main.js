@@ -1,3 +1,4 @@
+import { hospital } from './dawn'
 import { filmStack } from './film'
 import { skyLight } from './lighting'
 import {
@@ -109,7 +110,8 @@ function measure(ms) {
   if (++samples < (avg > 35 ? 24 : 90)) return
   samples = 0
   const old = limit
-  if (avg > 23) limit = Math.max(720, limit - 144)
+  if (avg > 39) limit = Math.max(640, limit - 240)
+  else if (avg > 23) limit = Math.max(640, limit - 144)
   else if (avg < 17.6) limit = Math.min(1440, limit + 144)
   if (limit !== old) resize()
 }
@@ -124,7 +126,11 @@ function resize() {
   )
   renderer.setSize(innerWidth * scale, innerHeight * scale, false)
 }
-window.onresize = resize
+window.onresize = () => {
+  resize()
+  if (shown === 'opening' || $('menu').classList.contains('ward'))
+    dawn(endingChoice)
+}
 resize()
 const home = house(scene)
 $('grain').style.backgroundImage =
@@ -141,7 +147,15 @@ function title(t) {
   cam.position.set(-1.5 + Math.sin(t * 0.21) * 0.048, 1.36, 2.22)
   cam.lookAt(-0.63, 1.26, -0.57)
 }
-import { start, fx, toggle } from './sound'
+import {
+  spoonMark,
+  otherMark,
+  canName,
+  lullaby,
+  tapDish,
+  cellarGoal,
+} from './sitting'
+import { start, fx, toggle, utensil } from './sound'
 import {
   times,
   tasks,
@@ -412,7 +426,18 @@ function scareFrame(dt) {
     if (a) finish('caught')
   }
 }
-const rite = { notes: [], found: [], placed: 0, signature: '', dial: 686 }
+const rite = {
+  notes: [],
+  found: [],
+  placed: 0,
+  signature: '',
+  dial: 686,
+  spoon: 'straight',
+  tag: false,
+  jar: false,
+  song: false,
+  ledger: false,
+}
 function advance(name, item = '') {
   next(name, item)
   save(6)
@@ -848,6 +873,35 @@ function respond(a) {
       refresh()
       set('task', 'Watch the rain.   [ E ] Skip')
       break
+    case 'cutlery':
+      environment('scrape')
+      next('spoons')
+      break
+    case 'spoons': {
+      if (since < 0.33) return true
+      function take(spoon) {
+        rite.spoon = spoon
+        utensil('Bowl')
+        next('fridge')
+        resume()
+        say(
+          spoon === 'bent'
+            ? 'I could hook the bent one over my thumb. My hand still remembered how.'
+            : 'I’d always thought the straight one was mine.',
+        )
+      }
+      popup(
+        'spoons',
+        'KITCHEN   /   THE GOOD SET',
+        'Two teaspoons',
+        '<p>Ma’s message said, “Keep the good spoon for me.” The straight one still had the shop sticker. The bent one had a tiny tooth mark.</p><p>Both handles were black with tarnish. I took one for dinner.</p>',
+        [
+          ['Take the straight spoon', () => take('straight')],
+          ['Take the bent spoon', () => take('bent')],
+        ],
+      )
+      break
+    }
     case 'fridge':
       props.fridgeOpen = true
       environment('hinge')
@@ -883,7 +937,13 @@ function respond(a) {
       props.tap = true
       environment('splash')
       next('leak')
-      say('I stopped washing. The water kept running upstairs.')
+      environment('scrape', -0.89)
+      say(
+        'The water cleared two letters on my spoon. ' +
+          spoonMark(rite.spoon) +
+          '. Behind me, a second spoon scraped my empty plate.',
+        8,
+      )
       break
     case 'leak':
       props.tap = false
@@ -909,16 +969,51 @@ function respond(a) {
       break
     case 'drawer':
       environment('scrape')
-      next('paperTrail', 'paper')
+      next('lining')
       save(3)
-      say('Half a page. Someone had torn it out of the ledger on the landing.')
+      say('Half a page. There was something hard underneath the cloth.')
       break
+    case 'lining': {
+      if (since < 0.32) return true
+      function page() {
+        next('paperTrail', 'paper')
+        save(3)
+        resume()
+        say('The writing desk on the landing. That’s where Ma kept her ledger.')
+      }
+      popup(
+        'lining',
+        'MA’S BEDROOM   /   ONE LOOSE CORNER',
+        'A torn page',
+        '<p>A grain of rice was sewn into each corner of the cloth. One seam had come undone. Something metal clicked against my nail.</p>',
+        [
+          [
+            'Lift the lining',
+            () => {
+              rite.tag = true
+              environment('rustle')
+              popup(
+                'badge',
+                'KAIRI BEND PRIMARY   /   CLASS II',
+                'NEEL',
+                '<p>A school badge. The pin had rusted shut.</p><p>Ma had sewn a reminder underneath. “Say your own name first. If they say theirs before you, you forget.”</p><p>I pinned it inside my pocket.</p>',
+                [['Take the page', page]],
+                'paper',
+              )
+            },
+          ],
+          ['Take only the page', page],
+        ],
+        'paper',
+      )
+      break
+    }
     case 'paperTrail':
       popup(
         'carbon',
         'MA’S HANDWRITING   /   4 SEPTEMBER 1989',
         'The first night',
-        '<p>“I put the cot by my bed. He cried until I moved it above the kitchen. Now every time the pipes knock he puts a finger to his lips.”</p><p>The page I found in the drawer fitted the torn edge. Underneath, in a child’s pencil, someone had written <i>I was trying to hear my brother.</i></p>',
+        '<p>“I put the cot by my bed. He cried until I moved it above the kitchen. Now every time the pipes knock he puts a finger to his lips.”</p><p>The page I found in the drawer fitted the torn edge. Underneath, in a child’s pencil, someone had written <i>I was trying to hear my brother.</i></p><p>In the margin, a drawing of two jars. “Leave the mark of the one who ate alone. Open the other.”</p>',
         [
           [
             'Close the ledger',
@@ -1135,7 +1230,7 @@ function tickStory(dt) {
 }
 function endRest() {
   restTime = 0
-  next('fridge')
+  next('cutlery')
   say(
     'The lights across the valley were going out one at a time. Dinner first.',
   )
@@ -1152,6 +1247,7 @@ function choose(which) {
     'The driver',
     '<p>“Your mum paid for the ride back. I’m at the gate. Don’t stop for anyone in a mask.”</p><p>' +
       {
+        neel: '“Neel.” His shoulders dropped. He turned around. “Say your own name now. Quickly.” I said Kabir. Two separate voices. Then the front latch rattled.',
         release:
           'The boy passed me both halves of the receipt. “I’ll keep them downstairs.”',
         door: 'The door opened an inch. A loop of red wire ran from the latch to the kitchen.',
@@ -1208,7 +1304,12 @@ function chase(dt) {
       if (engaged && Math.floor(old * 4) !== Math.floor(latch * 4))
         environment('latch')
       $('listening').hidden = latch <= 0
-      set('listenLabel', 'TURNING THE GATE KEY')
+      set(
+        'listenLabel',
+        endingChoice === 'neel'
+          ? 'NEEL  /  “LIFT IT A LITTLE.”'
+          : 'TURNING THE GATE KEY',
+      )
       $('listenFill').style.width = latch * 100 + '%'
       if (latch >= 1) {
         opened = true
@@ -1260,6 +1361,8 @@ function save(n) {
         seen,
         visited,
         beat,
+        area,
+        extinguished,
         endingChoice,
         rite,
         played,
@@ -1340,6 +1443,14 @@ function objective() {
     return opened
       ? 'Follow the path to the front door.'
       : 'Open the iron gate of No. 6.'
+  if (area === 'cellar' && !rite.jar)
+    return 'Check the two marked jars on the left shelf.'
+  if (area === 'cellar' && !rite.song)
+    return (
+      'Right shelf. Tap the birthday game backwards.  ' +
+      strikes +
+      ' / 6    [ H ] Hint'
+    )
   if (area === 'cellar')
     return extinguished === 3
       ? 'Open the ledger on the central plinth.'
@@ -1349,7 +1460,9 @@ function objective() {
   if (step === 5 && seen !== 7)
     return 'Check the CCTV monitor beside the front door.'
   if (step === 9)
-    return 'Try the front door, serve him, or unlock the kitchen hatch.'
+    return rite.ledger
+      ? 'Leave by the front door, serve him at the table or return to the ledger.'
+      : 'Use the brass key on the hatch in the kitchen floor.'
   return tasks[step]
 }
 function action() {
@@ -1358,13 +1471,24 @@ function action() {
     return area === 'house' ? 'door' : opened ? 'taxi' : 'gate'
   if (beats[beat]) return beats[beat][0]
   if (area === 'yard') return opened ? 'porch' : 'gate'
-  if (area === 'cellar') return sequence[extinguished] || 'ledger'
+  if (area === 'cellar') {
+    const goal = cellarGoal(rite, extinguished)
+    return goal === 'candles' ? sequence[extinguished] : goal
+  }
+  if (step === 9 && !rite.ledger) return 'hatch'
   return step === 5 && seen !== 7 ? 'monitor' : actions[step]
 }
 function refresh() {
   props.drip = beat === 'drip'
-  props.wiped = ['drawer', 'paperTrail'].includes(beat)
-  props.drawer = beat === 'paperTrail'
+  // Keep the prompt below small objects such as jar lids and spoon handles.
+  $('focus').classList.toggle(
+    'inspect',
+    area === 'cellar' ||
+      ['cutlery', 'spoons', 'drawer', 'lining'].includes(beat),
+  )
+  props.cutlery = beat === 'spoons'
+  props.wiped = ['drawer', 'lining', 'paperTrail'].includes(beat)
+  props.drawer = beat === 'lining' || beat === 'paperTrail'
 
   if (!wires[beat]) {
     props.sweep = null
@@ -1573,13 +1697,95 @@ function outdoorAction(k) {
     )
   if (k === 'porch') toggleEntrance()
 }
+function markedJars(wrong = false) {
+  const open = (mark) => {
+    if (mark !== otherMark(rite.spoon)) {
+      environment('latch')
+      return markedJars(true)
+    }
+    rite.jar = true
+    utensil('Cup')
+    save(9)
+    refresh()
+    popup(
+      'receipt',
+      'COLD STORE   /   ' + mark,
+      'Still warm',
+      '<p>The ' +
+        (rite.spoon === 'bent' ? 'straight' : 'bent') +
+        ' spoon was under the sugar. I pulled it out. There was a fresh smear of rajma on it.</p><p>Bowl twice. Cup once. Plate three times. A voice came through the wall. “Play it backwards. Your turn to put me to sleep.”</p>',
+      [['Keep the spoon', resume]],
+      'paper',
+    )
+  }
+  popup(
+    'jars',
+    'LEFT SHELF   /   ' + spoonMark(rite.spoon) + ' ON MY SPOON',
+    'Two jars',
+    '<p>' +
+      (wrong
+        ? 'The lid turned on its own and pinched my finger. That was the spoon I ate with.'
+        : 'I remembered Ma’s note. Leave the mark of the one who ate alone.') +
+      '</p>',
+    [
+      ['Open KA', () => open('KA')],
+      ['Open NI', () => open('NI')],
+      ['Step back', resume],
+    ],
+  )
+}
+const dishes = { thali: 'Plate', dishes: 'Cup', katori: 'Bowl' }
+let strikes = 0
+function birthday(dish) {
+  kick = 1
+  utensil(dish)
+  below.strike(dish)
+  strikes = tapDish(strikes, dish)
+  if (strikes === lullaby.length) {
+    rite.song = true
+    save(9)
+    refresh()
+    footAtWorld(1.3, -2.7, 'stone')
+    say(
+      '“You always got stuck in the middle.” He laughed. Three wicks bent towards me. Last camera first.',
+      8,
+    )
+  } else {
+    set('task', objective())
+    say(
+      strikes
+        ? lullaby.slice(0, strikes).join('  ·  ')
+        : 'A knock from behind the wall. Start again. Last utensil first. [ H ] Hint',
+      4,
+    )
+    if (!strikes) environment('latch')
+  }
+}
 function cellarAction(k) {
   if (k === 'stairs') {
+    strikes = 0
     spawn('house', 4.79, -1.73, pi, -0.59)
     fx('gate')
-    say('I could still leave through the front door.')
+    save(9)
+    say(
+      rite.ledger
+        ? 'There was still time to serve him. Or I could go alone.'
+        : 'The cellar key was still in my hand.',
+    )
     return
   }
+  if (!rite.jar)
+    return k === 'jars'
+      ? markedJars()
+      : say('Two letters on my spoon. Two jars on the left shelf.')
+  if (k === 'jars') return say('Only one lid was still sealed.')
+  if (!rite.song)
+    return dishes[k]
+      ? birthday(dishes[k])
+      : say(
+          'Three utensils on the right. I had to play our birthday game backwards.',
+        )
+  if (dishes[k]) return say('All three had gone cold.')
   if (k === 'ledger') {
     if (extinguished !== 3)
       return popup(
@@ -1590,11 +1796,13 @@ function cellarAction(k) {
         [['Close', resume]],
         'paper',
       )
+    rite.ledger = true
+    save(9)
     popup(
       'release',
       '19 JULY 1989   /   COPY 02',
       'No balance due',
-      '<p>Two photos. The same gap between our teeth. In one, a little hand was reaching past the camera.</p><p>Someone behind me took the other end of the paper.</p>',
+      '<p>One photograph cut down the middle. I put the halves together. Two boys in identical sweaters. Ma had an arm around each of us.</p><p>On the back, Ma had crossed out RETURNED and written BROTHERS.</p><p>He stood facing the wall. “When I’m facing away, what will you call me?”</p>',
       [
         [
           'Tear the slips together',
@@ -1603,7 +1811,14 @@ function cellarAction(k) {
             choose('release')
           },
         ],
-        ['Leave them', resume],
+        ...(canName(rite) ? [['Call him Neel', () => choose('neel')]] : []),
+        [
+          'Take them back upstairs',
+          () => {
+            cellarAction('stairs')
+            resume()
+          },
+        ],
       ],
       'paper',
     )
@@ -1612,6 +1827,7 @@ function cellarAction(k) {
   const next = snuff(extinguished, k)
   if (next === extinguished) return say('The wick was cold.')
   extinguished = next
+  save(9)
   refresh()
   if (next === 0) {
     fx('alarm')
@@ -1692,6 +1908,19 @@ function continueGame() {
   if (data.step >= 5) props.pastWindow = true
   if (data.step === 7) return danger()
   if (data.step === 5) spawn('house', 0.87, 2.04, 2.24, -0.22)
+  if (data.step === 9) {
+    extinguished = rite.song
+      ? Math.min(3, Math.max(0, data.extinguished || 0))
+      : 0
+    if (data.area === 'cellar' && !endingChoice) {
+      spawn('cellar', 0, 2.65, 0, -0.13)
+      progress(9)
+      unread = false
+      $('dot').hidden = true
+      resume()
+      return
+    }
+  }
   if (data.step === 9) spawn('house', -6.58, 1.89, -pi / 2, 0)
   progress(data.step)
   messages()
@@ -1845,6 +2074,11 @@ function messages() {
   )
   $('sheet').scrollTop = $('sheet').scrollHeight
 }
+let ward
+function dawn(ending) {
+  ward ??= hospital()
+  ward(renderer, cam.aspect, ending)
+}
 function startGame() {
   start()
   $('menu').hidden = true
@@ -1858,21 +2092,39 @@ function startGame() {
     localStorage.removeItem(backupKey)
   } catch {}
   spawn('yard', 0, 12.98, 0.11, 0.064)
+  $('hud').hidden = true
+  dawn()
   popup(
     'opening',
-    '19 JULY 2008    /    KAIRI BEND',
-    'One night at Nani’s',
-    '<p>I was twenty when we sold my grandmother’s house. Ma had broken her wrist, so I went up alone to pack the last few boxes.</p><p>The driver helped me with the bags. He used to bring Nani her newspaper. He still called her house “the one with the best view”.</p><p>I had all night. I thought I’d listen to the end of the match.</p>',
+    '20 JULY 2008    /    5:12 AM',
+    'Two glasses of tea',
+    '<p>Ma’s right wrist was in plaster. With her good hand she pushed a glass of tea towards the empty bench.</p><p>“One without sugar. Did I tell the chaiwala?”</p><p>“Usne bola tha.” He told him.</p><p>Behind me, a spoon struck glass.</p>',
     [
       [
-        'Step out of the taxi',
+        'Seven hours earlier',
         () => {
-          resume()
-          fx('taxi')
-          say('One last night here.  [ W ]  Walk   ·   [ E ]  Use', 5)
+          utensil('Cup')
+          popup(
+            'taxi',
+            '19 JULY 2008    /    KAIRI BEND',
+            'One night at Nani’s',
+            '<p>I was twenty when we sold my grandmother’s house. Ma had broken her wrist, so I went up alone to pack the last few boxes.</p><p>Jagat uncle switched the radio off to reverse. “Can’t see properly when it’s on,” he said. It was an old joke. We both laughed.</p><p>I had all night. I thought I’d listen to the end of the match.</p>',
+            [
+              [
+                'Step out of the taxi',
+                () => {
+                  $('hud').hidden = false
+                  resume()
+                  fx('taxi')
+                  say('One last night here.  [ W ]  Walk   ·   [ E ]  Use', 5)
+                },
+              ],
+            ],
+          )
         },
       ],
     ],
+    'dawn',
   )
 }
 $('begin').onclick = startGame
@@ -2027,6 +2279,7 @@ function interact() {
     ].includes(a)
   )
     kick = 1
+  if (['cutlery', 'bedside', 'jars', 'ledger'].includes(a)) kick = 1
   if (a === 'leaf') {
     const d = doorInReach()
     if (d) useLeaf(d)
@@ -2046,15 +2299,15 @@ function interact() {
       return say('A brass lock. I didn’t know there was a room down there.')
     const first = !visited
     visited = true
-    save(9)
     spawn('cellar', 0, 6.31, 0, -0.44)
+    save(9)
     fx('gate')
     if (first)
       return popup(
         'cellar',
         'COLD STORE   /   BACK OF THE KEY TAG',
         'In Nani’s handwriting',
-        '<p>If they come to take you, put out the three witnesses. Follow the camera marks in reverse. Then tear up the ledger slips.</p><p>You can return upstairs at any time. The steps are behind you.</p>',
+        '<p>First find the spoon that didn’t touch your dinner. Then play our birthday game backwards. Only then will the three witnesses let you put their lights out.</p><p>You can return upstairs at any time. The steps are behind you.</p>',
         [['Go down', resume]],
         'paper',
       )
@@ -2067,6 +2320,10 @@ function interact() {
       'The monitor beside the front door had started buzzing. I had to check it first.',
     )
   if (step === 9 && (a === 'door' || a === 'second')) {
+    if (!rite.ledger)
+      return say(
+        'I had to check the kitchen hatch first. Ma was trying to tell me something.',
+      )
     choose(a)
     return
   }
@@ -2125,7 +2382,7 @@ function interact() {
     case 3:
       props.eating = 3.24
       props.served = true
-      props.item = 'spoon'
+      props.item = rite.spoon === 'bent' ? 'bent' : 'spoon'
       set('task', 'Dinner at Nani’s')
       say('For a minute, it felt like she was still in the kitchen.', 3.2)
       fx('plate')
@@ -2194,6 +2451,10 @@ function finish(which) {
   $('menu').hidden = false
   $('menu').className = 'end'
   let lost = which === 'caught'
+  if (which === 'neel' || which === 'release') {
+    $('menu').classList.add('ward')
+    dawn(which)
+  }
   loss = lost && beat === 'run'
   let [title, a, b] = lost
     ? [
@@ -2206,7 +2467,7 @@ function finish(which) {
             : 'Break sight before hiding. Hold C to sneak or press G to throw a coin.',
       ]
     : ending[which]
-  if (!lost && rite.signature)
+  if (!lost && which !== 'neel' && rite.signature)
     b +=
       rite.signature === 'eye'
         ? ' In the morning every family in Kairi Bend found a receipt. Under AMOUNT DUE, a single eye.'
@@ -2219,8 +2480,8 @@ function finish(which) {
         ? '11:12 PM    /    THE LAST RIDE'
         : '10:54 PM    /    BEDROOM'
       : 'ENDING    ' +
-          { door: 'I', second: 'II', release: 'III' }[which] +
-          ' / III   ·   ' +
+          { door: 'I', second: 'II', release: 'III', neel: 'IV' }[which] +
+          ' / IV   ·   ' +
           duration(),
   )
   set('desc', a + '\n\n' + b)
@@ -2286,7 +2547,17 @@ document.addEventListener('keydown', (e) => {
         ?.click()
     else if (
       (k === 'e' || k === 'enter') &&
-      !['tin', 'tune', 'offering', 'seal', 'patch'].includes(shown) &&
+      ![
+        'tin',
+        'tune',
+        'offering',
+        'seal',
+        'patch',
+        'jars',
+        'lining',
+        'release',
+        'spoons',
+      ].includes(shown) &&
       document.activeElement.tagName !== 'BUTTON'
     )
       $('sheet').querySelector('button')?.click()
@@ -2332,7 +2603,10 @@ function aim() {
   cam.getWorldDirection(cameraDir)
   let best = -1
   focus = ''
-  for (const [name, [a, b, c]] of Object.entries(allTargets())) {
+  const available = allTargets(),
+    wanted = action()
+  for (const name in available) {
+    const [a, b, c] = available[name]
     if (
       high &&
       (!highBeats[beat] ||
@@ -2340,19 +2614,20 @@ function aim() {
         (x > -3.8 && z < 0 !== c < 0))
     )
       continue
-    if (name === 'second' && step < 9) continue
+    if (name === 'second' && (step < 9 || !rite.ledger)) continue
+    if (name === 'cutlery' && wanted !== 'cutlery') continue
     if (
       name === 'parcel' &&
       (props.packed || props.item === 'box') &&
       beat !== 'key'
     )
       continue
-    if (name === 'plate' && props.cleared && action() !== 'plate') continue
+    if (name === 'plate' && props.cleared && wanted !== 'plate') continue
     if ((name === 'barrel' || name === 'shrine') && beat !== 'search') continue
     if (step === 7 && name !== 'closet') continue
     if (beat === 'search') {
       if (!entries.includes(name) || rite.found.includes(name)) continue
-    } else if (beat && name !== action()) continue
+    } else if (beat && name !== wanted) continue
     if (area === 'house' && activeDoors().some((d) => cuts(d, x, z, a, c)))
       continue
     if (area === 'house' && (a > 3.8 !== x > 3.8 || a < -3.8 !== x < -3.8))
@@ -2369,12 +2644,12 @@ function aim() {
             : -0.15
           : name === 'closet'
             ? 0.77
-            : name === action()
+            : name === wanted
               ? 0.865
               : 0.906)
     )
       continue
-    score += (name === action() ? 0.05 : 0) - d * 0.022
+    score += (name === wanted && !dishes[name] ? 0.05 : 0) - d * 0.022
     if (score > best) {
       focus = name
       best = score
@@ -2383,15 +2658,17 @@ function aim() {
   const handle = doorInReach()
   if (handle && (!focus || best < 0.88)) focus = 'leaf'
   let label =
-    area === 'house' && focus === actions[step]
-      ? labels[step]
-      : focus === 'second'
-        ? 'Serve him'
-        : focus === 'hatch' && step === 9
-          ? 'Unlock the cold store'
-          : focus === 'gate' && opened
-            ? 'Iron gate'
-            : allTargets()[focus]?.[3]
+    focus === 'door' && step === 9 && !beat && !rite.ledger
+      ? 'Check the door'
+      : area === 'house' && focus === actions[step]
+        ? labels[step]
+        : focus === 'second'
+          ? 'Serve him'
+          : focus === 'hatch' && step === 9
+            ? 'Unlock the cold store'
+            : focus === 'gate' && opened
+              ? 'Iron gate'
+              : allTargets()[focus]?.[3]
   if (focus === 'leaf')
     label =
       (handle.target > 0 ? 'Close' : 'Open') +
@@ -2426,9 +2703,19 @@ function aim() {
   )
 }
 function hint() {
-  const target =
-    area === 'house' && step === 9 && !beat && x > 3.8 ? 'hatch' : action()
-  if (area === 'cellar' && extinguished < 3)
+  const target = action()
+  if (
+    area === 'cellar' &&
+    rite.jar &&
+    !rite.song &&
+    x > 1 &&
+    Math.abs(z - 0.75) < 1.9
+  )
+    return say(
+      'Aim at the metal dishes. Press E each time. Plate × 3, cup × 1, bowl × 2.',
+      5,
+    )
+  if (area === 'cellar' && rite.song && extinguished < 3)
     return say(
       'Last camera first.  ' +
         sequence.map((m) => m.toUpperCase()).join('  →  '),
@@ -3051,6 +3338,24 @@ function encounter(dt) {
   }
 }
 let cinema
+// The other set has a real cost even when the doorway is behind us.
+// Pad for the moving leaf, including the frame where the origin switches.
+const viewVolume = new T.Frustum(),
+  clip = new T.Matrix4()
+const doorBounds = new T.Box3(
+  new T.Vector3(origin.x - 1, 0.0, frontZ - 1.55),
+  new T.Vector3(origin.x + 1, 2.86, frontZ + 1.55),
+)
+const porchBounds = doorBounds
+  .clone()
+  .translate(new T.Vector3(-origin.x, -origin.y, -origin.z))
+function doorwayVisible(bounds) {
+  cam.updateMatrixWorld()
+  viewVolume.setFromProjectionMatrix(
+    clip.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
+  )
+  return viewVolume.intersectsBox(bounds)
+}
 function drawWorld(world, through) {
   if (
     graphics === 'High' &&
@@ -3141,6 +3446,10 @@ function frame(ms) {
   }
   torch.intensity = torchOn ? 6 : 0
   if (mode === 'end' || mode === 'modal') return
+  props.above = high
+  props.onFlight = area === 'house' && flight(x, z)
+  props.inUpperRoom = high && x > -3.44
+  props.detail = graphics === 'High'
   props.shadow = graphics !== 'Low' && limit > 850
   torch.castShadow = props.shadow && torchOn
   renderer.shadowMap.enabled = props.shadow
@@ -3153,11 +3462,12 @@ function frame(ms) {
     arrived += dt
     outside.update(dt, arrived, opened, storm, false, props)
     porchPanel.visible = entrance.angle < 0.001
-    if (!porchPanel.visible)
+    const through = !porchPanel.visible && doorwayVisible(porchBounds)
+    if (through)
       home.update(t, dt, step, heat, storm, false, { ...props, shadow: false })
     drawWorld(
       outside.scene,
-      porchPanel.visible ? null : () => drawThrough(renderer, cam, scene, true),
+      !through ? null : () => drawThrough(renderer, cam, scene, true),
     )
     drawHeld(
       renderer,
@@ -3176,7 +3486,9 @@ function frame(ms) {
     return
   }
   home.update(t, dt, step, heat, storm, mode === 'title', props)
-  if (entrance.angle > 0.001) {
+  const visibleOutside =
+    entrance.angle > 0.001 && !high && doorwayVisible(doorBounds)
+  if (visibleOutside) {
     porchPanel.visible = false
     outside.update(dt, arrived, opened, storm, false, {
       ...props,
@@ -3185,7 +3497,7 @@ function frame(ms) {
   }
   drawWorld(
     scene,
-    entrance.angle > 0.001
+    visibleOutside
       ? () => drawThrough(renderer, cam, outside.scene, false)
       : null,
   )

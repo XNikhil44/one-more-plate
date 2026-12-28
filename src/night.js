@@ -8,6 +8,10 @@ export const yardTargets = {
   letter: [2.08, 1.2, 9, 'Read the collection notice'],
 }
 export const cellarTargets = {
+  jars: [-3.18, 1.54, 0.75, 'Read the jar labels'],
+  thali: [3.28, 1.43, 0.04, 'Strike the plate'],
+  dishes: [3.28, 1.52, 0.75, 'Strike the cup'],
+  katori: [3.28, 1.47, 1.46, 'Strike the bowl'],
   moon: [-2.58, 1.17, -1.9, 'Moon'],
   eye: [2.58, 1.17, -1.9, 'Eye'],
   hand: [0, 1.17, -3.5, 'Hand'],

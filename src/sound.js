@@ -283,3 +283,13 @@ export function acoustics(where) {
     0.13,
   )
 }
+
+// Two inharmonic partials and a short impact. Distinct even in mono.
+export function utensil(dish) {
+  const [f, pan] = { Plate: [1171, -0.32], Cup: [1640, 0], Bowl: [719, 0.32] }[
+    dish
+  ]
+  hit(3400, 0, 0.053, 0.047, 0, true, pan)
+  hit(f, f * 0.994, 0.084, 0.49, 0, false, pan)
+  hit(2.18 * f, 2.17 * f, 0.037, 0.28, 0.002, false, pan)
+}

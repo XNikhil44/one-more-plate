@@ -110,6 +110,11 @@ export function buildUpper(scene) {
   box(-5.76, h + 0.5, -1.55, 0.095, 1.03, 1.84, wood)
   lamp(-6.7, 4.65, -1.55)
   cyl(-6.7, 5.62, -1.55, 0.02, 1.88, iron)
+  // Keep the open stairwell, landing shell and its lamp visible from below.
+  bakeMeshes(fixed, scene)
+  const furnished = new T.Group()
+  scene.add(furnished)
+  const start = scene.children.length
   function sash(x, z, w) {
     box(x, h + 1.88, z, w, 1.72, 0.07, trim)
     box(
@@ -308,6 +313,8 @@ export function buildUpper(scene) {
     return pivot
   })
   bakeMeshes(fixed, scene)
+  for (const o of scene.children.slice(start))
+    if (o !== barrier) furnished.add(o)
   // One warm pool, one cold pool. Static geometry can share both lights.
   for (const [x, y, z, c, p, r] of [
     [-7.74, 5.95, 0.1, 0xffb570, 11, 6.3],
@@ -319,7 +326,9 @@ export function buildUpper(scene) {
     scene.add(light)
   }
   return (dt, state) => {
+    furnished.visible = !!state.onFlight || !!state.above
     barrier.visible = !!state.blockStairs
+    if (!furnished.visible) return
     water.visible = !!state.drip
     words.visible = !!state.wiped
     drawer.position.z = T.MathUtils.damp(

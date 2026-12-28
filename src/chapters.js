@@ -17,6 +17,12 @@ export const beats = {
     'Take a moment at the dining room window.',
     'Watch the rain',
   ],
+  cutlery: [
+    'cutlery',
+    'Slide out the kitchen drawer just right of the sink.',
+    'Open cutlery drawer',
+  ],
+  spoons: ['cutlery', 'Look inside the drawer.', 'Pick a spoon'],
   fridge: ['fridge', 'Open the fridge.', 'Pull the handle'],
   take: ['fridge', 'Take Ma’s steel tiffin.', 'Take the tiffin'],
   ladle: ['stove', 'Pick up the hot dinner.', 'Lift the bowl'],

@@ -3,6 +3,12 @@
 
 > I know exactly when I stopped being an only child. I was twenty. I was washing the only plate in the sink.
 
+[Do Chammach](SCREENPLAY.md) is the complete Hinglish screenplay. This is the English outline of the playable version.
+
+## The empty bench
+
+At dawn, outside Ward 3, Ma pushes one of two glasses of tea towards an empty bench. Kabir wonders aloud how the chaiwala knew to leave out the sugar. “He told him,” Ma says. A spoon rings against glass behind Kabir.
+
 ## The last night at No. 6
 
 Nani has died. The buyers want the furniture gone by morning. Ma is at the hospital with a broken wrist, so Kabir takes the last shared taxi up the hill. The driver used to deliver Nani’s paper. He puts the bags down carefully and promises to come back in the morning.
@@ -11,13 +17,13 @@ There’s a notice on the letterbox about the lunch van. On the back, a shopping
 
 Kabir bolts the door, takes the last box to the bedroom and tunes the kitchen radio. The match goes down to the last ball. Ma wants to know if he saved her a corner piece of cake. He watches the rain run down the glass. Nani used to bet him a biscuit on which drop would win.
 
-He heats the rajma, eats and clears his plate. A chair scrapes in Ma’s old bedroom. Kabir turns the kitchen tap off. Water keeps running overhead.
+Ma asks him to keep the good spoon for her. He opens the cutlery drawer. The straight spoon is marked KA, the bent one NI. He sees the letters only after he heats the rajma, eats and washes up. Another spoon scrapes across the plate he just cleared. A chair scrapes in Ma’s old bedroom. Kabir turns the kitchen tap off. Water keeps running overhead.
 
 ## My side of the bed
 
 Kabir climbs the stairs by the dining room window. The washroom basin is running. When he shuts it off, he sees a little handprint in the mist on the mirror. He wipes the glass. Four words come through. “My side of the bed.”
 
-The bedside drawer beside Ma’s lamp holds half a page. Kabir fits it to a ledger on the landing. Ma once moved a cot above the kitchen because it was the only place her little boy could sleep. A child has pencilled a correction under the entry. He was trying to hear his brother.
+The bedside drawer beside Ma’s lamp holds half a page. If he lifts the loose cloth, he finds a school badge marked NEEL. A reminder is stitched underneath. Say your own name first. He takes the page to the landing and fits it to the ledger. A note in the margin tells him to leave the jar bearing the dinner spoon’s mark alone. Ma once moved a cot above the kitchen because it was the only place her little boy could sleep. A child has pencilled a correction under the entry. He was trying to hear his brother.
 
 ## Move your ear
 
@@ -67,22 +73,24 @@ Then a fresh slip. “Original recovered. Return the loan.” It bears yesterday
 
 A key turns in the front door. The chain comes loose from the inside. A young man under a stitched mask searches the house, stopping to listen at the bedroom door. Kabir finds two coins in the tin. A coin on the floor buys him time to move. He can duck into the wardrobe and hold his breath or slip away and wait for the phone to draw the man outside. If he hides inside, a voice outside the wardrobe says “Ma said I could have my room back.” For the first time the voice sounds scared. If Kabir gets caught, the player can retry from the moment the lock turns.
 
-Ma admits she knew. A cook has been coming to her ward for a signature. She fell trying to get away. She says the little boy who needed the kitchen light is her son. She tells him to take the key and run.
+Ma admits she knew. A cook has been coming to her ward for a signature. She fell trying to get away. She says the little boy who needed the kitchen light is her son. She tells him where to use the little brass key.
 
 ## The cold store
 
-The brass key fits the hatch under the kitchen window. On the back of the key tag Nani has left one last lesson. Put the witnesses to bed in reverse camera order. Moon, Eye, Hand. Each time Kabir snuffs a candle he hears shoes scuff against stone. The last sound is a small, ordinary click from the ledger.
+The brass key fits the hatch under the kitchen window. Two jars stand on the left shelf. The one that bears the other mark holds a warm spoon with fresh rajma on it. A voice asks Kabir to put him to sleep. On the opposite shelf Kabir plays the birthday game backwards. Plate three times, cup once and bowl twice. The other boy laughs. Now Kabir remembers why he could never play that game on his own. Put the witnesses to bed in reverse camera order. Moon, Eye, Hand. Each time Kabir snuffs a candle he hears shoes scuff against stone. The last sound is a small, ordinary click from the ledger. A single photo has been sliced in half. Ma has an arm around each of two boys. She has crossed out RETURNED and written BROTHERS. The boy turns his back. “When I’m facing away, what will you call me?”
 
 ## The last ride
 
-Kabir can try the wired front door, serve the second plate or tear the two slips in the cellar. In every case the driver sends a message. Ma paid him to come back early. He is waiting outside. “Don’t stop for anyone in a mask.”
+Kabir can try the wired front door, serve the second plate or tear the two slips in the cellar. A fourth answer needs both the school badge and a receipt signed with the kitchen eye. In every case the driver sends a message. Ma paid him to come back early. He is waiting outside. “Don’t stop for anyone in a mask.”
 
 The spare gate key lies beside the TV. Taking it brings the footsteps back at a run. Kabir has to get the door open, cross the yard and hold the key steady in a sticking lock while the heavy steps come down the path. The taxi is on the right.
 
-## Three endings
+## Four endings
 
 **The last bus.** Leave through the front door. At dawn Ma recognizes Kabir without asking him a single question. They get on a bus. Three rows back a young man is trying to sleep. He asks the conductor to leave the light on.
 
 **A seat for both of us.** Lay the second plate. The young man sits. He divides the last roti into two unequal pieces and pushes the bigger one across, just like Nani taught Kabir. Neither boy vanishes. At the gate a cook crosses out the word “return” and writes “two mouths.” The last text from Ma reads “Why is there a third plate outside my ward?”
 
-**No balance due.** Take both slips from the ledger. Kabir feels a tug on the paper. The other boy has gripped it too. They tear it together. At dawn Ma meets them on the hospital steps with two cups of tea. One with sugar, one without. She knows which is which.
+**No balance due.** Take both slips from the ledger. Kabir feels a tug on the paper. The other boy has gripped it too. They tear it together. At dawn Ma meets them on the hospital steps with two cups of tea. One with sugar, one without. The empty bench creaks under someone’s weight.
+
+**Hazri.** Kabir calls him Neel. The boy turns around. At dawn a man behind Kabir insists on paying for his own tea. Ma shifts the glasses apart to make room for a third. “Meri kaun laayega?” Who’s getting mine? Both of them get up.

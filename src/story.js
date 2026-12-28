@@ -30,7 +30,7 @@ export const texts = [
   [0, 'Nani kept candles on the table. Leave one burning for her tonight.'],
   [
     1,
-    'The little kitchen radio still works. Tell me who wins. Dinner is in the fridge.',
+    'The little kitchen radio still works. Tell me who wins. Dinner is in the fridge. Save the good spoon for me.',
   ],
   [
     3,
@@ -54,12 +54,16 @@ export const texts = [
     9,
     'I knew which boy I brought home. I used to sit on the kitchen floor till you fell asleep.',
   ],
-  [9, 'Take the key and go. Please. You’re my son.'],
+  [
+    9,
+    'The little key opens the kitchen hatch. Check the jars. Leave the one with your spoon’s mark alone.',
+  ],
 ]
 export const targets = {
   parcel: [-0.9, 0.983, 3.61, 'Box beside the TV'],
   bed: [-5.42, 0.94, 3.49, 'Bed'],
   radio: [6.92, 1.13, -0.32, 'Radio'],
+  cutlery: [5.512, 0.78, -2.37, 'Cutlery drawer'],
   sink: [4.89, 1.07, -2.91, 'Sink'],
   monitor: [-1.34, 1.19, 3.49, 'Watch CCTV'],
   hatch: [4.78, 0.11, -0.457, 'Kitchen hatch'],
@@ -115,15 +119,20 @@ export function allowed(x, z, blocks) {
   )
 }
 export const ending = {
+  neel: [
+    'Hazri',
+    'I called him Neel. For the first time he turned around without checking who else was in the room. At the hospital he told the chaiwala, “I’ll pay for my own tea.”',
+    'Ma slid the two glasses apart with her good hand. “Meri kaun laayega?” Who’s getting mine? We both got up.',
+  ],
   release: [
     'No balance due',
     'The driver reached over and turned the heater up. A voice in the back seat, my voice without the whistle, said, “Can we go home now?”',
-    'At dawn, Ma brought two cups of tea out to the hospital steps. One with sugar, one without. She knew which was which.',
+    'At dawn Ma put both glasses on the sill. The empty bench creaked and sank an inch. She smiled. “Aaram se baith, beta.”',
   ],
   door: [
     'The last bus',
     'Ma recognised me the moment I stepped into the ward. She never asked me to prove a thing. We caught the six o’clock bus out of Kairi Bend.',
-    'Three rows behind us, a boy was trying to sleep. He asked the conductor to leave the light on.',
+    'Three rows behind us, a boy was trying to sleep. Ma moved her bag off the empty seat beside her. She kept her hand there until the last stop.',
   ],
   second: [
     'A seat for both of us',

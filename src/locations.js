@@ -128,6 +128,9 @@ export function yard(visitor) {
     box(x, 0.005, 15.3, 1.42, 0.012, 0.08, 0xb7b89f)
   for (let j = 0; j < 12; j++)
     box(0, -0.042, 2.87 + j * 0.61, 2.4, 0.11, 0.58, rock)
+  // Distant silhouettes never come closer than the far side of the gate.
+  const pine = (x, y, z, r, h, m, base) =>
+    shape(new T.CylinderGeometry(r, base, h, 6, 1, true), x, y, z, m)
   for (let s of [-1, 1]) {
     for (let z = 3.4; z < 8.65; z += 0.54) {
       let x = s * (2.7 + random() * 1.1)
@@ -146,9 +149,9 @@ export function yard(visitor) {
       let x = s * (18 + random() * 8),
         z = -7 + random() * 32,
         h = 4 + random() * 9
-      tube(x, h * 0.3, z, 0.13, h * 0.6, beam, 0.35)
+      pine(x, h * 0.3, z, 0.13, h * 0.6, beam, 0.35)
       for (let k = 0; k < 4; k++)
-        tube(
+        pine(
           x,
           h * (0.43 + k * 0.14),
           z,
@@ -162,9 +165,9 @@ export function yard(visitor) {
       let x = 2 * j - 14,
         z = s > 0 ? 20 : -17,
         h = 8 + random() * 7
-      tube(x, h * 0.44, z, 0.14, h * 0.9, black, 0.29)
+      pine(x, h * 0.44, z, 0.14, h * 0.9, black, 0.29)
       for (let k = 0; k < 4; k++)
-        tube(
+        pine(
           x,
           h * (0.39 + 0.17 * k),
           z,
@@ -451,6 +454,10 @@ export function yard(visitor) {
     box(2.14, 0.653, s * 0.62, 0.086, 0.244, 0.35, flat(0xff270e), car)
     glow(2.23, 0.653, s * 0.62, 1.37, 0xff2205, car)
   }
+  const body = new T.Group()
+  for (const child of [...car.children])
+    if (child.isMesh && !child.material.transparent) body.add(child)
+  bakeMeshes(body, car)
   const tails = light(-0.28, 0.66, 12.5, 0xff1b06, 3, 3)
   const watchers = [-1, 1, 0].map((s) => {
     let a = visitor.clone()
@@ -506,7 +513,16 @@ export function yard(visitor) {
     update(dt, age, open, storm, cctv, state = {}) {
       upper.visible = state.watching === 3
       spray(state.escape ? 0 : age)
-      water(dt, !cctv && !!state.shadow && !state.portal)
+      // Auto retains wet pavement highlights and rain ripples. Only High
+      // re-renders the entire world from a mirrored camera.
+      water(dt, !cctv && !!state.detail && !state.portal)
+      const size = state.detail ? 2048 : 1024
+      if (sun.shadow.mapSize.x !== size && !cctv) {
+        sun.shadow.mapSize.set(size, size)
+        sun.shadow.map?.dispose()
+        sun.shadow.map = null
+        sun.shadow.needsUpdate = true
+      }
       for (let i = 1; i < drops.length; i += 6) {
         let delta = dt * (7 + (i % 4))
         if (drops[i] - delta < 0) delta -= 8
@@ -558,6 +574,7 @@ export function cellar(visitor) {
     0x100e12,
     0.085,
   )
+  const utensils = {}
   const rock = stone(),
     iron = 0x352821,
     wood = new T.MeshLambertMaterial({ map: timber() })
@@ -576,6 +593,51 @@ export function cellar(visitor) {
         let x = 3.38 * s,
           z = -0.67 + i * 0.355,
           y = 0.83 + j * 0.71
+        if (j === 1 && i >= 2 && i <= 6) {
+          if (s === 1) {
+            if (i % 2) continue
+            // Facing east the plate is on the left, bowl on the right.
+            const r = i === 4 ? 0.077 : 0.16,
+              h = i === 2 ? 0.038 : i === 4 ? 0.21 : 0.134
+            const dish = new T.Group()
+            scene.add(dish)
+            dish.position.set(x, 1.387, z)
+            utensils[['Plate', 'Cup', 'Bowl'][i / 2 - 1]] = dish
+            tube(0, h / 2, 0, r, h, 0xb4975b, i === 6 ? 0.084 : r, dish)
+            tube(0, h + 0.001, 0, r * 0.88, 0.005, 0x503929, r * 0.88, dish)
+            if (i === 4)
+              shape(
+                new T.TorusGeometry(0.049, 0.01, 6, 14),
+                0,
+                0.112,
+                0.088,
+                0xb4975b,
+                dish,
+              ).rotation.y = pi / 2
+            bakeMeshes(dish)
+            sign(
+              3.095,
+              1.283,
+              z,
+              0.414,
+              0.122,
+              ['PLATE', 'CUP', 'BOWL'][i / 2 - 1],
+            ).rotation.y = -pi / 2
+            continue
+          }
+          if (i !== 3 && i !== 5) continue
+          sign(
+            -3.205,
+            y,
+            z,
+            0.3,
+            0.146,
+            i === 3 ? 'KA' : 'NI',
+            '#ead8aa',
+            '#3a110b',
+          ).rotation.y = pi / 2
+          tube(x, y + 0.2, z, 0.072, 0.048, 0xc59344)
+        }
         tube(x, y, z, 0.135, 0.32, i % 3 ? 0x60524a : 0x887045)
         tube(x, y + 0.163, z, 0.141, 0.051, iron)
         tube(x, y, z, 0.138, 0.096, 0xb8a07d)
@@ -663,7 +725,19 @@ export function cellar(visitor) {
   bake()
   return {
     scene,
+    strike(name) {
+      utensils[name].userData.ring = 0.32
+    },
     update(t, count, watching, dt = 0) {
+      for (const k in utensils) {
+        const o = utensils[k]
+        const left = (o.userData.ring = Math.max(
+          0,
+          (o.userData.ring || 0) - dt,
+        ))
+        o.rotation.z = left * 0.26 * Math.sin(57 * left)
+        o.position.y = 1.387 + 0.017 * left
+      }
       lamps.forEach(({ flame, halo, lamp }, i) => {
         flame.visible = halo.visible = i >= count
         lamp.intensity = flame.visible ? 3 + Math.sin(15 * t + i) * 0.2 : 0

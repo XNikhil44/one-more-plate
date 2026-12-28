@@ -42,7 +42,12 @@ test('Each stage has a time and every action has a destination', () => {
   assert.equal(tasks.length, times.length)
   for (let a of actions) if (a) assert.ok(targets[a])
   assert.equal(code, '213')
-  assert.deepEqual(Object.keys(ending).sort(), ['door', 'release', 'second'])
+  assert.deepEqual(Object.keys(ending).sort(), [
+    'door',
+    'neel',
+    'release',
+    'second',
+  ])
 })
 import {
   yardAllowed,
@@ -354,4 +359,49 @@ test('Upper doors, hall and sink can be reached without crossing the stair void'
   assert.equal(upstairs(-7.2, -1.55), false)
   assert.equal(upstairs(-1.9, 0), false)
   assert.equal(upstairs(-1, 3), false)
+})
+
+import {
+  canName,
+  spoonMark,
+  otherMark,
+  tapDish,
+  lullaby,
+  cellarGoal,
+} from './src/sitting.js'
+test('Dinner determines which jar must stay sealed, including legacy saves', () => {
+  for (const [spoon, closed, open] of [
+    ['bent', 'NI', 'KA'],
+    ['straight', 'KA', 'NI'],
+    [undefined, 'KA', 'NI'],
+  ]) {
+    assert.equal(spoonMark(spoon), closed)
+    assert.equal(otherMark(spoon), open)
+  }
+})
+test('Only the badge and the eye together unlock Hazri', () => {
+  for (const signature of ['', 'eye', 'kabir'])
+    for (const tag of [true, false])
+      assert.equal(canName({ signature, tag }), tag && signature === 'eye')
+})
+test('The counter-ritual reverses the entire birthday rhythm and resets on a wrong tap', () => {
+  const song = ['Bowl', 'Bowl', 'Cup', 'Plate', 'Plate', 'Plate'].reverse()
+  assert.deepEqual(lullaby, song)
+  for (const [i, correct] of song.entries()) {
+    for (const dish of ['Plate', 'Cup', 'Bowl'])
+      assert.equal(tapDish(i, dish), dish === correct ? i + 1 : 0)
+  }
+  assert.equal(tapDish(6, 'Cup'), 6)
+})
+test('Cellar checkpoints preserve the order of jars, dishes, witnesses and ledger', () => {
+  const rite = {}
+  assert.equal(cellarGoal(rite, 3), 'jars')
+  rite.jar = true
+  assert.equal(cellarGoal(rite, 0), 'dishes')
+  rite.song = true
+  for (let i = 0; i <= 3; i++)
+    assert.equal(
+      cellarGoal(JSON.parse(JSON.stringify(rite)), i),
+      i === 3 ? 'ledger' : 'candles',
+    )
 })

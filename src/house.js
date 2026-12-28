@@ -544,8 +544,30 @@ export function house(scene) {
   for (let x = 4.3; x < 7; x += 0.606) {
     box(x, 0.467, -2.53, 0.56, 0.78, 0.05, 0x788378)
     box(x, 0.467, -2.49, 0.46, 0.65, 0.042, 0x55625c)
+    if (Math.abs(x - 5.512) < 0.1) continue
     box(x, 0.78, -2.44, 0.16, 0.028, 0.05, brass)
   }
+  const tray = put(new T.Group(), 5.512, 0.766, -2.444)
+  box(0, 0, 0, 0.568, 0.196, 0.064, 0x809086, tray)
+  box(0, 0, 0.058, 0.17, 0.027, 0.052, brass, tray)
+  box(0, -0.069, -0.234, 0.533, 0.028, 0.41, walnut, tray)
+  for (const side of [-1, 1]) {
+    box(side * 0.25, -0.027, -0.224, 0.024, 0.095, 0.4, walnut, tray)
+    const a = side * 0.119
+    oval(a, -0.029, -0.31, 0.05, 0.016, 0.068, ivory, tray)
+    box(a, -0.032, -0.211, 0.021, 0.013, 0.109, ivory, tray)
+    box(
+      a + (side === 1 ? 0.018 : 0),
+      -0.032,
+      -0.115,
+      0.027,
+      0.013,
+      0.096,
+      ivory,
+      tray,
+    ).rotation.y = side === 1 ? 0.41 : 0
+  }
+  bakeMeshes(tray)
   box(4.9, 0.963, -2.98, 0.81, 0.023, 0.62, iron)
   box(4.9, 0.979, -2.98, 0.72, 0.011, 0.54, 0x767c79)
   cyl(4.9, 1.175, -3.265, 0.024, 0.42, brass)
@@ -1010,6 +1032,12 @@ export function house(scene) {
     dinnerDish.visible = !state.cleared
     front.position.z =
       4.34 - (state.rattle ? 0.022 * (1 + Math.sin(t * 41)) : 0)
+    tray.position.z = T.MathUtils.damp(
+      tray.position.z,
+      state.cutlery ? -2.009 : -2.444,
+      9,
+      dt,
+    )
     front.rotation.y = state.frontAngle || 0
     fridge.rotation.y = T.MathUtils.damp(
       fridge.rotation.y,
@@ -1028,7 +1056,6 @@ export function house(scene) {
     if (state.flicker > 0)
       kitchen.intensity *= Math.sin(44 * t) > 0.2 ? 1 : 0.02
   }
-  const updateUpper = buildUpper(scene)
   bakeMeshes(fixed, scene)
   for (const part of [
     food,
@@ -1041,11 +1068,6 @@ export function house(scene) {
     packed,
   ])
     bakeMeshes(part, part, bolt)
-  scene.traverse((o) => {
-    if (!o.isMesh || o.material.transparent || o.material.isMeshBasicMaterial)
-      return
-    o.castShadow = o.receiveShadow = true
-  })
   // A head in the rain, just visible between the glazing bars.
   const visitor = draw(
     (c) => {
@@ -1114,13 +1136,28 @@ export function house(scene) {
       }),
     ),
   )
+  // The lower set can't be seen from inside the upper rooms. Keep lights
+  // registered to avoid recompiling all the materials at every transition.
+  const lower = new T.Group()
+  for (const o of [...scene.children]) {
+    if (!o.isLight && o !== boy && o !== lightBeam.target) lower.add(o)
+  }
+  scene.add(lower)
+  const updateUpper = buildUpper(scene)
+  scene.traverse((o) => {
+    if (o.isMesh && !o.material.transparent && !o.material.isMeshBasicMaterial)
+      o.castShadow = o.receiveShadow = true
+  })
+
   return {
     blocks,
     boy,
     front,
     fridge,
     update(t, dt, step, heat, storm, title, state = {}) {
+      lower.visible = !state.inUpperRoom
       updateUpper(dt, state)
+      if (!lower.visible) return
       figure.visible =
         !title && ((state.tracks && !state.pastWindow) || state.sweep != null)
       print.visible = step >= 4 || !!state.tracks
