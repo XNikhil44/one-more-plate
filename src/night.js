@@ -1,6 +1,8 @@
 // Positions use the same world units as the house. The yard and cellar
 // each have a local origin, so their lights never leak through the house.
 export const yardTargets = {
+  barrel: [-4.67, 1.08, 3.06, 'Search the rain barrel'],
+  shrine: [3.29, 1.12, 5.58, 'Lift the oil lamp'],
   gate: [0, 1.25, 9, 'Unbolt the gate'],
   porch: [0, 1.27, 0.32, 'Unlock No. 6'],
   letter: [2.08, 1.2, 9, 'Read the collection notice'],
@@ -40,6 +42,7 @@ export function snuff(lit, mark) {
 export const yardHeight = (z) => Math.min(0.32, Math.max(0, (2.9 - z) * 0.32))
 export const cellarHeight = (z) => Math.max(0, (z - 3) * 0.46)
 export function yardAllowed(x, z, open) {
+  if (x > 2.84 && Math.abs(z - 5.58) < 0.58) return false
   if (z < 0.79 || z > 13.4) return false
   if (z >= 8.52 && z <= 9.48) return open && Math.abs(x) < 0.84
   if (z > 9.48) return Math.abs(x) < 5.35

@@ -1,5 +1,8 @@
+import { rites, wires } from './rites.js'
 // Extra beats within the original checkpoint numbers, in story order.
 export const beats = {
+  ...rites,
+  ...wires,
   pack: [
     'parcel',
     'Pick up the last box beside the little TV.',

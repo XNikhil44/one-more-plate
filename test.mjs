@@ -1,3 +1,4 @@
+import { yardTargets } from './src/night.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -118,7 +119,7 @@ import {
 } from './src/chapters.js'
 test('Every new interaction names a prop with an objective and cue', () => {
   for (const [key, task, label] of Object.values(beats)) {
-    assert.ok(targets[key], key)
+    assert.ok(targets[key] || yardTargets[key], key)
     assert.ok(task && label)
   }
 })
@@ -236,4 +237,59 @@ test('A planted boot moves backward relative to the hips and stays flat', () => 
     assert.ok(Math.abs(forward - 0.6 * (0.5 - 2 * u)) < 0.001)
     assert.ok(Math.abs(height - 0.089) < 0.001)
   }
+})
+
+import {
+  beamRisk,
+  connected,
+  offeringOrder,
+  dialSignal,
+  music,
+  entries,
+} from './src/rites.js'
+
+test('The photograph tunes exactly one station, with a rising signal on both sides', () => {
+  const stations = Array.from({ length: 130 }, (_, i) => 650 + i)
+  assert.deepEqual(
+    stations.filter((f) => dialSignal(f) === 1),
+    [719],
+  )
+  assert.ok(
+    dialSignal(715) > dialSignal(700) && dialSignal(720) > dialSignal(723),
+  )
+})
+test('The three service tickets resolve to one connection', () => {
+  let possible = []
+  for (const a of [2, 4, 6])
+    for (const b of [2, 4, 6])
+      for (const c of [2, 4, 6])
+        if (connected([a, b, c])) possible.push([a, b, c])
+  assert.deepEqual(possible, [[2, 6, 4]])
+})
+test('At the window the player can duck under the light, unless carrying a lit torch', () => {
+  assert.equal(beamRisk(0, 1, 0, false, false), true)
+  assert.equal(beamRisk(0, 1, 0, true, false), false)
+  assert.equal(beamRisk(0, 1, 0, true, true), true)
+  assert.equal(beamRisk(-6, 1, 0, false, true), false)
+})
+test('The ingredients have reachable positions and a mistaken offering clears the plate', () => {
+  for (let k of entries) {
+    let [x, y, z] = yardTargets[k]
+    const [u, v] = {
+      shrine: [2.12, 5.45],
+      letter: [2.08, 7.84],
+      barrel: [-3.28, 3.6],
+    }[k]
+    assert.ok(yardAllowed(u, v, true))
+    assert.ok(Math.hypot(u - x, 1.58 - y, v - z) < 2.12)
+  }
+  assert.equal(offeringOrder(1, 'letter'), 0)
+  assert.equal(['barrel', 'shrine', 'letter'].reduce(offeringOrder, 0), 3)
+})
+test('The score leaves space for clues and the hiding sequence', () => {
+  assert.equal(music(1, 'rest', 'house'), '')
+  assert.equal(music(6, 'witness', 'house'), '')
+  assert.equal(music(6, 'bind', 'house'), 'rite')
+  assert.equal(music(8, '', 'house'), '')
+  assert.equal(music(9, 'run', 'yard'), 'chase')
 })

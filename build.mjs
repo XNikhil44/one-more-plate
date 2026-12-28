@@ -4,6 +4,7 @@ const read = (path) => readFileSync(path, 'utf8')
 const result = await build({
   entryPoints: ['src/main.js'],
   bundle: true,
+  loader: { '.mp3': 'base64' },
   minify: true,
   format: 'iife',
   write: false,

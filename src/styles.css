@@ -457,3 +457,32 @@ canvas {
     margin-bottom: 0.1em;
   }
 }
+.tuner {
+  margin: 1em 0;
+  background: #110f0a;
+  padding: 0.8em;
+  color: #ffbd72;
+  font: 24px monospace;
+  letter-spacing: 0.12em;
+}
+.tuner div {
+  margin-top: 0.48em;
+  background: #fa9447;
+  height: 3px;
+  box-shadow: 0 0 9px #e78e3d;
+}
+#watcher {
+  position: absolute;
+  top: 20%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffe6b8;
+  text-shadow: 0 1px 3px black;
+  letter-spacing: 0.08em;
+  font: 14px monospace;
+  text-align: center;
+}
+#watcher:not(:empty) {
+  background: #180e09ce;
+  padding: 10px 16px;
+}

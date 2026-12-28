@@ -1,3 +1,4 @@
+import { wetGround } from './monsoon'
 import * as T from 'three'
 import { animateVisitor } from './visitor'
 import { bakeMeshes } from './batch'
@@ -227,7 +228,7 @@ export function yard(visitor) {
   box(0, 3.57, 0.94, 10.45, 0.179, 3.14, beam).rotation.x = 0.19
   box(0, 3.24, 2.37, 10.44, 0.23, 0.14, wood)
   box(0, 1.52, 0.12, 1.55, 2.57, 0.18, beam)
-  box(0, 1.5, 0.222, 1.3, 2.39, 0.018, flat(0x110f0f))
+  const water = wetGround(scene)
   const porchDoor = put(new T.Group(), -0.645, 0, 0.293)
   box(0.645, 1.5, 0, 1.29, 2.39, 0.12, wood, porchDoor)
   for (let x of [0.355, 0.935])
@@ -251,6 +252,119 @@ export function yard(visitor) {
       0xa25223,
       0.055,
     )
+  // Drainpipes, trailing vines, a full water butt and two old veranda benches.
+  for (const s of [-1, 1]) {
+    tube(4.85 * s, 1.8, 2.26, 0.061, 3.15, black)
+    for (const y of [0.52, 1.99, 3.06])
+      tube(4.85 * s, y, 2.26, 0.072, 0.061, beam)
+    box(3.42 * s, 0.7, 1.04, 1.78, 0.108, 0.48, wood)
+    for (const j of [-1, 1])
+      box(3.42 * s + j * 0.7, 0.505, 1.04, 0.097, 0.42, 0.4, beam)
+    for (let j = 0; j < 3; j++)
+      box(3.42 * s, 0.889 + j * 0.153, 0.813, 1.77, 0.094, 0.066, wood)
+    for (let j = 0; j < 3; j++) {
+      const x = (2.61 + j * 0.85) * s
+      tube(x, 2.87, 2.223, 0.007, 0.73, black)
+      tube(x, 2.396, 2.223, 0.176, 0.229, 0x763b2c, 0.088)
+      for (let n = 0; n < 16; n++) {
+        const u = n * 2.39
+        const f = tube(
+          x + 0.151 * Math.cos(u),
+          2.455 + 0.077 * Math.sin(n),
+          2.22 + 0.151 * Math.sin(u),
+          0.007,
+          0.27,
+          n % 2 ? 0x40552d : 0x253e2c,
+          0.047,
+        )
+        f.rotation.z = Math.cos(u) * 1.45
+      }
+    }
+    for (let j = 0; j < 60; j++) {
+      const z = 3.11 + random() * 5.33,
+        a = s * (1.25 + random() * 1.56)
+      const h = random() * 0.257
+      for (let n = 0; n < 4; n++) {
+        const g = shape(
+          new T.ConeGeometry(0.034, 0.13 + h, 3),
+          a,
+          0.047 + h * 0.35,
+          z,
+          j % 2 ? 0x23392b : 0x425432,
+        )
+        g.rotation.z = n * 0.46 - 0.72
+        g.rotation.y = j * 0.31
+      }
+      if (j % 7 === 0)
+        shape(
+          new T.SphereGeometry(0.112 + random() * 0.1, 6, 4),
+          a,
+          0.01,
+          z,
+          0x404748,
+        ).scale.y = 0.63
+    }
+    for (let j = 0; j < 2; j++) {
+      const z = 4.32 + 3.65 * j
+      tube(1.48 * s, 0.27, z, 0.042, 0.51, black)
+      tube(1.48 * s, 0.568, z, 0.071, 0.16, gold)
+      tube(1.48 * s, 0.684, z, 0.015, 0.1, black, 0.126)
+      glow(s * 1.48, 0.55, z, 0.97, 0xffa34c).material.opacity = 0.25
+    }
+  }
+  tube(-4.93, 0.55, 2.95, 0.408, 1.13, 0x465555, 0.366)
+  for (const y of [0.24, 0.83, 1.081]) tube(-4.93, y, 2.95, 0.42, 0.053, black)
+  tube(-4.93, 1.12, 2.95, 0.388, 0.012, 0x93b1be)
+  // Stone niche for the loan token. A wind shield guards the flame.
+  const ax = 3.41,
+    az = 5.58
+  box(ax, 0.41, az, 0.62, 0.83, 0.76, rock)
+  box(ax, 0.89, az, 0.82, 0.14, 0.93, beam)
+  for (const s of [-1, 1]) {
+    box(ax + 0.019, 1.25, az + s * 0.388, 0.55, 0.65, 0.071, wood)
+    box(ax, 1.64, az + s * 0.25, 0.93, 0.093, 0.59, 0x813b25).rotation.x =
+      s * 0.38
+  }
+  tube(ax, 1.04, az, 0.123, 0.145, 0xc99152, 0.06)
+  tube(ax, 1.16, az, 0.018, 0.093, gold, 0.046)
+  glow(ax - 0.069, 1.2, az, 0.8, 0xff8332)
+  light(ax - 0.36, 1.33, az, 0xfb8539, 1.28, 3)
+  for (let i = 0; i < 12; i++) {
+    let u = (2 * pi * i) / 12
+    tube(
+      ax + 0.195 * Math.sin(u),
+      0.989,
+      az + 0.238 * Math.cos(u),
+      0.038,
+      0.053,
+      i % 2 ? 0xf18425 : 0xc64212,
+    )
+  }
+  box(2.08, 1.29, 8.778, 0.56, 0.059, 0.042, black)
+  box(2.08, 1.14, 8.75, 0.11, 0.228, 0.029, 0xb04127)
+  glow(-4.91, 1.2, 2.93, 1.05, 0x7da9ec).material.opacity = 0.22
+  // A neighbour's house across the road.
+  for (const centre of [-5.6, 5.1]) {
+    box(centre, 2.45, 18.81, 7.4, 4.98, 1.6, 0x322f37)
+    box(centre, 5.06, 18.57, 7.72, 0.2, 2.3, beam)
+    for (const y of [1.53, 3.78])
+      for (let n = -1; n <= 1; n++) {
+        let a = centre + n * 2.24
+        box(a, y, 17.94, 1.27, 1.48, 0.12, black)
+        box(
+          a,
+          y,
+          17.86,
+          1.12,
+          1.33,
+          0.06,
+          y > 2 && n !== 1 ? flat(0xba7954) : flat(0x293b50),
+        )
+        box(a, y, 17.78, 0.05, 1.36, 0.05, black)
+        box(a, y, 17.78, 1.2, 0.05, 0.05, black)
+      }
+  }
+  const upper = box(-3.22, 1.96, 0.265, 1.86, 1.62, 0.02, flat(0xd78b47), scene)
   // Iron gate, postal box and roadside lamp
   const leaves = []
   for (let s of [-1, 1]) {
@@ -331,7 +445,7 @@ export function yard(visitor) {
     a.visible = false
     return a
   })
-  const drops = new Float32Array(6 * 1500)
+  const drops = new Float32Array(6 * 2400)
   for (let i = 0; i < drops.length; i += 6) {
     drops[i] = random() * 18 - 9
     drops[i + 1] = random() * 8
@@ -361,6 +475,8 @@ export function yard(visitor) {
     porchDoor,
     car,
     update(dt, age, open, storm, cctv, state = {}) {
+      upper.visible = state.watching === 3
+      water(dt, !cctv && !!state.shadow && !state.portal)
       porchDoor.rotation.y = T.MathUtils.damp(
         porchDoor.rotation.y,
         state.doorOpen ? -1.36 : 0,
@@ -385,10 +501,10 @@ export function yard(visitor) {
       if (state.escape) car.position.x = -3.53
       tails.position.x = car.position.x + 2.25
       tails.intensity = car.visible ? 3 : 0
-      if (cctv) watchTime += dt
+      if (cctv || state.watching) watchTime += dt
       watchers.forEach((o, i) => {
-        o.visible = cctv
-        if (cctv)
+        o.visible = cctv || i < state.watching
+        if (o.visible)
           animateVisitor(
             o,
             dt,

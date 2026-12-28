@@ -39,7 +39,21 @@ The cooks call this the Second Sitting. Their ritual has three parts. A relative
 
 In the bedroom, Kabir remembers how Nani told him to count while she hid his birthday money. Two taps on a bowl, one on a cup, three on a plate. Two taps and one come through the boards of the kitchen floor. A voice under the hatch asks him to finish the game. Kabir taps three times. The hatch rattles. The boy thanks him, right behind his ear.
 
-The same numbers open her cash tin. Inside he finds a key and two admission slips. The first reads “Kabir, lost July 1989, age one.” The second is a receipt for a replacement, collected in September. In the margin, in Ma's handwriting, “He won't sleep unless I leave the kitchen light on. I think I'll keep him.”
+## The return exchange
+
+A birthday photograph in the box shows two cakes. One is on the kitchen floor by the hatch. Its date, 19 July, leads to 719 kHz on the radio. Kabir tunes it with the plug in his hand. An old relief broadcast is taking requests from the houses on the hill. Halfway through, Nani cuts in to explain how to send the bill back.
+
+At the postbox he finds a red thread with the stitches of a second name picked out. The cork in the rain barrel bears a child's teeth marks. The bottle still holds dry salt. The garden shrine hides a muddy brass disc. Each time he finds something, another figure takes up a position beyond the gate.
+
+The power fails on his return. He keeps low while a light sweeps the dining room. A card in a coat, a lunch rota and a scrap inside the receiver reveal how to wake the Night Kitchen exchange. Hall, kitchen, bedroom. Once the patch panel connects 2, 6 and 4, a woman calls from the bedroom to tell him to put his hand over the drain.
+
+Kabir washes the disc and melts the wax. A paper stencil comes loose. He traces three rings on the dinner plate. Salt makes the shore in the outer ring. Brass goes in the middle. Thread knots them together at the centre. One mistake and everything vanishes from the plate.
+
+At the window, the cooks count two shadows. They want a name on the receipt. Kabir can sign for himself and carry a tightening red thread on his wrist, or draw the eye that Nani used as her signature. That makes the kitchen liable. Either way he still needs the papers in the tin.
+
+## Return the loan
+
+The same numbers from the birthday tapping game open her cash tin. Inside he finds a key and two admission slips. The first reads “Kabir, lost July 1989, age one.” The second is a receipt for a replacement, collected in September. In the margin, in Ma's handwriting, “He won't sleep unless I leave the kitchen light on. I think I'll keep him.”
 
 Then a fresh slip. “Original recovered. Return the loan.” It bears yesterday’s date.
 

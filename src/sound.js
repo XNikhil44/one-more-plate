@@ -1,3 +1,4 @@
+import { atmosphere, weatherFilter, sting } from './score'
 // Non-musical effects synthesized at runtime. All audio stays in the browser.
 let ac,
   out,
@@ -43,6 +44,7 @@ export function start() {
       .connect(pan)
       .connect(out)
   }
+  atmosphere(ac, out, air)
   acoustics(room || 'yard')
 
   out.gain.value = muted ? 0 : 0.64
@@ -50,8 +52,8 @@ export function start() {
   let a = noise.getChannelData(0)
   for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1
   for (let [freq, v] of [
-    [410, 0.14],
-    [4800, 0.022],
+    [410, 0.061],
+    [4800, 0.008],
   ]) {
     let src = ac.createBufferSource()
     src.buffer = noise
@@ -248,6 +250,7 @@ export function environment(name, pan = 0) {
       }
       break
     case 'crash':
+      sting()
       hit(980, 0, 0.39, 1.52, 0, true, pan)
       hit(82, 28, 0.27, 1.8)
       hit(429, 116, 0.09, 0.44)
@@ -268,6 +271,7 @@ export function environment(name, pan = 0) {
 export function acoustics(where) {
   room = where
   if (!ac) return
+  weatherFilter(where)
   air.gain.setTargetAtTime(
     where === 'yard' ? 1.32 : where === 'cellar' ? 0.16 : 0.73,
     ac.currentTime,

@@ -161,13 +161,27 @@ export function visitor() {
       [0.144, 0.015, 0.01, 0.155],
     ],
     bone,
-    20,
+    36,
     0.018,
   )
   for (let s of [-1, 1]) {
     oval(s * 0.052, 0.026, 0.209, 0.041, 0.019, 0.014, black, 0, s * 0.12)
     oval(s * 0.052, 0.023, 0.222, 0.009, 0.011, 0.003, 0x4e3729)
     oval(s * 0.052, 0.024, 0.225, 0.003, 0.004, 0.002, 0xffdfba)
+    // Recessed lids and a wet lower rim around the eye holes.
+    for (const j of [-1, 1]) {
+      seam(
+        [
+          [s * 0.018, 0.025, 0.218],
+          [s * 0.047, 0.024 + j * 0.019, 0.22],
+          [s * 0.08, 0.026 + j * 0.011, 0.215],
+          [s * 0.091, 0.033, 0.208],
+        ],
+        j > 0 ? 0.0038 : 0.0026,
+        j > 0 ? 0x503e36 : 0x7e6250,
+      )
+    }
+    oval(s * 0.012, -0.035, 0.232, 0.005, 0.003, 0.004, 0x351d1b)
     oval(s * 0.082, -0.027, 0.194, 0.018, 0.031, 0.006, 0x776450, 0, -s * 0.3)
     seam(
       [
@@ -358,12 +372,12 @@ export function animateVisitor(
     r['shin' + s].rotation.x = knee
     r['boot' + s].rotation.x = ankle
     r['arm' + s].rotation.set(
-      swing * (0.33 + 0.49 * run) - 0.04 - 0.9 * lunge,
-      0.12 * s,
+      swing * (0.33 + 0.49 * run) - 0.04 - (s === 1 ? 1.36 : 1.02) * lunge,
+      0.12 * s + s * 0.19 * lunge,
       s * (0.106 + 0.05 * m),
     )
     r['elbow' + s].rotation.x =
-      -0.16 - 0.68 * run - 0.16 * swing - 0.03 * breathe
+      -0.16 - 0.68 * run - 0.16 * swing - 0.03 * breathe - 0.29 * lunge
   }
   return prev !== Math.floor(p / Math.PI)
 }

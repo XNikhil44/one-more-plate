@@ -1,3 +1,15 @@
+import { wires, slips, connected, beamRisk } from './rites'
+import { score } from './score'
+import {
+  rites,
+  keepsakes,
+  entries,
+  countLines,
+  dialSignal,
+  offeringOrder,
+  music,
+} from './rites'
+import { threshold } from './threshold'
 import {
   createDoors,
   leaf,
@@ -85,7 +97,7 @@ function measure(ms) {
 function resize() {
   cam.aspect = innerWidth / innerHeight
   cam.updateProjectionMatrix()
-  let cap = graphics === 'Low' ? 800 : graphics === 'High' ? 1600 : limit
+  let cap = graphics === 'Low' ? 800 : graphics === 'High' ? 1920 : limit
   let scale = Math.min(
     devicePixelRatio,
     cap / innerWidth,
@@ -169,6 +181,7 @@ let area = 'house',
   freeze = 0
 const outside = yard(boy),
   below = cellar(boy)
+const drawOpening = threshold(scene, outside.scene)
 const securityCam = new T.PerspectiveCamera(67, cam.aspect, 0.05, 55)
 // One story clock. Pausing freezes dialogue, interactions, pursuit and scares.
 const props = {
@@ -256,16 +269,27 @@ function scareFrame(dt) {
   const v = area === 'yard' ? runner : echo
   const target = new T.Vector3()
   cam.getWorldDirection(target)
-  const reach = (a ? 0.218 : 0.294) + 1.23 * Math.exp(-elapsed * 15)
+  const surge = T.MathUtils.smoothstep(elapsed, 0.072, 0.293)
+  const reach =
+    (a ? 0.218 : 0.294) +
+    1.26 * (1 - surge) +
+    0.072 * Math.sin(14 * elapsed) * surge
   v.visible = true
   v.position.set(0, 0, 0)
   v.rotation.copy(cam.rotation)
-  animateVisitor(v, dt, t, 0, 0.03, 1)
+  const side = scare.kind === 'glass' ? -1 : 1
+  animateVisitor(v, dt, t, 0, side * (0.33 - 0.41 * surge), 0.18 + 0.82 * surge)
   const mask = v
     .getObjectByName('head')
     .localToWorld(new T.Vector3(0, 0, 0.216))
   v.position.copy(cam.position).addScaledVector(target, reach).sub(mask)
-  cam.rotation.z = 0.028 * Math.cos(elapsed * 49) * scare.left
+  v.position.addScaledVector(
+    new T.Vector3(1, 0, 0).applyQuaternion(cam.quaternion),
+    side * (0.29 * (1 - surge) + 0.037 * Math.sin(elapsed * 13)),
+  )
+  cam.rotation.z =
+    side * 0.097 * Math.sin(surge * 2.4) +
+    0.028 * Math.cos(elapsed * 49) * scare.left
   $('impact').style.opacity = Math.min(1, scare.left * 3)
   scare.left -= dt
   if (scare.left <= 0) {
@@ -276,7 +300,410 @@ function scareFrame(dt) {
     if (a) finish('caught')
   }
 }
+const rite = { notes: [], found: [], placed: 0, signature: '', dial: 686 }
+function advance(name, item = '') {
+  next(name, item)
+  save(6)
+}
+function journal() {
+  const notes =
+    rite.notes
+      .map((k) => '<p>' + slips[k][1] + ' · ' + slips[k][2] + '</p>')
+      .join('') +
+    rite.found
+      .map(
+        (k) =>
+          '<p><b>' + keepsakes[k][0] + '</b> · ' + keepsakes[k][3] + '</p>',
+      )
+      .join('')
+  popup(
+    'journal',
+    '19 JULY   /   KABIR',
+    'Inside the cover',
+    '<p>Photo · 19 July. Month first, then the day. The radio uses three digits.</p>' +
+      (notes ||
+        '<p>Look for the red postbox by the gate, the barrel to the left of the porch and a lamp in the opposite garden.</p>') +
+      '<p>Birthday game · Bowl, cup, plate. Two, one, three.</p>',
+    [['Close', resume]],
+    'paper',
+  )
+}
+function tune() {
+  const strength = dialSignal(rite.dial)
+  const adjust = (n) => {
+    rite.dial = Math.max(650, Math.min(779, rite.dial + n))
+    fx('static', strength - 0.5)
+    tune()
+  }
+  popup(
+    'tune',
+    'KITCHEN   /   MEDIUM WAVE',
+    'Find the relay',
+    '<p>The pencil marks on the dial read MM / DD. Nani crossed out the first zero.</p><div class="tuner">' +
+      rite.dial +
+      ' kHz<div style="width:' +
+      Math.round(100 * strength) +
+      '%"></div></div><p>' +
+      (strength === 1
+        ? '“House six, do you copy?”'
+        : strength > 0.7
+          ? 'I can make out a woman reading numbers.'
+          : 'Static. The plug is still in my hand.') +
+      '</p>',
+    [
+      ['−10', () => adjust(-10)],
+      ['−1', () => adjust(-1)],
+      ['+1', () => adjust(1)],
+      ['+10', () => adjust(10)],
+      [
+        'Listen',
+        () => {
+          if (strength !== 1) {
+            fx('static')
+            return ($('sheet').querySelector('p').textContent =
+              'The photo was dated 19 July. Month first, then two digits for the day.')
+          }
+          environment('murmur')
+          popup(
+            'relay',
+            'NIGHT KITCHEN   /   REBROADCAST, 1989',
+            'House six',
+            '<p>“Tell the family to collect the thread, salt and seal before the van arrives. One at the postbox. One where the drainpipe ends. One beneath the garden lamp.”</p><p>There was a gap in the tape. Then a woman spoke very quickly.</p><p>“It’s Nani. There’s a way to send the bill back. Read what I wrote on each piece. Don’t let them tell you which name to use.”</p>',
+            [
+              [
+                'Unplug it',
+                () => {
+                  advance('venture')
+                  resume()
+                  fx('knock')
+                },
+              ],
+            ],
+          )
+        },
+      ],
+      ['Step away', resume],
+    ],
+  )
+}
+let sweepAge = 0,
+  exposure = 0,
+  nextShoe = 0
+function sweepRoom(dt) {
+  sweepAge += dt
+  const phase = sweepAge % 12
+  props.sweep = phase < 7 ? null : 4.72 * Math.cos(((phase - 7) * Math.PI) / 5)
+  if (sweepAge > nextShoe) {
+    footAtWorld(4.4 * Math.cos((sweepAge * Math.PI) / 6), -3.5)
+    nextShoe = sweepAge + (phase < 5 ? 1.32 : 0.63)
+  }
+  const seen =
+    props.sweep !== null && beamRisk(x, z, props.sweep, keys.has('c'), torchOn)
+  exposure = T.MathUtils.clamp(exposure + dt * (seen ? 1.38 : -1.26), 0, 1)
+  if (phase > 5.65) {
+    set(
+      'watcher',
+      seen
+        ? 'GET DOWN   ·   F   Torch off'
+        : 'LIGHT AT THE WINDOW   ·   Hold C and keep the torch off',
+    )
+  } else set('watcher', '')
+  if (exposure >= 1) {
+    exposure = 0
+    sweepAge = 0
+    nextShoe = 1
+    props.sweep = null
+    torchOn = false
+    surprise('glass')
+    delay(0.12, () =>
+      say('He saw me. I had to duck under the light.  [ C ] Crouch', 3.4),
+    )
+  }
+}
+function relay() {
+  if (beat === 'exchange') return patchPanel()
+  const [label, number, clue] = slips[beat]
+  const following = {
+    wardrobe: 'kitchenLine',
+    kitchenLine: 'receiver',
+    receiver: 'exchange',
+  }[beat]
+  environment('rustle')
+  popup(
+    'slip',
+    'NIGHT KITCHEN   /   ' + label,
+    number,
+    '<p>' +
+      clue +
+      '</p><p>I copied the number and the instruction into my journal.</p>',
+    [
+      [
+        'Fold it up',
+        () => {
+          rite.notes.push(beat)
+          advance(following)
+          resume()
+          if (following === 'receiver') fx('ring')
+        },
+      ],
+    ],
+    'paper',
+  )
+}
+function patchPanel(sequence = [], failed = false) {
+  const notes = rite.notes
+    .map((k) => '<p>' + slips[k][1] + ' · ' + slips[k][2] + '</p>')
+    .join('')
+  popup(
+    'patch',
+    'RETURN EXCHANGE   /   NO. 6',
+    'Route the call',
+    notes +
+      '<div class="tuner">' +
+      sequence.concat(Array(3 - sequence.length).fill('—')).join('  →  ') +
+      '</div><p>' +
+      (failed
+        ? 'Dead end. Check which room has to follow the kitchen.'
+        : 'Choose each room once in the order it should ring.') +
+      '</p>',
+    [
+      ...[4, 2, 6]
+        .filter((k) => !sequence.includes(k))
+        .map((k) => [
+          k,
+          () => {
+            const seq = sequence.concat(k)
+            environment('latch')
+            if (seq.length < 3) return patchPanel(seq)
+            if (!connected(seq)) {
+              fx('static')
+              return patchPanel([], true)
+            }
+            props.flicker = 0.76
+            fx('ring')
+            popup(
+              'line',
+              'INCOMING   /   NO. 6',
+              'From the bedroom',
+              '<p>“Did it work?”</p><p>I heard a spoon stir in a glass. Two little clinks. It was the sound Ma always made before she gave me my milk.</p><p>“Good. I can see the tap now. Keep your hand over the drain. That seal is all we’ve got.”</p><p>The tap began running in the next room.</p>',
+              [
+                [
+                  'Put down the receiver',
+                  () => {
+                    advance('wash')
+                    resume()
+                    environment('splash')
+                  },
+                ],
+              ],
+            )
+          },
+        ]),
+      ['Clear', () => patchPanel()],
+      ['Step back', resume],
+    ],
+  )
+}
+
+function perform(a) {
+  if (wires[beat]) return relay()
+  if (beat === 'returnHome') return outdoorAction(a)
+  if (beat === 'album') {
+    environment('rustle')
+    return popup(
+      'photo',
+      'BACK OF THE PHOTOGRAPH',
+      'Two birthday cakes',
+      '<p>I’m sitting on the kitchen counter, one hand in the icing. The second cake is on the floor beside the trapdoor.</p><p>On the back, Ma wrote <i>19 July. First birthday together.</i> Nani added a note.</p><p>“Kitchen radio. Month first, then the day. Drop the leading zero.”</p>',
+      [
+        [
+          'Copy into journal',
+          () => {
+            advance('frequency')
+            resume()
+            say('J   ·   Read my notes.')
+          },
+        ],
+      ],
+      'paper',
+    )
+  }
+  if (beat === 'frequency') return tune()
+  if (beat === 'venture') {
+    props.doorOpen = true
+    environment('hinge')
+    delay(1.15, () => {
+      props.doorOpen = false
+      opened = true
+      arrived = 12
+      spawn('yard', 0, 1.45, pi, -0.11)
+      torchOn = true
+      advance('search')
+      say('Three hiding places. The van was already on the road.  [ J ] Notes')
+    })
+    return
+  }
+  if (beat === 'search') {
+    if (!entries.includes(a) || rite.found.includes(a)) return
+    const [what, title, description, inscription] = keepsakes[a]
+    environment(a === 'barrel' ? 'splash' : a === 'letter' ? 'rustle' : 'coin')
+    return popup(
+      'object',
+      'NIGHT KITCHEN   /   ' + (rite.found.length + 1) + ' OF 3',
+      title,
+      '<p>' + description + '</p><p><i>' + inscription + '</i></p>',
+      [
+        [
+          'Take ' + what.toLowerCase(),
+          () => {
+            rite.found.push(a)
+            const n = rite.found.length
+            advance(n === 3 ? 'returnHome' : 'search')
+            resume()
+            storm = 0.9
+            footAtWorld(1.5, 8.1, 'wood')
+            say(
+              [
+                '',
+                'There was someone behind the gate.',
+                'I could hear a second pair of feet.',
+                'The light came on in the bedroom.',
+              ][n],
+            )
+          },
+        ],
+      ],
+      'paper',
+    )
+  }
+  if (beat === 'wash') {
+    environment('splash')
+    delay(1.5, () => {
+      advance('heatSeal')
+      say('The mud came off. There was hair pressed into the wax.')
+    })
+    return
+  }
+  if (beat === 'heatSeal') {
+    fx('heat')
+    delay(2.5, () => {
+      advance('trace', 'paper')
+      environment('scrape')
+      say(
+        'A paper stencil slipped out of the wax. An eye, with three empty rings.',
+      )
+    })
+    return
+  }
+  if (beat === 'trace') {
+    environment('rustle')
+    advance('bind')
+    say('The words on each object mattered.   [ J ] Review notes')
+    return
+  }
+  if (beat === 'bind') {
+    const spots = ['outer ring', 'middle ring', 'centre']
+    return popup(
+      'offering',
+      'THE SECOND SITTING   /   ' + (rite.placed + 1) + ' OF 3',
+      'The ' + spots[rite.placed],
+      '<p>' +
+        [
+          'The candle flames leaned towards my fingers.',
+          'A spoon scraped under the table.',
+          'Something gripped the other end of the thread.',
+        ][rite.placed] +
+        '</p><p>Start at the edge. Work inwards.</p>',
+      [
+        ...entries.map((k) => [
+          keepsakes[k][0],
+          () => {
+            rite.placed = offeringOrder(rite.placed, k)
+            resume()
+            if (!rite.placed) {
+              props.flicker = 1.1
+              props.hatchBang = 1
+              environment('crash')
+              say('The plate was empty again.  [ J ] Read the inscriptions.')
+            } else if (rite.placed === 3) {
+              listenTime = 0
+              advance('witness')
+              environment('latch')
+              say(
+                'The kitchen door clicked shut. They were counting us outside.',
+              )
+              doors[1].target = 0
+            } else {
+              environment(k === 'barrel' ? 'rustle' : 'coin')
+              footAtWorld(-1, 1.7)
+              say('The ' + spots[rite.placed] + ' was next.')
+            }
+            refresh()
+            save(6)
+          },
+        ]),
+        ['Read notes', journal],
+        ['Step back', resume],
+      ],
+    )
+  }
+  if (beat === 'witness') return say('Hold R at the dining room window.')
+  const sign = (name) => {
+    rite.signature = name
+    advance('')
+    resume()
+    props.flicker = 1.5
+    props.hatchBang = 1
+    if (name === 'eye') environment('pattern')
+    else surprise('glass')
+    say(
+      name === 'eye'
+        ? 'The chain snapped. The boy whispered, “Now find her cash tin.”'
+        : 'I felt the thread tighten around my wrist. The cash tin rattled in the bedroom.',
+      5,
+    )
+  }
+  popup(
+    'seal',
+    'THE SECOND SITTING   /   RECEIPT',
+    'Who owes the meal?',
+    '<p>A blue thumbprint rose through the paper. It was the size of a one-year-old’s.</p><p>“Write it down,” the man outside said. “Then one of you can go home.”</p>',
+    [
+      ['Draw the kitchen eye', () => sign('eye')],
+      ['Write Kabir', () => sign('kabir')],
+      ['Step away', resume],
+    ],
+    'paper',
+  )
+}
+function listenCount(dt) {
+  const listening = keys.has('r') && Math.hypot(x, z + 3.24) < 2.1
+  $('listening').hidden = !listening
+  if (!listening) return
+  set('listenLabel', 'AT THE WINDOW')
+  listenTime += dt
+  const n = Math.floor(listenTime / 3.85)
+  if (n >= countLines.length) {
+    $('listening').hidden = true
+    advance('chooseName')
+    fx('knock')
+    return
+  }
+  if (n !== lineIndex) {
+    lineIndex = n
+    environment(n === 3 ? 'scrape' : 'murmur', n % 2 ? 0.62 : -0.62)
+  }
+  $('listenFill').style.width =
+    (100 * listenTime) / (countLines.length * 3.85) + '%'
+  say(countLines[n].join('\n'), 0.25)
+}
+
 function respond(a) {
+  if (rites[beat] || wires[beat]) {
+    perform(a)
+    return true
+  }
+
   if (!beat) return false
   if (beat === 'run') {
     if (area === 'house' && a === 'door') {
@@ -425,7 +852,7 @@ function respond(a) {
         say(taps === 1 ? 'One.' : 'Two.', 1.3)
         break
       }
-      next('')
+      advance('album')
       props.flicker = 1.5
       props.hatchBang = 1
       delay(0.53, () => {
@@ -451,6 +878,12 @@ function tickStory(dt) {
       fn()
     }
     return
+  }
+  if (wires[beat]) sweepRoom(dt)
+  if (beat === 'witness') listenCount(dt)
+  if (beat === 'search' && rite.found.length && since > 1.2 && t > cueTime) {
+    footAtWorld(1.5 * Math.sin(t), 8.31, 'wood', 1.14)
+    cueTime = t + (0.55 + Math.random() * 0.63) * (Math.random() < 0.72 ? 1 : 5)
   }
   if (restTime) {
     restTime += dt
@@ -681,14 +1114,22 @@ function save(n) {
   try {
     localStorage.setItem(
       backupKey,
-      JSON.stringify({ step: n, seen, visited, beat, endingChoice }),
+      JSON.stringify({
+        step: n,
+        seen,
+        visited,
+        beat,
+        endingChoice,
+        rite,
+        played,
+      }),
     )
   } catch {}
 }
 function load() {
   try {
     const data = JSON.parse(localStorage.getItem(backupKey))
-    if (data && [0, 3, 5, 7, 9].includes(data.step)) return data
+    if (data && [0, 3, 5, 6, 7, 9].includes(data.step)) return data
   } catch {}
 }
 function spawn(where, a, b, angle = 0, tilt = -0.07) {
@@ -710,6 +1151,29 @@ function spawn(where, a, b, angle = 0, tilt = -0.07) {
   refresh()
 }
 function objective() {
+  if (beat === 'search')
+    return (
+      'Find ' +
+      entries
+        .filter((k) => !rite.found.includes(k))
+        .map(
+          (k) =>
+            ({
+              letter: 'postbox',
+              barrel: 'rain barrel',
+              shrine: 'garden shrine',
+            })[k],
+        )
+        .join(' · ') +
+      '   ' +
+      rite.found.length +
+      '/3'
+    )
+  if (beat === 'returnHome' && props.doorOpen) return 'Press E to step inside.'
+  if (beat === 'bind')
+    return (
+      'Fill the rings from outside in.   ' + rite.placed + '/3   [ J ] Notes'
+    )
   if (step === 7)
     return 'Stay unseen until the phone rings, or hide in the wardrobe.'
   if (beat === 'run')
@@ -719,6 +1183,8 @@ function objective() {
         ? 'Get in the taxi on the right!'
         : 'Sprint to the gate. Hold E to turn the key!'
   if (beats[beat]) return beats[beat][1]
+  if (area === 'yard' && props.doorOpen)
+    return 'Press E at the open door to step inside.'
   if (area === 'yard')
     return opened
       ? 'Follow the path to the front door.'
@@ -736,6 +1202,7 @@ function objective() {
   return tasks[step]
 }
 function action() {
+  if (beat === 'search') return entries.find((k) => !rite.found.includes(k))
   if (beat === 'run')
     return area === 'house' ? 'door' : opened ? 'taxi' : 'gate'
   if (beats[beat]) return beats[beat][0]
@@ -744,17 +1211,34 @@ function action() {
   return step === 5 && seen !== 7 ? 'monitor' : actions[step]
 }
 function refresh() {
+  if (!wires[beat]) {
+    props.sweep = null
+    set('watcher', '')
+  }
+  score(music(step, beat, area))
+  props.watching =
+    beat === 'search' || beat === 'returnHome' ? rite.found.length : 0
+  props.rite =
+    step === 6 && ['trace', 'bind', 'witness', 'chooseName'].includes(beat)
+      ? rite.placed
+      : -1
+  $('notes').hidden = !(rites[beat] || wires[beat])
   set(
     'time',
-    beat === 'run' || beat === 'key'
-      ? 'KAIRI BEND   /   11:12 PM'
-      : restTime
-        ? 'NO. 6   /   10:25 PM'
-        : area === 'yard'
-          ? 'KAIRI BEND   /   10:12 PM'
-          : area === 'cellar'
-            ? 'COLD STORE   /   11:06 PM'
-            : 'NO. 6    /    ' + times[step] + ' PM',
+    wires[beat]
+      ? 'RETURN EXCHANGE   /   10:50 PM'
+      : step === 6 && (rites[beat] || rite.signature)
+        ? 'THE SECOND SITTING   /   ' +
+          (rite.notes.length ? '10:52 PM' : '10:49 PM')
+        : beat === 'run' || beat === 'key'
+          ? 'KAIRI BEND   /   11:12 PM'
+          : restTime
+            ? 'NO. 6   /   10:25 PM'
+            : area === 'yard'
+              ? 'KAIRI BEND   /   10:12 PM'
+              : area === 'cellar'
+                ? 'COLD STORE   /   11:06 PM'
+                : 'NO. 6    /    ' + times[step] + ' PM',
   )
   set('task', objective())
   $('hunt').hidden = step !== 7
@@ -889,12 +1373,34 @@ function outdoorAction(k) {
       'paper',
     )
   if (k === 'porch') {
-    props.doorOpen = true
-    environment('hinge')
-    delay(0.94, () => {
+    if (!props.doorOpen) {
+      props.doorOpen = true
+      environment('hinge')
+      set('task', 'Look inside. Press E to step through.')
+      say(
+        beat === 'returnHome'
+          ? 'There was a wet footprint on my chair.'
+          : 'She used to leave the hall light on for me.',
+        3,
+      )
+      return
+    }
+    if (outside.porchDoor.rotation.y > -0.94) return
+    delay(0.22, () => {
       spawn('house', 1.64, 2.32, pi, -0.09)
       props.doorOpen = false
       environment('latch')
+      if (beat === 'returnHome') {
+        advance('wardrobe')
+        popup(
+          'blackout',
+          'POWER CUT   /   10:50 PM',
+          'Someone has a light',
+          '<p>The kitchen went dark. A torch swept across the dining room. There was a service card taped to the door.</p><p>“Before washing the seal, route the call through all three rooms. Spare instructions in the coat pocket.”</p><p>Hold C to crouch under the beam. Keep your torch off while you cross.</p>',
+          [['Keep low', resume]],
+        )
+        return
+      }
       progress(0)
       save(0)
       messages()
@@ -964,6 +1470,8 @@ function continueGame() {
   $('menu').hidden = true
   $('hud').hidden = false
   opened = true
+  played = data.played || 0
+  if (data.rite) Object.assign(rite, data.rite)
   seen = data.seen || 0
   visited = data.visited || false
   spawn('house', 1.64, 2.32, pi, -0.09)
@@ -985,6 +1493,21 @@ function continueGame() {
   if (data.step >= 3) {
     for (const d of doors) d.angle = d.target = 1.53
   }
+  if (data.step === 6) {
+    props.inspected = props.pastWindow = true
+    beat = rites[data.beat] || wires[data.beat] ? data.beat : ''
+    if (beat === 'trace') props.item = 'paper'
+    if (beat === 'search' || beat === 'returnHome') {
+      arrived = 12
+      spawn('yard', 0, 1.58, pi, -0.12)
+      torchOn = true
+    }
+    if (beat === 'witness') listenTime = 0
+    progress(6)
+    resume()
+    return
+  }
+  if (data.step >= 5) props.pastWindow = true
   if (data.step === 7) return danger()
   if (data.step === 5) spawn('house', 0.87, 2.04, 2.24, -0.22)
   if (data.step === 9) spawn('house', -6.58, 1.89, -pi / 2, 0)
@@ -1057,7 +1580,7 @@ function help() {
     'help',
     'HOW TO PLAY',
     'Controls',
-    '<p>WASD to walk. Hold Shift to hurry. Use the mouse to look or drag if the cursor is free. Arrow keys also turn and tilt. Hold Q for a closer look.</p><p>Aim the dot at an object and press E. Look down at low objects. Press M for Ma’s texts, H for a hint, F for the torch and P to pause.</p><p>Hold C to crouch and operate room doors quietly. Press G during the search to toss a coin where you aim. Hold R near the door or hatch to listen when prompted. CCTV uses 1–3 to switch channels and E to exit. In the wardrobe, hold Space when the visitor gets close. Progress saves at key scenes if browser storage is available.</p>',
+    '<p>WASD to walk. Hold Shift to hurry. Use the mouse to look or drag if the cursor is free. Arrow keys also turn and tilt. Hold Q for a closer look.</p><p>Aim the dot at an object and press E. Look down at low objects. Press M for Ma’s texts, J for ritual notes, H for a hint, F for the torch and P to pause.</p><p>Hold C to crouch and operate room doors quietly. Press G during the search to toss a coin where you aim. Hold R near the door or hatch to listen when prompted. CCTV uses 1–3 to switch channels and E to exit. In the wardrobe, hold Space when the visitor gets close. Progress saves at key scenes if browser storage is available.</p>',
     [
       [
         'Back',
@@ -1073,11 +1596,17 @@ function help() {
     ],
   )
 }
+let played = 0
+function duration() {
+  return [Math.floor(played / 60), Math.floor(played % 60)]
+    .map((n) => String(n).padStart(2, '0'))
+    .join(':')
+}
 function pause() {
   popup(
     'pause',
     $('time').textContent,
-    'Paused',
+    'Paused   ·   ' + duration(),
     '<p>' + objective() + '</p>',
     [
       ['Resume', resume],
@@ -1108,7 +1637,7 @@ $('quality').onclick = quality
 showQuality()
 $('help').onclick = help
 function messages() {
-  if (area === 'yard') {
+  if (area === 'yard' && step === 0) {
     $('dot').hidden = true
     return popup(
       'sms',
@@ -1460,6 +1989,7 @@ function interact() {
   }
 }
 function finish(which) {
+  score('')
   $('practice').hidden = true
   $('titleReturn').hidden = !practicing
   mode = 'end'
@@ -1488,6 +2018,11 @@ function finish(which) {
             : 'Break sight before hiding. Hold C to sneak or press G to throw a coin.',
       ]
     : ending[which]
+  if (!lost && rite.signature)
+    b +=
+      rite.signature === 'eye'
+        ? ' In the morning every family in Kairi Bend found a receipt. Under AMOUNT DUE, a single eye.'
+        : ' That red line around my wrist never faded. Every July it tightens by one knot.'
   fx(lost ? 'alarm' : 'plate')
   set(
     'eyebrow',
@@ -1497,7 +2032,8 @@ function finish(which) {
         : '10:54 PM    /    BEDROOM'
       : 'ENDING    ' +
           { door: 'I', second: 'II', release: 'III' }[which] +
-          ' / III',
+          ' / III   ·   ' +
+          duration(),
   )
   set('desc', a + '\n\n' + b)
   $('desc').style.whiteSpace = 'pre-line'
@@ -1550,6 +2086,7 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (mode === 'modal') {
+    if ((k === 'escape' || k === 'j') && shown === 'journal') return resume()
     if (
       ((k === 'm' || k === 'escape') && shown === 'sms') ||
       ((k === 'p' || k === 'escape') && shown === 'pause')
@@ -1561,7 +2098,7 @@ document.addEventListener('keydown', (e) => {
         ?.click()
     else if (
       (k === 'e' || k === 'enter') &&
-      shown !== 'tin' &&
+      !['tin', 'tune', 'offering', 'seal', 'patch'].includes(shown) &&
       document.activeElement.tagName !== 'BUTTON'
     )
       $('sheet').querySelector('button')?.click()
@@ -1569,6 +2106,8 @@ document.addEventListener('keydown', (e) => {
   }
   if (mode !== 'play') return
   keys.add(k)
+  if (k === 'j' && (rites[beat] || wires[beat]) && !transition && !scare)
+    return journal()
   if (k === 'g') throwCoin()
   if (k === 'p' || k === 'escape') pause()
   else if (step !== 8) {
@@ -1613,9 +2152,12 @@ function aim() {
       beat !== 'key'
     )
       continue
-    if (name === 'plate' && props.cleared) continue
+    if (name === 'plate' && props.cleared && action() !== 'plate') continue
+    if ((name === 'barrel' || name === 'shrine') && beat !== 'search') continue
     if (step === 7 && name !== 'closet') continue
-    if (beat && name !== action()) continue
+    if (beat === 'search') {
+      if (!entries.includes(name) || rite.found.includes(name)) continue
+    } else if (beat && name !== action()) continue
     if (area === 'house' && doors.some((d) => cuts(d, x, z, a, c))) continue
     if (area === 'house' && (a > 3.8 !== x > 3.8 || a < -3.8 !== x < -3.8))
       continue
@@ -1660,6 +2202,8 @@ function aim() {
       (keys.has('c') ? ' quietly' : '') +
       (handle.side < 0 ? ' · Bedroom' : ' · Kitchen')
   if (focus === action() && beats[beat]) label = beats[beat][2]
+  if (focus === 'porch' && props.doorOpen) label = 'Step inside'
+  if (beat === 'search' && focus === 'letter') label = 'Search the postbox'
   if (beat === 'run' && area === 'house') label = 'Push the door open'
   set(
     'focus',
@@ -1668,7 +2212,8 @@ function aim() {
       : heat > 0
         ? 'Heating…'
         : focus
-          ? (beat === 'listen' || beat === 'below') && focus === action()
+          ? (beat === 'listen' || beat === 'below' || beat === 'witness') &&
+            focus === action()
             ? '[ R ]  Hold to listen'
             : beat === 'run' && focus === 'gate'
               ? '[ Hold E ]  Turn the key'
@@ -1735,7 +2280,8 @@ function hint() {
       ? beats[beat][2]
       : label) +
       '  ·  ' +
-      ((beat === 'listen' || beat === 'below') && msg === 'Press E'
+      ((beat === 'listen' || beat === 'below' || beat === 'witness') &&
+      msg === 'Press E'
         ? 'Hold R'
         : msg),
     2.4,
@@ -2253,6 +2799,14 @@ function frame(ms) {
   if ((mode === 'title' || mode === 'camera') && ms - last < 32 && ms > last)
     return
   measure(ms - last)
+  if (
+    !document.hidden &&
+    (mode === 'play' ||
+      mode === 'camera' ||
+      (mode === 'modal' &&
+        !['pause', 'help', 'opening', 'practice'].includes(shown)))
+  )
+    played += Math.max(0, Math.min(1, (ms - last) / 1000))
   let dt = Math.min(0.1, Math.max(0, (ms - last) / 1000))
   last = ms
   if (mode === 'modal' || mode === 'end') return
@@ -2327,6 +2881,13 @@ function frame(ms) {
   if (mode === 'play' && area === 'yard') {
     arrived += dt
     outside.update(dt, arrived, opened, storm, false, props)
+    if (props.doorOpen)
+      home.update(t, dt, step, heat, storm, false, {
+        ...props,
+        doorOpen: false,
+        shadow: false,
+      })
+    drawOpening(renderer, cam, area, Math.abs(outside.porchDoor.rotation.y))
     renderer.render(outside.scene, cam)
     drawHeld(
       renderer,
@@ -2345,6 +2906,13 @@ function frame(ms) {
     return
   }
   home.update(t, dt, step, heat, storm, mode === 'title', props)
+  if (Math.abs(home.front.rotation.y) > 0.008)
+    outside.update(dt, arrived, opened, storm, false, {
+      ...props,
+      doorOpen: false,
+      portal: true,
+    })
+  drawOpening(renderer, cam, area, Math.abs(home.front.rotation.y))
   renderer.render(scene, cam)
   drawHeld(
     renderer,

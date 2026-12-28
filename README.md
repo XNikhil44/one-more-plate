@@ -4,7 +4,22 @@ A short, first-person horror game set in Kairi Bend, Uttarakhand, on a wet July 
 
 **Play** — On GitHub, open [the playable build](dist/One-More-Plate.html), click **Download raw file**, then open the downloaded HTML in desktop Chrome or Edge with hardware acceleration and WebGL 2 enabled. No server or internet connection is needed. The first click starts the audio. Contains sudden sounds, brief lighting changes, bereavement and a pursuit sequence.
 
-## The search · v0.4
+## The Second Sitting · v0.5
+
+Start a fresh night to see the whole chapter. At the porch, press E once to open the door. Sidestep to look into the dining room, then press E again to enter. If your old save is already at the hunt, it starts after the new chapter.
+
+The unplugged radio has one more broadcast. Follow it back out into the rain, investigate three hiding places in any order, evade a scanning light, reconnect the house exchange and perform a counter-ritual at the table. Your signature changes what follows you home. The target is about 20 minutes on a first visit. Actual time varies with exploration and puzzles. Press P for elapsed playtime, including reading time. The clock stops while paused or in a hidden tab.
+
+![Looking through the open door from the porch](docs/screenshots/porch.png)
+
+<details>
+<summary>Ritual screenshot · contains a puzzle spoiler</summary>
+
+![The completed offering at the candlelit table](docs/screenshots/ritual.png)
+
+</details>
+
+## The search
 
 Select **Try the hunt** on the title screen to practise the encounter without writing to your story save. The search starts in the bedroom. Listen for shoes on the boards, then try either route.
 
@@ -17,11 +32,11 @@ Bedroom and kitchen doors swing toward the dining room. Step back if you block t
 
 Tune in for the last over of the cricket match. Watch the rain with Ma on the other end of a text conversation. Carry dinner to the table and wash up. By the time you can hear somebody eating, you should be standing at the sink.
 
-The new chapter includes two listening scenes, a tapping game through the kitchen hatch, three CCTV feeds and a masked visitor who searches the house. Each of the three decisions leads to a playable escape. [Read the full story](STORY.md) for spoilers.
+The night includes three listening scenes, a tapping game through the kitchen hatch, three CCTV feeds and a masked visitor who searches the house. Each of the three decisions leads to a playable escape. [Read the full story](STORY.md) for spoilers.
 
 Use headphones for the footsteps. Listen for a heavy shuffle after each heel strike. Try turning away from a sound and back again to locate it. Sprinting can give you away. The torch makes you easier to see.
 
-## Gameplay preview
+## Earlier screenshots
 
 ![The first playable scene, looking up the path to No. 6 in the rain](docs/screenshots/arrival.png)
 
@@ -39,11 +54,12 @@ Use headphones for the footsteps. Listen for a heavy shuffle after each heel str
 | WASD / Shift | Walk / hurry |
 | Mouse / arrow keys | Look around. Drag with the left button if the pointer is free. |
 | E | Interact with the item under the centre dot |
-| Hold R | Listen at the front door or kitchen hatch when prompted |
+| Hold R | Listen at the front door, hatch or window when prompted |
 | Hold E | Turn the sticking gate key during the escape |
 | Hold C | Crouch, sneak and operate a room door quietly with E |
 | G | During the search, toss a coin in the direction you are facing. You have two. |
 | M | Read messages from Ma |
+| J | During the ritual chapter, check the clues and inscriptions you have collected |
 | H | Ask for a direction to the current objective |
 | F | Toggle torch |
 | P | Pause or resume |
@@ -52,11 +68,11 @@ Use headphones for the footsteps. Listen for a heavy shuffle after each heel str
 | Hold Space | Quiet your breathing when the visitor approaches the wardrobe. |
 | Hold Q | Zoom in to inspect the scene. |
 
-Look down to interact with a tabletop. The wardrobe encounter has an immediate retry. The final decision happens in the world. Checkpoints cover arrival, dinner, the investigation, the wardrobe encounter, the final choice and the getaway. Version 0.4 keeps the 0.3 save slot. Try the hunt leaves that slot alone. Continue restores the last checkpoint in the same browser if local storage is available. The candle puzzle restarts when reloading a checkpoint. Starting a new night or finishing an ending clears that slot.
+Look down to interact with a tabletop. The wardrobe encounter has an immediate retry. The final decision happens in the world. Checkpoints cover arrival, dinner, the investigation, the wardrobe encounter, the final choice and the getaway. Version 0.5 keeps the 0.3 save slot and saves individual offerings and the signed receipt. Try the hunt leaves that slot alone. Continue restores the last checkpoint in the same browser if local storage is available. The candle puzzle restarts when reloading a checkpoint. Starting a new night or finishing an ending clears that slot.
 
 ## Graphics
 
-Auto adjusts the internal resolution while you play. Select Low or High from the title or pause menu for a fixed resolution cap. Low disables the new moonlight and torch shadow maps. Auto can disable them when it scales down. Lighting and additional furnishings cost extra GPU work compared with the previous version.
+Auto adjusts the internal resolution while you play. Select Low or High from the title or pause menu for a fixed resolution cap. High caps internal width at 1920 pixels. Low disables planar reflections and the moonlight and torch shadow maps. Auto can disable them when it scales down. Lighting and additional furnishings cost extra GPU work compared with the previous version.
 
 ## Build and test
 
@@ -68,7 +84,7 @@ npm test
 npm run build
 ```
 
-Open the generated HTML in dist. No CDN, downloaded models, external fonts, telemetry or audio files are used. The build embeds the Three.js license. The npm tests check passageways, collision clearance, visitor navigation, ritual order, breathing and story data.
+Open the generated HTML in dist. The three audio files in assets are embedded at build time. The finished game needs no CDN or external files. The build embeds the Three.js license. The npm tests check passageways, collision clearance, visitor navigation, ritual order, breathing and story data.
 
 ## Repository contents
 
@@ -82,7 +98,9 @@ Open the generated HTML in dist. No CDN, downloaded models, external fonts, tele
 - `src/house.js` constructs the rooms, furnishings, visitor, weather and light sources.
 - `src/surfaces.js` draws the wallpaper, wood, rug, sky and framed landscapes.
 - `src/story.js` holds the objectives, texts, endings and collision bounds.
-- `src/sound.js` synthesizes rain, phone, impacts and footsteps with Web Audio.
+- `src/rites.js` contains relay clues, offerings, the sweeping beam test and music cues.
+- `src/threshold.js` renders the view through the open door from the player’s eye. `src/monsoon.js` handles the wet path, reflected light and splashes.
+- `src/score.js` fades between three movements of an original score, filters rain indoors and plays the scare impact. The audio in `assets/` was generated for this game with Sound. `src/sound.js` synthesizes spatial footsteps, phone, hinges and other details with Web Audio.
 - `STORY.md` contains the full treatment and spoilers.
 
 This is a desktop browser prototype with stylised 3D characters. Muffled sounds accompany subtitled dialogue. The visitor follows a patrol, investigates sounds, then looks for the last place he saw you. His search and the final chase are separate sequences. The hospital and ending scenes are told through text. Mobile controls are not included.

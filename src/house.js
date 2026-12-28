@@ -248,7 +248,7 @@ export function house(scene) {
   oval(-1.075, 1.1, -0.135, 0.072, 0.072, 0.072, brass, front)
   box(-1.175, 1.43, -0.125, 0.32, 0.09, 0.07, iron, front)
   const bolt = box(-1.075, 1.43, -0.175, 0.36, 0.04, 0.05, brass, front)
-  face(1.66, 1.17, 4.124, 1.29, 2.34, flat(0x304959, valley), Math.PI)
+
   floor(1.66, 0.01, 3.5, 1.68, 0.75, mat(0x997558, rug))
   function table(x, z, w, d, h = 0.8) {
     box(x, h - 0.04, z, w, 0.09, d, oak)
@@ -310,6 +310,51 @@ export function house(scene) {
     )
   const extra = put(new T.Group(), 0.49, 0.827, 0.125)
   plate(0, 0, 0, extra)
+  const ceremony = put(new T.Group(), -0.49, 0.827, 0.125)
+  ceremony.visible = false
+  plate(0, 0, 0, ceremony)
+  const marks = [0.159, 0.098, 0.047].map((r, i) => {
+    const ring = mesh(
+      new T.TorusGeometry(r, 0.004, 6, 44),
+      mat(0x822b1c),
+      0,
+      0.025,
+      0,
+      ceremony,
+    )
+    ring.rotation.x = pi / 2
+    return ring
+  })
+  const offerings = marks.map(() => put(new T.Group(), 0, 0.03, 0, ceremony))
+  for (let i = 0; i < 67; i++) {
+    let u = i * 2.4,
+      r = 0.155 + 0.009 * Math.sin(i * 25)
+    oval(
+      r * Math.sin(u),
+      0.001,
+      r * Math.cos(u),
+      0.008,
+      0.005,
+      0.006,
+      ivory,
+      offerings[0],
+    )
+  }
+  cyl(0, 0, 0, 0.093, 0.011, brass, 0.093, offerings[1])
+  oval(0, 0.006, 0, 0.064, 0.004, 0.023, iron, offerings[1])
+  for (let i = 0; i < 4; i++) {
+    const knot = mesh(
+      new T.TorusGeometry(0.034, 0.005, 6, 29),
+      0xab2919,
+      0,
+      0.018,
+      i * 0.003,
+      offerings[2],
+    )
+    knot.scale.x = 0.58
+    knot.rotation.set(pi / 2, i * 0.23, i * 0.9)
+  }
+  offerings.forEach((g) => bakeMeshes(g))
   const flames = []
   function candle(x, y, z, h) {
     cyl(x, y + 0.03, z, 0.082, 0.06, brass, 0.105)
@@ -888,6 +933,7 @@ export function house(scene) {
     if (lightBeam.castShadow) {
       const stamp = [
         step,
+        state.sweep,
         state.cleared,
         state.served,
         state.packed,
@@ -901,7 +947,16 @@ export function house(scene) {
         shadowState = stamp
       }
     } else shadowState = ''
-    lightBeam.intensity = 16 + storm * 37
+    const sweeping = state.sweep != null
+    lightBeam.intensity = sweeping ? 148 : 16 + storm * 37
+    lightBeam.angle = sweeping ? 0.208 : 0.96
+    lightBeam.position.set(sweeping ? 0 : 0.38, sweeping ? 1.98 : 2.63, -3.24)
+    lightBeam.target.position.set(
+      sweeping ? state.sweep : -0.73,
+      sweeping ? 0.82 : 0.14,
+      sweeping ? 0.96 : 0.54,
+    )
+
     food.scale.setScalar(state.eating ? Math.sqrt(state.eating / 3.24) : 1)
     vapor.forEach((v, i) => {
       v.visible = heat > 0 || !!state.served
@@ -925,6 +980,13 @@ export function house(scene) {
     )
 
     pull.rotation.x = -1.22 + (state.hatchBang || 0) * 0.7 * Math.sin(43 * t)
+    ceremony.visible = state.rite >= 0
+    if (ceremony.visible)
+      marks.forEach((o, i) => {
+        offerings[i].visible = state.rite > i
+        o.material.emissive.setHex(i === state.rite ? 0xde6118 : 0x261008)
+        o.material.emissiveIntensity = 0.66 + 0.31 * Math.sin(t * 4)
+      })
     dinnerDish.visible = !state.cleared
     front.position.z =
       4.105 - (state.rattle ? 0.022 * (1 + Math.sin(t * 41)) : 0)
@@ -1042,7 +1104,8 @@ export function house(scene) {
     front,
     fridge,
     update(t, dt, step, heat, storm, title, state = {}) {
-      figure.visible = !title && state.tracks && !state.pastWindow
+      figure.visible =
+        !title && ((state.tracks && !state.pastWindow) || state.sweep != null)
       print.visible = step >= 4 || !!state.tracks
       figure.material.opacity = title ? 0.75 + 0.11 * Math.sin(t * 0.71) : 0.86
       for (let i = 0; i < rain.length; i += 6) {
@@ -1058,7 +1121,7 @@ export function house(scene) {
       gas.visible = heat > 0
       bolt.position.x = T.MathUtils.damp(
         bolt.position.x,
-        step > 0 && step < 7 ? -1.26 : -1.075,
+        step > 0 && step < 7 && !state.doorOpen ? -1.26 : -1.075,
         11,
         dt,
       )

@@ -40,7 +40,7 @@ export function firstPerson() {
     const cyl = (y, r, h, b, c) =>
       add(new T.CylinderGeometry(r, b, h, 32), 0, y, 0, c)
     const oval = (x, y, z, w, h, d, c, rz = 0) =>
-      add(new T.SphereGeometry(1, 10, 7).scale(w, h, d), x, y, z, c, 0, 0, rz)
+      add(new T.SphereGeometry(1, 16, 11).scale(w, h, d), x, y, z, c, 0, 0, rz)
     const small = ['key', 'reach', 'spoon'].includes(item)
     for (let s of small ? [1] : [-1, 1]) {
       const x = small
@@ -72,6 +72,32 @@ export function firstPerson() {
           skin,
           s * 0.18,
         )
+      // Cuff, knuckles and a flattened thumbnail, baked into the grip.
+      for (let i = 0; i < 4; i++) {
+        const y = -0.059 + i * 0.013
+        oval(s * (x + 0.008), y, -0.004, 0.019, 0.009, 0.021, 0xa87351)
+        oval(s * (x - 0.036), y + 0.003, -0.03, 0.013, 0.008, 0.017, 0xb27555)
+      }
+      add(
+        new T.CylinderGeometry(0.053, 0.056, 0.032, 20),
+        s * (x + 0.022),
+        -0.075,
+        0.11,
+        0x374449,
+        -1.16,
+        0,
+        s * 0.23,
+      )
+      oval(
+        s * (x - 0.03),
+        0.021,
+        0.036,
+        0.011,
+        0.004,
+        0.015,
+        0xe2aa89,
+        s * 0.44,
+      )
       oval(s * (x - 0.03), 0.006, 0.06, 0.018, 0.018, 0.048, 0xbb805b, s * 0.5)
     }
     if (item === 'spoon') {
