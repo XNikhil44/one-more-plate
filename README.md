@@ -7,7 +7,8 @@ A short, first-person horror game set in Kairi Bend, Uttarakhand, on a wet July 
 ## Do Chammach · v0.7
 
 At dawn Ma slides a glass of tea towards an empty bench. Seven hours earlier, only one person was supposed to be home for dinner.
-\n![Ward 3 at dawn](docs/screenshots/ward.png)
+
+![Ward 3 at dawn](docs/screenshots/ward.png)
 
 [Read the 18-scene Hinglish screenplay](SCREENPLAY.md) or [the English story outline](STORY.md). Both reveal all four endings. For the complete route choose **Start the night**. This replaces the current checkpoint.
 
