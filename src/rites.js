@@ -119,7 +119,7 @@ export const wires = {
   ],
   exchange: [
     'monitor',
-    'Reconnect the three rooms at the CCTV desk.',
+    'Reconnect the three rooms at the upstairs CCTV desk.',
     'Open the patch panel',
   ],
 }

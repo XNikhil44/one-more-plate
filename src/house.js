@@ -522,24 +522,6 @@ export function house(scene) {
   const parcel = put(new T.Group(), -0.9, 0.822, 3.72)
   box(0, 0.124, 0, 0.314, 0.25, 0.393, 0xae8155, parcel)
   box(0, 0.254, 0, 0.066, 0.009, 0.4, 0xe8c48a, parcel)
-  // Security CRT faces the dining table.
-  box(-1.34, 1.14, 3.81, 0.81, 0.65, 0.54, iron)
-  box(-1.34, 1.17, 3.522, 0.735, 0.515, 0.065, 0x14181a)
-  const scan = draw((c) => {
-    c.fillStyle = '#1a373b'
-    c.fillRect(0, 0, 512, 512)
-    for (let i = 0; i < 512; i += 3) {
-      c.fillStyle = 'rgba(157,226,192,' + random() * 0.24 + ')'
-      c.fillRect(0, i, 512, 1)
-    }
-    c.fillStyle = '#b1ded4'
-    c.font = '38px monospace'
-    c.fillText('CAM 01  /  GATE', 38, 92)
-    c.font = 'bold 68px monospace'
-    c.fillText('STANDBY', 82, 282)
-  })
-  face(-1.34, 1.17, 3.486, 0.68, 0.461, flat(0xffffff, scan), Math.PI)
-  box(-1.05, 0.883, 3.527, 0.036, 0.017, 0.033, flat(0xff3c19))
   // Pivot at the far edge so the brass pull stays on the moving lid.
   const hatch = put(new T.Group(), 4.78, 0, -1.047)
   box(4.78, 0.009, -0.457, 1.13, 0.015, 1.18, flat(0x0b0705))
@@ -994,13 +976,13 @@ export function house(scene) {
     if (lightBeam.castShadow) {
       const stamp = [
         step,
-        state.sweep,
+        state.sweep == null ? '' : Math.round(state.sweep * 16),
         state.cleared,
         state.served,
         state.packed,
         state.item,
-        state.doors?.[0].angle,
-        state.doors?.[1].angle,
+        Math.round((state.doors?.[0].angle || 0) * 18),
+        Math.round((state.doors?.[1].angle || 0) * 18),
         boy.visible,
       ].join('/')
       if (stamp !== shadowState || boy.visible || state.eating) {
@@ -1076,6 +1058,19 @@ export function house(scene) {
     if (state.flicker > 0)
       kitchen.intensity *= Math.sin(44 * t) > 0.2 ? 1 : 0.02
   }
+  // Classify by bounds before merging. A closed solid door occludes
+  // furnishing batches, never the shared partition or the stairwell.
+  const rooms = [new T.Group(), new T.Group()]
+  const bounds = new T.Box3()
+  for (const part of [...fixed.children]) {
+    bounds.setFromObject(part)
+    if (bounds.min.x > 3.98) rooms[1].add(part)
+    else if (bounds.max.x < -3.98 && bounds.min.z > -0.59) rooms[0].add(part)
+  }
+  for (const room of rooms) {
+    bakeMeshes(room)
+    scene.add(room)
+  }
   bakeMeshes(fixed, scene)
   for (const part of [
     food,
@@ -1105,6 +1100,30 @@ export function house(scene) {
       c.quadraticCurveTo(232, 184, 160, 163)
       c.lineTo(152, 132)
       c.fill()
+      const maskTone = c.createRadialGradient(116, 101, 5, 133, 121, 49)
+      maskTone.addColorStop(0, '#afa892')
+      maskTone.addColorStop(0.54, '#7d786c')
+      maskTone.addColorStop(1, '#292c2c')
+      c.fillStyle = maskTone
+      c.beginPath()
+      c.ellipse(131, 119, 35, 46, -0.17, 0, Math.PI * 2)
+      c.fill()
+      c.fillStyle = '#101416'
+      for (const q of [-1, 1]) {
+        c.beginPath()
+        c.ellipse(131 + q * 16, 111 - q * 3, 10, 6, -0.16, 0, Math.PI * 2)
+        c.fill()
+      }
+      c.fillStyle = '#bfc8c8'
+      c.fillRect(113, 113, 2.5, 2)
+      c.fillRect(145, 107, 2.5, 2)
+      c.strokeStyle = '#372f27'
+      c.lineWidth = 3
+      c.beginPath()
+      c.moveTo(121, 144)
+      c.lineTo(153, 138)
+      c.stroke()
+      for (let j = 0; j < 5; j++) c.fillRect(122 + 7 * j, 139 - j, 2, 9)
     },
     256,
     400,
@@ -1163,7 +1182,16 @@ export function house(scene) {
     if (!o.isLight && o !== boy && o !== lightBeam.target) lower.add(o)
   }
   scene.add(lower)
+  // Three upstairs lamps exchange slots with the three furthest lamps
+  // below. Keeping the same light count avoids shader changes on the stairs.
+  const lowerLights = scene.children.filter(
+    (o) => o.isPointLight && o.position.x > 1.5,
+  )
   const updateUpper = buildUpper(scene)
+  const upperLights = scene.children.filter(
+    (o) => o.isPointLight && o.position.y > 4,
+  )
+  const pairs = upperLights.map((lamp, i) => [lamp, lowerLights[i]])
   scene.traverse((o) => {
     if (o.isMesh && !o.material.transparent && !o.material.isMeshBasicMaterial)
       o.castShadow = o.receiveShadow = true
@@ -1175,11 +1203,32 @@ export function house(scene) {
     front,
     fridge,
     update(t, dt, step, heat, storm, title, state = {}) {
+      const upstairs = state.above || (state.onFlight && state.viewerX < -6.8)
+      for (const [lamp, down] of pairs) {
+        lamp.visible = !!upstairs
+        down.visible = !upstairs
+      }
       lower.visible = !state.inUpperRoom
+      for (let i = 0; i < 2; i++) {
+        const side = i === 0 ? -1 : 1
+        rooms[i].visible =
+          !state.doors ||
+          state.doors[i].angle > 0.001 ||
+          side * (state.viewerX || 0) > 3.49
+      }
       updateUpper(dt, state)
       if (!lower.visible) return
       figure.visible =
-        !title && ((state.tracks && !state.pastWindow) || state.sweep != null)
+        !title &&
+        ((state.tracks && !state.pastWindow && state.peek > 0.01) ||
+          state.sweep != null)
+      if (figure.visible) {
+        const peek = state.sweep == null ? state.peek : 1
+        figure.position.x =
+          state.sweep == null ? 1.52 - 1.05 * peek : state.sweep * 0.22
+        figure.position.y = 1.48 + 0.18 * peek
+        figure.rotation.z = -0.17 + 0.2 * peek
+      }
       print.visible = step >= 4 || !!state.tracks
       figure.material.opacity = title ? 0.75 + 0.11 * Math.sin(t * 0.71) : 0.86
       for (let i = 0; i < rain.length; i += 6) {

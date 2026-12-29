@@ -8,7 +8,7 @@ export const beats = {
   ...wires,
   pack: [
     'parcel',
-    'Pick up the last box beside the little TV.',
+    'Pick up the last box on the hall table.',
     'Pick up the box',
   ],
   store: ['bed', 'Put the box on Nani’s bed.', 'Set down the box'],
@@ -46,7 +46,11 @@ export const beats = {
     'The radio came back on. Switch it off.',
     'Unplug the radio',
   ],
-  inspect: ['bed', 'Look in the box on the bed.', 'Lift the flaps'],
+  inspect: [
+    'bed',
+    'Look in the box on Nani’s bed downstairs.',
+    'Lift the flaps',
+  ],
   below: [
     'hatch',
     'Someone is tapping below the kitchen floor. Hold R at the hatch.',

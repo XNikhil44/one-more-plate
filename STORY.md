@@ -31,17 +31,19 @@ After the tap stops, footsteps cross the verandah. Two people are arguing. The m
 
 Someone whispers through the wood. “Kabir. Move your ear.”
 
-The handle shakes. Wet footprints lead away from the bolted door. There is a head at the window and a circle where somebody pressed a plate to the glass. The kitchen radio starts again. Kabir pulls the plug. The commentator keeps counting.
+The handle shakes. Wet footprints lead away from the bolted door. A tap on the glass. A face leans out from the right curtain. Kabir stares until a palm strikes the glass. When he wipes the window there is a circle where somebody pressed a plate against it. The kitchen radio starts again. Kabir pulls the plug. The commentator keeps counting.
 
 On the landline a boy asks, “Meri plate kahaan hai?” Kabir knows the little whistle through the gap in the front teeth. He hears it on recordings of himself. Something taps a spoon against the other side of the dining room window. On the glass, where someone has breathed, is the print of a steel plate.
 
 ## The three witnesses
 
-The monitor by the front door clicks on. In the first feed, three figures stand in the rain beyond the gate. In the second, a masked figure in Kabir’s coat stands beside the table, facing the corner where the camera is mounted. Kabir can see the same table over his shoulder. Nobody is there.
+A green light spills across the register on the upstairs landing. Kabir turns on the little monitor. Three people stand outside in the rain. One eases out from behind a gatepost. On the dining room feed, a man in Kabir’s coat is standing by his chair. He turns very slowly to look straight into the lens. Then he looks towards the stairs.
 
 The third picture shows a room Kabir has never seen. There are jars on shelves and a ledger laid open beneath a bare lamp. A set of stairs leads up to a hatch marked KITCHEN. Someone has labelled the feeds Hand, Eye and Moon.
 
-The monitor goes dark. A white mask rushes into view. Then the only sound is a pair of feet in the bedroom. In the box on the bed are two bus tickets for the same seat, nine weeks apart. On the first Ma wrote, “He slept all the way up.” On the second, “This one cries at the bends, too.” A photograph shows Kabir in the kitchen. In the oven glass, another boy is holding the camera.
+When Kabir leaves the monitor the sound keeps coming. Three steps on wood. A breath. A mask rises between the rails. If he ducks out of sight with the torch off, he hears the coat brush the wood as the man turns away. Hold his gaze and a palm hits the rail hard enough to shake the spindles. Then comes the unmistakable sound of packing tape tearing downstairs.
+
+In the box on the bed are two bus tickets for the same seat, nine weeks apart. On the first Ma wrote, “He slept all the way up.” On the second, “This one cries at the bends, too.” A photograph shows Kabir in the kitchen. In the oven glass, another boy is holding the camera.
 
 ## A family business
 
@@ -55,9 +57,9 @@ In the bedroom, Kabir remembers how Nani told him to count while she hid his bir
 
 A birthday photograph in the box shows two cakes. One is on the kitchen floor by the hatch. Its date, 19 July, leads to 719 kHz on the radio. Kabir tunes it with the plug in his hand. An old relief broadcast is taking requests from the houses on the hill. Halfway through, Nani cuts in to explain how to send the bill back.
 
-At the postbox he finds a red thread with the stitches of a second name picked out. The cork in the rain barrel bears a child's teeth marks. The bottle still holds dry salt. The garden shrine hides a muddy brass disc. Each time he finds something, another figure takes up a position beyond the gate.
+At the postbox he finds a red thread with the stitches of a second name picked out. The cork in the rain barrel bears a child's teeth marks. The bottle still holds dry salt. The garden shrine hides a muddy brass disc. Each time he finds something, another figure takes up a position beyond the gate. The first follows him along the road whenever he looks away.
 
-The power fails on his return. He keeps low while a light sweeps the dining room. A card in a coat, a lunch rota and a scrap inside the receiver reveal how to wake the Night Kitchen exchange. Hall, kitchen, bedroom. Once the patch panel connects 2, 6 and 4, a woman calls from the bedroom to tell him to put his hand over the drain.
+The power fails on his return. He keeps low while a light sweeps the dining room. A card in a coat, a lunch rota and a scrap inside the receiver reveal how to wake the Night Kitchen exchange. Hall, kitchen, bedroom. Once the patch panel beside the upstairs monitor connects 2, 6 and 4, a woman calls from the bedroom to tell him to put his hand over the drain.
 
 Kabir washes the disc and melts the wax. A paper stencil comes loose. He traces three rings on the dinner plate. Salt makes the shore in the outer ring. Brass goes in the middle. Thread knots them together at the centre. One mistake and everything vanishes from the plate.
 

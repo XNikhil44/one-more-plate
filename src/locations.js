@@ -1,3 +1,4 @@
+import { smooth } from './watch'
 import { finish, carFinish } from './lighting'
 import { wetGround, wheelSpray } from './monsoon'
 import * as T from 'three'
@@ -28,7 +29,14 @@ function location(sky, density) {
   const box = (x, y, z, w, h, d, m, p) =>
     shape(new T.BoxGeometry(w, h, d), x, y, z, m, p)
   const tube = (x, y, z, r, h, m, r2 = r, p) =>
-    shape(new T.CylinderGeometry(r, r2, h, 12), x, y, z, m, p)
+    shape(
+      new T.CylinderGeometry(r, r2, h, Math.max(r, r2) < 0.068 ? 6 : 12),
+      x,
+      y,
+      z,
+      m,
+      p,
+    )
   const flat = (color, map = null) => new T.MeshBasicMaterial({ color, map })
   const light = (x, y, z, c, i, d) =>
     put(new T.PointLight(c, i, d, 1.72), x, y, z)
@@ -384,12 +392,77 @@ export function yard(visitor) {
       }
   }
   const upper = box(-3.22, 1.96, 0.265, 1.86, 1.62, 0.02, flat(0xd78b47), scene)
+  // The enclosure turns at both gate ends. Each bay shares its end
+  // pier with the next run. Keep the centre clear for the swinging leaves.
+  function pier(x, z) {
+    box(x, 0.97, z, 0.43, 2.02, 0.43, rock)
+    box(x, 2, z, 0.54, 0.105, 0.54, beam)
+    box(x, 2.09, z, 0.44, 0.09, 0.44, rock)
+  }
+  for (const side of [-1, 1]) {
+    const end = side * 8.34
+    // Render the returns of the house even when seen from the street.
+    box(side * 5.92, 1.72, -2.54, 0.17, 3.54, 5.23, cream)
+    box(side * 5.92, 0.42, -2.54, 0.23, 0.92, 5.23, rock)
+    for (let j = 0; j < 5; j++) {
+      const front = 9 - 3.3 * j,
+        mid = front - 1.65
+      pier(end, front)
+      box(end, 0.56, mid, 0.34, 1.2, 3.32, rock)
+      box(end, 1.17, mid, 0.4, 0.087, 3.33, beam)
+      box(end, 1.67, mid, 0.085, 0.072, 3.33, black)
+      for (let i = 1; i < 15; i++)
+        box(end, 1.51, front - 0.22 * i, 0.044, 0.72, 0.044, black)
+    }
+    pier(end, -7.5)
+    pier(side * 4.81, 9)
+    // Low garden retaining walls along the two planting beds.
+    for (let j = 0; j < 5; j++) {
+      const mid = 3.87 + j
+      if (side > 0 && j === 2) continue
+      box(side * 3.98, 0.18, mid, 0.26, 0.4, 1, rock)
+      box(side * 3.98, 0.41, mid, 0.34, 0.068, 1, beam)
+    }
+    for (let i = 0; i < 20; i++) {
+      const y = 0.49 + 0.29 * Math.sin(i * 0.9)
+      shape(
+        new T.SphereGeometry(0.57, 6, 4),
+        side * (4.6 + 0.21 * Math.cos(i)),
+        y,
+        3.9 + i * 0.23,
+        i % 2 ? 0x223b2c : 0x192f29,
+      )
+    }
+    // Evergreen silhouettes break the flat line beyond the side returns.
+    for (let j = 0; j < 6; j++) {
+      let a = side * (9.4 + (j % 2) * 1.7),
+        b = 8 - j * 2.67
+      pine(a, 1.63, b, 0.14, 3.34, beam, 0.25)
+      for (let k = 0; k < 3; k++)
+        pine(
+          a,
+          3.44 + k * 1.25,
+          b,
+          0.07,
+          3.5 + 0.24 * j,
+          0x162928,
+          1.87 - 0.29 * k,
+        )
+    }
+  }
+  for (let i = 0; i < 5; i++) {
+    box(-6.672 + 3.336 * i, 0.93, -7.5, 3.35, 1.92, 0.34, rock)
+    box(-6.672 + 3.336 * i, 1.92, -7.5, 3.36, 0.09, 0.4, beam)
+    if (i) pier(-8.34 + 3.336 * i, -7.5)
+  }
+  box(0, 1.72, -5.13, 12, 3.53, 0.15, cream)
   // Iron gate, postal box and roadside lamp
   const leaves = []
   for (let s of [-1, 1]) {
     box(s * 4.81, 0.51, 9, 7.1, 1.05, 0.35, rock)
     for (let j = 0; j < 32; j++)
-      tube(s * (1.44 + j * 0.22), 1.25, 9, 0.024, 0.91, black)
+      box(s * (1.44 + j * 0.22), 1.31, 9, 0.046, 0.83, 0.046, black)
+    box(s * 4.81, 1.05, 9, 7.1, 0.08, 0.39, beam)
     box(s * 4.81, 1.53, 9, 7.15, 0.066, 0.086, black)
     box(s * 1.39, 1.02, 9, 0.39, 2.1, 0.48, rock)
     box(s * 1.39, 2.07, 9, 0.51, 0.11, 0.59, beam)
@@ -503,6 +576,7 @@ export function yard(visitor) {
   })
   let angle = 0,
     watchTime = 0,
+    stalkX = -1.39,
     shadowStamp = ''
   return {
     scene,
@@ -553,17 +627,66 @@ export function yard(visitor) {
       if (state.escape) car.position.x = -3.53
       tails.position.x = car.position.x + 2.25
       tails.intensity = car.visible ? 3 : 0
-      if (cctv || state.watching) watchTime += dt
+      if (state.watching && !cctv) watchTime += dt
       watchers.forEach((o, i) => {
         o.visible = cctv || i < state.watching
-        if (o.visible)
+        if (!o.visible) return
+        const behind = state.viewerX || 0
+        let pace = 0
+        if (i === 0) {
+          // At first the pillar hides him. He shadows the player along
+          // the far pavement only when their back is turned.
+          const dx = stalkX - behind,
+            dz = 9.86 - (state.viewerZ || 0)
+          const watching =
+            -(dx * Math.sin(state.viewYaw) + dz * Math.cos(state.viewYaw)) >
+            0.72 * Math.hypot(dx, dz)
+          const target =
+            watchTime < 1.25
+              ? -1.39
+              : watchTime < 3.3
+                ? -0.68
+                : watching
+                  ? stalkX
+                  : Math.min(-0.56, Math.max(-4.8, behind - 0.68))
+          const move = Math.max(
+            -dt * 1.08,
+            Math.min(dt * 1.08, target - stalkX),
+          )
+          if (!cctv) {
+            stalkX += move
+            pace = Math.abs(move) / Math.max(0.001, dt)
+            if (animateVisitor(o, dt, watchTime, pace, 0, 0.12) && state.onFoot)
+              state.onFoot(stalkX, 9.86, 'gravel', 1.08)
+          }
+          o.position.set(
+            cctv
+              ? -1.52 - 0.89 * smooth((state.signalTime - 0.38) / 1.65)
+              : stalkX,
+            0,
+            9.86,
+          )
+        } else {
+          o.position.set(i === 1 ? 3.52 : 0.46, 0, i === 1 ? 10.65 : 11.37)
+        }
+        const goal = Math.atan2(
+          (cctv ? -2.3 : behind) - o.position.x,
+          (cctv ? 4.65 : state.viewerZ || 0) - o.position.z,
+        )
+        const delta = goal - o.rotation.y
+        o.rotation.y +=
+          Math.atan2(Math.sin(delta), Math.cos(delta)) *
+          (1 - Math.exp(-dt * 4.2))
+        if (i || cctv)
           animateVisitor(
             o,
             dt,
             watchTime + i,
-            0.0,
-            0.3 * Math.sin(watchTime * 0.85 + i * 1.6),
-            0.1 * i,
+            0,
+            cctv
+              ? -0.55 * (1 - smooth(state.signalTime / 1.6))
+              : 0.08 * Math.sin(watchTime),
+            0.08 * i,
           )
       })
     },

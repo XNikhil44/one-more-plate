@@ -1,3 +1,4 @@
+import { wires } from './src/rites.js'
 import {
   rise,
   stairHeight,
@@ -446,4 +447,69 @@ test('Manual doors stop midway and lean stays on the near side of a wall', () =>
     leanOffset(0, 0, 0, -1, () => true),
     -0.32,
   )
+})
+
+import {
+  glide,
+  watched,
+  watchState,
+  onStairs,
+  stairPosition,
+} from './src/watch.js'
+test('The CCTV and patch panel share a reachable upstairs desk', () => {
+  assert.equal(targets.monitor, undefined)
+  assert.equal(wires.exchange[0], 'monitor')
+  const [x, y, z] = upstairsTargets.monitor
+  assert.ok(y > rise && upstairs(x, z - 1.3))
+  assert.ok(Math.abs(x - upstairsTargets.writing[0]) > 0.62)
+})
+test('Channel surfing cannot skip a camera. Completed feeds survive re-entry', () => {
+  let mask = 0
+  for (let channel of [0, 1, 2]) mask = watched(mask, channel, 0.2)
+  assert.equal(mask, 0)
+  for (let channel of [2, 0, 2, 1]) mask = watched(mask, channel, 4)
+  assert.equal(mask, 7)
+})
+test('Steps give fair warning and a look away never triggers a jump', () => {
+  const s = watchState(),
+    events = []
+  for (let i = 0; i < 300; i++) events.push(onStairs(s, 1 / 60, false, 4))
+  assert.deepEqual(events.filter(Boolean), ['step', 'step', 'step', 'stop'])
+  assert.equal(s.strike, false)
+  assert.ok(stairPosition(s) < -8.5)
+  for (let i = 0; i < 100; i++) events.push(onStairs(s, 1 / 60, true, 4))
+  assert.equal(s.strike, true)
+  for (let i = 0; i < 160; i++) events.push(onStairs(s, 1 / 60, true, 4))
+  assert.ok(s.done)
+  assert.equal(events.filter((e) => e === 'strike').length, 1)
+})
+test('A sprint to the stairs always leaves an escape route', () => {
+  const s = watchState()
+  for (let i = 0; i < 100; i++) onStairs(s, 0.04, true, i < 70 ? 3 : 1.12)
+  assert.equal(s.strike, false)
+  for (let i = 0; i < 40; i++) onStairs(s, 0.04, true, 1.12)
+  assert.ok(s.done)
+})
+test('Acceleration, reversal and braking cover the same distance at different frame rates', () => {
+  const run = (hz) => {
+    let x = 0,
+      v = 0
+    for (let target of [2.06, -3.58, 0]) {
+      for (let i = 0; i < hz / 2; i++) {
+        const [next, dx] = glide(v, target, target ? 16 : 22, 1 / hz)
+        v = next
+        x += dx
+      }
+    }
+    return x
+  }
+  for (const hz of [24, 30, 60, 90, 120, 144])
+    assert.ok(Math.abs(run(hz) - run(60)) < 1e-8)
+})
+test('Crouching in cover with the light off lets the watcher pass quietly', () => {
+  const s = watchState(),
+    events = []
+  for (let i = 0; i < 160; i++) events.push(onStairs(s, 0.04, true, 3, true))
+  assert.ok(events.includes('evaded') && s.done)
+  assert.equal(s.strike, false)
 })

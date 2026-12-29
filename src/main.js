@@ -1,3 +1,12 @@
+import {
+  smooth,
+  glide,
+  exposureTime,
+  watched,
+  watchState,
+  stairPosition,
+  onStairs,
+} from './watch'
 import { grip, afterLedger, restoreFinale, raiseAlarm } from './hazri'
 import { examineBadge } from './evidence'
 import { hospital } from './dawn'
@@ -111,12 +120,13 @@ function measure(ms) {
   if (graphics !== 'Auto' || ms < 1 || ms > 250 || mode !== 'play' || scare)
     return
   avg = avg * 0.945 + ms * 0.055
-  if (++samples < (avg > 35 ? 24 : 90)) return
+  if (++samples < (avg > 35 ? 18 : avg > 21 ? 55 : 195)) return
   samples = 0
   const old = limit
   if (avg > 39) limit = Math.max(640, limit - 240)
-  else if (avg > 23) limit = Math.max(640, limit - 144)
-  else if (avg < 17.6) limit = Math.min(1440, limit + 144)
+  else if (avg > 21) limit = Math.max(640, limit - 144)
+  else if (avg < 17.15 && limit < innerWidth * devicePixelRatio)
+    limit = Math.min(1440, limit + 96)
   if (limit !== old) resize()
 }
 function resize() {
@@ -128,7 +138,10 @@ function resize() {
     cap / innerWidth,
     (cap * 0.68) / innerHeight,
   )
-  renderer.setSize(innerWidth * scale, innerHeight * scale, false)
+  const w = Math.floor(innerWidth * scale),
+    h = Math.floor(innerHeight * scale)
+  if (renderer.domElement.width !== w || renderer.domElement.height !== h)
+    renderer.setSize(w, h, false)
 }
 window.onresize = () => {
   resize()
@@ -555,7 +568,8 @@ function sweepRoom(dt) {
     nextShoe = 1
     props.sweep = null
     torchOn = false
-    surprise('glass')
+    environment('pattern', -0.4)
+    props.flicker = 0.42
     delay(0.12, () =>
       say('He saw me. I had to duck under the light.  [ C ] Crouch', 3.4),
     )
@@ -788,7 +802,10 @@ function perform(a) {
     props.flicker = 1.5
     props.hatchBang = 1
     if (name === 'eye') environment('pattern')
-    else surprise('glass')
+    else {
+      environment('scrape', -0.65)
+      footAtWorld(-4.1, 1.85)
+    }
     say(
       name === 'eye'
         ? 'The chain snapped. The boy whispered, “Now find her cash tin.”'
@@ -1042,11 +1059,18 @@ function respond(a) {
       say('Stay near the door and hold R to listen.', 2)
       break
     case 'check':
+      if (!props.bang) {
+        say(
+          'There was someone behind the curtain. I kept my eyes on the glass.',
+          2.1,
+        )
+        return
+      }
       props.radio = true
       props.pastWindow = true
       props.flicker = 1.4
       next('blackout')
-      environment('crash')
+      environment('rustle')
       say('A plate-sized ring of steam. On the outside of the glass.')
       break
     case 'blackout':
@@ -1066,8 +1090,9 @@ function respond(a) {
         '<p>Two journeys in seat 14, nine weeks apart. On the back of the first ticket Ma had written, “He slept all the way up.”</p><p>On the second, “This one cries at the bends, too.”</p><p>Between the tickets was a photograph of me in the kitchen. In the reflection of the oven door a second boy was holding the camera.</p>',
         [
           [
-            'Put the tickets away',
+            previewWatch ? 'Finish practice' : 'Put the tickets away',
             () => {
+              if (previewWatch) return returnToTitle()
               props.inspected = true
               next('')
               save(5)
@@ -1142,12 +1167,15 @@ function tickStory(dt) {
       say('The red line came off my wrist. Both spoons were warm.')
     }
   }
-  if (wires[beat]) sweepRoom(dt)
-  if (beat === 'witness') listenCount(dt)
-  if (beat === 'search' && rite.found.length && since > 1.2 && t > cueTime) {
-    footAtWorld(1.5 * Math.sin(t), 8.31, 'wood', 1.14)
-    cueTime = t + (0.55 + Math.random() * 0.63) * (Math.random() < 0.72 ? 1 : 5)
+  if (wires[beat] && !high && !flight(x, z)) sweepRoom(dt)
+  else if (props.sweep != null || high) {
+    props.sweep = null
+    exposure = 0
+    set('watcher', '')
   }
+  if (landing) stairsEncounter(dt)
+  if (beat === 'witness') listenCount(dt)
+
   if (restTime) {
     restTime += dt
     let n = Math.floor(restTime / 3.8)
@@ -1210,6 +1238,8 @@ function tickStory(dt) {
       if (n >= whispers.length) {
         $('listening').hidden = true
         props.rattle = false
+        props.tapped = props.bang = false
+        props.stare = props.peek = 0
         props.pastWindow = false
         props.tracks = true
         next('check')
@@ -1237,9 +1267,26 @@ function tickStory(dt) {
     environment('splash')
     since = 0
   }
-  if (beat === 'check' && since > 1 && t > cueTime) {
-    cueTime = t + 5
-    fx('knock')
+  if (beat === 'check') {
+    const dir = lookVector.set(0.55, 1.84, -3.39).sub(cam.position)
+    const watching =
+      !high &&
+      Math.abs(x) < 3.8 &&
+      (focus === 'window' || dir.normalize().dot(cameraDir) > 0.91)
+    if (since > 1.1 && !props.tapped) {
+      props.tapped = true
+      environment('tap', 0.43)
+    }
+    if (watching && since > 1.2) props.stare = (props.stare || 0) + dt
+    const stare = props.stare || 0
+    props.peek =
+      smooth((since - 0.84) / 1.26) * (1 - smooth((stare - 1.78) / 0.35))
+    if (stare > 1.55 && !props.bang) {
+      props.bang = true
+      props.flicker = 0.35
+      environment('glass', 0.16)
+      say('A hand hit the other side.', 1.9)
+    }
   }
   if (beat === 'blackout' && since > 1.48 && t > cueTime) {
     cueTime = t + 5
@@ -1254,7 +1301,7 @@ function tickStory(dt) {
     footAtWorld(-5.6, 1.82)
     cueTime = t + 3.46
   }
-  if (beat === 'inspect' && since > 1.85 && t > cueTime) {
+  if (!landing && beat === 'inspect' && since > 1.85 && t > cueTime) {
     footAtWorld(-5.3, 1.34)
     cueTime = t + 3.3
   }
@@ -1633,7 +1680,8 @@ function chase(dt) {
 
 const backupKey = 'omp.v3.checkpoint'
 function returnToTitle() {
-  if (['#endings', '#finale'].includes(location.hash)) location.hash = ''
+  if (['#watch', '#endings', '#finale'].includes(location.hash))
+    location.hash = ''
   location.reload()
 }
 $('titleReturn').onclick = returnToTitle
@@ -1687,10 +1735,15 @@ function spawn(where, a, b, angle = 0, tilt = -0.07) {
   say('')
   refresh()
 }
+function upperGoal() {
+  return !!highBeats[beat] || beat === 'exchange' || (step === 5 && seen !== 7)
+}
 function objective() {
   if (step === 0 && area === 'house' && props.doorOpen)
     return 'Turn around and bolt the door.   [ E ]'
-  if (high && !highBeats[beat])
+  if (high && beat === 'inspect')
+    return 'Go downstairs to the box on Nani’s bed.'
+  if (high && !upperGoal())
     return 'Go downstairs. ' + (beats[beat]?.[1] || tasks[step])
   if (beat === 'search')
     return (
@@ -1749,7 +1802,7 @@ function objective() {
           extinguished +
           ' / 3'
   if (step === 5 && seen !== 7)
-    return 'Check the CCTV monitor beside the front door.'
+    return 'Watch the three CCTV feeds at the upstairs landing desk.'
   if (step === 9) return 'Use the brass key on the hatch in the kitchen floor.'
   return tasks[step]
 }
@@ -1882,8 +1935,48 @@ function canWalk(a, b) {
       ? cellarAllowed(a, b)
       : allowed(a, b, blocks) && !doors.some((d) => gap(d, a, b) < 0.228)
 }
+let signalTime = 0,
+  landing = null,
+  previewWatch = false
+function channelInfo() {
+  const complete = (seen & (1 << feed)) !== 0
+  const count = (seen & 1) + ((seen >> 1) & 1) + ((seen >> 2) & 1)
+  set(
+    'watch',
+    complete
+      ? [
+          'Three at the gate. Why is that one watching the lens?',
+          'He saw the camera. He’s looking towards the stairs.',
+          'The ring in the kitchen floor. That’s what it opens onto.',
+        ][feed]
+      : [
+          'The gate is still shut. Something moved behind the post.',
+          'That’s my coat. I left it hanging in the bedroom.',
+          'I thought there was solid rock under the house.',
+        ][feed],
+  )
+  set(
+    'count',
+    step === 9
+      ? 'Nani’s note   /   Put out the lights in reverse order.'
+      : seen === 7
+        ? 'Footsteps on the stairs.    [ E ]  Step away'
+        : complete
+          ? 'Checked  ' +
+            count +
+            ' / 3    ·    Switch to CAM 0' +
+            ([0, 1, 2].find((i) => !(seen & (1 << i))) + 1)
+          : 'Watch the feed   ·   ' +
+            Math.floor((100 * signalTime) / exposureTime[feed]) +
+            '%     /     ' +
+            count +
+            ' of 3',
+  )
+}
 function openFeed(n) {
-  feed = (n + feeds.length) % feeds.length
+  const channelIndex = (n + feeds.length) % feeds.length
+  if (mode === 'camera' && channelIndex === feed) return
+  feed = channelIndex
   const channel = feeds[feed]
   mode = 'camera'
   keys.clear()
@@ -1893,29 +1986,12 @@ function openFeed(n) {
   document.body.classList.add('watching')
   securityCam.position.set(...channel.from)
   securityCam.lookAt(...channel.at)
-  seen |= 1 << feed
+  signalTime = 0
   freeze = 0.24
   fx('static')
   set('channel', 'CAM 0' + (feed + 1) + '   /   ' + channel.name.toUpperCase())
   set('mark', channel.mark.toUpperCase())
-  set(
-    'watch',
-    [
-      'Three people outside. I never heard the gate.',
-      'That coat was hanging in my wardrobe.',
-      'That room is under our kitchen. There’s a ring in the floor.',
-    ][feed],
-  )
-  set(
-    'count',
-    seen === 7
-      ? 'All feeds checked. Look in the box on the bed.'
-      : 'Check all three feeds   ·   ' +
-          seen.toString(2).replaceAll('0', '').length +
-          ' / 3',
-  )
-  if (step === 9)
-    set('count', 'Nani’s note   /   Put out the lights in reverse order.')
+  channelInfo()
 }
 function closeFeed() {
   $('camera').hidden = true
@@ -1925,17 +2001,14 @@ function closeFeed() {
   if (step === 5) {
     if (seen === 7 && !beat && !props.inspected) {
       next('inspect')
-      props.flicker = 1
-      surprise('monitor')
-    }
-    save(5)
-    if (!scare)
+      landing = watchState()
       say(
-        seen === 7
-          ? 'The man in the dining room was gone. I hadn’t heard him leave.'
-          : 'I needed to check the other feeds.',
-        4,
+        'The last camera had no microphone. I could still hear the stairs.',
+        3.3,
       )
+    } else if (seen !== 7)
+      say('I needed to watch each feed until the picture cleared.', 4)
+    save(5)
   }
   refresh()
   resume()
@@ -1944,29 +2017,120 @@ $('switch').onclick = () => openFeed(feed + 1)
 $('back').onclick = closeFeed
 function film(dt) {
   const recording = [outside.scene, scene, below.scene][feed]
-  if (feed === 0) outside.update(dt, 10, true, 0, true)
+  const prev = signalTime
+  signalTime += dt
+  if (feed === 0) outside.update(dt, 10, true, 0, true, { signalTime })
   if (feed === 1) {
-    home.update(t, dt, step, 0, 0, false, props)
+    home.update(t, dt, step, 0, 0, false, {
+      ...props,
+      onFlight: false,
+      above: false,
+      inUpperRoom: false,
+    })
+    const notice = smooth((signalTime - 1.05) / 1.4),
+      turnAway = smooth((signalTime - 3) / 0.8)
     boy.visible = true
-    animateVisitor(boy, dt, t, 0, 0.32 * Math.sin(t))
     boy.position.set(1.69, 0, -0.54)
-    boy.rotation.set(0, -0.77 + 0.08 * Math.sin(t), 0)
+    boy.rotation.set(0, -2.92 + 2.02 * notice - 0.77 * turnAway, 0)
+    animateVisitor(
+      boy,
+      dt,
+      t,
+      0,
+      0.06 * notice - 0.55 * turnAway,
+      0.13 * notice,
+    )
+    if (prev < 1.45 && signalTime >= 1.45) environment('scrape', -0.34)
   }
   if (feed === 2) below.update(t, 0, true, dt)
+  if (!(seen & (1 << feed))) {
+    seen = watched(seen, feed, signalTime)
+    if (seen & (1 << feed)) {
+      if (seen === 7) footAtWorld(-5.26, -1.53, 'wood', 1.6)
+      else fx('click')
+    }
+    channelInfo()
+  }
   freeze = Math.max(0, freeze - dt)
   $('burst').style.opacity = freeze * 3
-  const secs = Math.floor(t) % 60
   set(
     'stamp',
     '19 / 07 / 08     ' +
       (step === 9 ? '23:02:' : '22:41:') +
-      String(secs).padStart(2, '0'),
+      String(Math.floor(t) % 60).padStart(2, '0'),
   )
-  securityCam.aspect = cam.aspect
-  securityCam.updateProjectionMatrix()
+  const field = feed === 1 ? 67 - 20 * smooth((signalTime - 0.56) / 2.5) : 67
+  if (securityCam.aspect !== cam.aspect || securityCam.fov !== field) {
+    securityCam.fov = field
+    securityCam.aspect = cam.aspect
+    securityCam.updateProjectionMatrix()
+  }
   torch.intensity = 0
   renderer.render(recording, securityCam)
   boy.visible = false
+}
+function stairsEncounter(dt) {
+  if (!landing) return
+  if (!high || beat !== 'inspect' || x > -3.8) {
+    boy.visible = false
+    landing = null
+    return
+  }
+  const sx = stairPosition(landing),
+    sy = stairHeight(sx)
+  const toMask = lookVector.set(sx, sy + 1.68, -1.55).sub(cam.position)
+  const looking = toMask.normalize().dot(cameraDir) > 0.87
+  const hidden = low > 0.74 && !torchOn && z > -0.42 && x > -9.28 && x < -5.76
+  const signal = onStairs(
+    landing,
+    dt,
+    looking,
+    Math.hypot(x - sx, z + 1.55),
+    hidden,
+  )
+  if (signal === 'gone') {
+    boy.visible = false
+    landing = null
+    say('The tape on the box downstairs was tearing.', 3)
+    return
+  }
+  if (signal === 'step') footAtWorld(sx, -1.55, 'wood', 1.6)
+  if (signal === 'stop') {
+    fx('breath')
+    say(
+      'He stopped on the last step.    [ C ]  Duck behind the rail. Torch off.',
+      3.2,
+    )
+  }
+  if (signal === 'evaded') {
+    say('I could hear his coat brush the wood as he turned.', 2)
+    environment('rustle', -0.18)
+  }
+  if (signal === 'strike') {
+    environment('rail', volumePan(sx - x, -1.55 - z, yaw).pan)
+    say('')
+    props.flicker = 0.54
+  }
+  if (signal === 'leave') environment('rustle')
+  const hit = landing.strike
+    ? smooth(landing.retreat / 0.13) *
+      (1 - smooth((landing.retreat - 0.18) / 0.33))
+    : 0
+  boy.visible = true
+  boy.position.set(sx, sy, -1.55 + 0.43 * hit)
+  const angle = Math.atan2(x - sx, z + 1.55)
+  boy.rotation.y =
+    angle +
+    Math.atan2(Math.sin(pi / 2 - angle), Math.cos(pi / 2 - angle)) *
+      smooth((landing.retreat - 0.22) / 0.39)
+  animateVisitor(
+    boy,
+    dt,
+    t,
+    Math.abs(stairPosition(landing) - sx) / Math.max(0.001, dt),
+    0,
+    hit,
+  )
 }
 function outdoorAction(k) {
   if (k === 'gate') {
@@ -2174,7 +2338,13 @@ function continueGame() {
   }
   if (data.step >= 5) props.pastWindow = true
   if (data.step === 7) return danger()
-  if (data.step === 5) spawn('house', 0.87, 2.04, 2.24, -0.22)
+  if (data.step === 5) {
+    if (seen !== 0 && (seen !== 7 || data.beat === 'inspect')) {
+      spawn('house', -8.62, 2.05, pi, -0.19)
+      high = true
+      if (seen === 7) landing = watchState()
+    } else spawn('house', 0.87, 2.04, 2.24, -0.22)
+  }
   if (data.step === 9) {
     extinguished = rite.song
       ? Math.min(3, Math.max(0, data.extinguished || 0))
@@ -2259,7 +2429,7 @@ function help() {
     'help',
     'HOW TO PLAY',
     'Controls',
-    '<p>WASD to walk. Hold Shift to hurry. Use the mouse to look or drag if the cursor is free. Arrow keys also turn and tilt. Hold Q for a closer look.</p><p>Aim the dot at an object and press E. Look down at low objects. Press M for Ma’s texts, J for ritual notes, H for a hint, F for the torch and P to pause.</p><p>Hold C to crouch and operate room doors quietly. Hold the right mouse button on a room door and drag down to open or up to close. Z and X lean around cover. Press G during the search to toss a coin where you aim. Hold R near the door or hatch to listen when prompted. CCTV uses 1–3 to switch channels and E to exit. In the wardrobe, hold Space when the visitor gets close. Progress saves at key scenes if browser storage is available.</p>',
+    '<p>WASD to walk. Hold Shift to hurry. Use the mouse to look or drag if the cursor is free. Arrow keys also turn and tilt. Hold Q for a closer look.</p><p>Aim the dot at an object and press E. Look down at low objects. Press M for Ma’s texts, J for ritual notes, H for a hint, F for the torch and P to pause.</p><p>Hold C to crouch and operate room doors quietly. Hold the right mouse button on a room door and drag down to open or up to close. Z and X lean around cover. Press G during the search to toss a coin where you aim. Hold R near the door or hatch to listen when prompted. CCTV is upstairs. Watch each feed until it clears. Switch with 1–3, then press E to exit. F7 on the title screen previews the encounter. In the wardrobe, hold Space when the visitor gets close. Progress saves at key scenes if browser storage is available.</p>',
     [
       [
         'Back',
@@ -2585,7 +2755,7 @@ function interact() {
     return say('The empty tin smelled of cardamom.')
   if (step === 5 && seen !== 7 && a === 'book')
     return say(
-      'The monitor beside the front door had started buzzing. I had to check it first.',
+      'The monitor on the upstairs landing was buzzing. I had to check it first.',
     )
   if (step === 9 && a === 'door')
     return say('The little key fitted the kitchen hatch. I had to find him.')
@@ -2745,6 +2915,40 @@ function finalePreview() {
 }
 $('finale').onclick = finalePreview
 if (['#finale', '#endings'].includes(location.hash)) finalePreview()
+function startWatch() {
+  popup(
+    'preview',
+    'PRACTICE   /   NO AUTOSAVE',
+    'The last camera',
+    '<p>The phone rang downstairs. Ma says she disconnected it in March.</p><p>Watch all three channels at the landing desk. When the picture clears, press E to step away. Use headphones.</p>',
+    [
+      [
+        'Start upstairs',
+        () => {
+          start()
+          previewWatch = practicing = true
+          $('menu').hidden = true
+          $('hud').hidden = false
+          props.packed = props.tracks = props.cleared = true
+          for (const d of doors) d.angle = d.target = 1.53
+          spawn('house', -8.62, 2.05, pi, -0.19)
+          high = true
+          progress(5)
+          resume()
+        },
+      ],
+      [
+        'Back',
+        () => {
+          mode = 'title'
+          shown = ''
+          $('overlay').hidden = true
+        },
+      ],
+    ],
+  )
+}
+if (location.hash === '#watch') startWatch()
 function finish(which) {
   const lost = which === 'caught',
     rescuing = beat === 'rescue'
@@ -2899,11 +3103,19 @@ document.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase()
   if (e.code === 'Space' && mode === 'play') e.preventDefault()
   if (e.repeat) return
+  if (mode === 'title' && k === 'f7') {
+    e.preventDefault()
+    return startWatch()
+  }
   if (mode === 'title' && k === 'f8') {
     e.preventDefault()
     return finalePreview()
   }
-  if (mode === 'modal' && shown === 'finale' && k === 'escape')
+  if (
+    mode === 'modal' &&
+    ['preview', 'finale'].includes(shown) &&
+    k === 'escape'
+  )
     return $('sheet').lastElementChild.click()
   if (mode === 'modal' && shown === 'serving') return
   if (mode === 'camera') {
@@ -2990,10 +3202,12 @@ function aim() {
     const [a, b, c] = available[name]
     if (
       high &&
-      (!highBeats[beat] ||
+      ((name !== 'monitor' && !highBeats[beat]) ||
         x < -3.8 !== a < -3.8 ||
         (x > -3.8 && z < 0 !== c < 0))
     )
+      continue
+    if (name === 'monitor' && beat !== 'exchange' && step !== 5 && step !== 9)
       continue
     if (name === 'second' && beat !== 'place') continue
     if (name === 'cutlery' && wanted !== 'cutlery') continue
@@ -3067,6 +3281,8 @@ function aim() {
       '↑  Close     ' + Math.round((hand.angle * 180) / pi) + '°     Open  ↓',
     )
   if (focus === action() && beats[beat]) label = beats[beat][2]
+  if (focus === 'window' && beat === 'check' && !props.bang)
+    return set('focus', 'Watch the curtain…')
   if ((focus === 'porch' || focus === 'door') && props.doorOpen)
     label = area === 'house' && step === 0 ? 'Close and bolt' : 'Close door'
   if (beat === 'search' && focus === 'letter') label = 'Search the postbox'
@@ -3096,6 +3312,8 @@ function aim() {
   )
 }
 function hint() {
+  if (beat === 'check' && focus === 'window' && !props.bang)
+    return say('Watch the right curtain. Something is moving.', 3)
   if (beat === 'rescue' && x < 3.8 && !bellAt && bellUntil < t && !noise)
     return say(
       'Use the red phone on the right of the table. Crouch at the front door. Let him walk past.',
@@ -3132,7 +3350,7 @@ function hint() {
     targets[target] ||
     upstairsTargets[target] || [0, 0, 0, 'Stairs']
   if (high) {
-    const goingDown = !highBeats[beat]
+    const goingDown = !upperGoal()
     if (x > -3.8 && (goingDown || a < -3.8 || z < 0 !== c < 0)) {
       a = -3.8
       b = rise + 1.3
@@ -3156,10 +3374,10 @@ function hint() {
       }
     }
   } else if (area === 'house' && flight(x, z)) {
-    ;[a, b, c, label] = highBeats[beat]
+    ;[a, b, c, label] = upperGoal()
       ? [-9.87, rise + 1.36, -1.55, 'Upstairs']
       : [-3, 1.33, -1.55, 'Dining room']
-  } else if (area === 'house' && highBeats[beat] && Math.abs(x) < 3.8) {
+  } else if (area === 'house' && upperGoal() && Math.abs(x) < 3.8) {
     ;[a, b, c, label] = [-4.15, 1.12, -1.55, 'Stairs beside the window']
   } else if (area === 'house') {
     if ((x > 3.8 && a <= 3.8) || (x >= -3.8 && x <= 3.8 && a > 3.8)) {
@@ -3224,27 +3442,29 @@ function move(dt) {
   if (stamina > 0.36) tired = false
   const fast = keys.has('shift') && !crouching && (beat === 'run' || !tired)
   const speed = fast ? (beat === 'run' ? 4.4 : 3.58) : crouching ? 1.04 : 2.06
-  const accel = fast ? 11 : 14
-  vx = T.MathUtils.damp(
+  const rate = !a && !b ? 22 : fast ? 13 : 16
+  const [nextX, dx] = glide(
     vx,
     ((b * Math.cos(yaw) - a * Math.sin(yaw)) * speed) / input,
-    accel,
+    rate,
     dt,
   )
-  vz = T.MathUtils.damp(
+  const [nextZ, dz] = glide(
     vz,
     (-(a * Math.cos(yaw) + b * Math.sin(yaw)) * speed) / input,
-    accel,
+    rate,
     dt,
   )
+  vx = nextX
+  vz = nextZ
   const fromX = x,
     fromZ = z
-  const n = Math.max(1, Math.ceil((dt * Math.hypot(vx, vz)) / 0.075))
+  const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.06))
   for (let i = 0; i < n; i++) {
-    if (canWalk(x + (vx * dt) / n, z)) x += (vx * dt) / n
-    else vx = 0
-    if (canWalk(x, z + (vz * dt) / n)) z += (vz * dt) / n
-    else vz = 0
+    if (dx && canWalk(x + dx / n, z)) x += dx / n
+    else if (dx) vx = 0
+    if (dz && canWalk(x, z + dz / n)) z += dz / n
+    else if (dz) vz = 0
     if (area === 'house') {
       const upper = levelAt(high, x, z)
       if (high !== upper) {
@@ -3273,7 +3493,7 @@ function move(dt) {
   travel += distance
   walk += (distance * Math.PI) / stride
   if (travel >= stride && distance > 0.001) {
-    travel -= stride
+    travel %= stride
     lastStep = 1 - lastStep
     const surface =
       area === 'yard'
@@ -3311,14 +3531,14 @@ function move(dt) {
     1.58 -
       0.65 * low +
       floorHeight() -
-      0.017 * gait * Math.cos(2 * walk) +
+      0.011 * gait * Math.cos(2 * walk) +
       0.004 * Math.sin(t * 2),
     z - (0.018 * roll + peek) * Math.sin(yaw),
   )
   cam.rotation.set(
-    pitch - 0.006 * roll,
+    pitch - 0.003 * roll,
     yaw,
-    0.009 * roll - 0.018 * strafe - peek * 0.28,
+    0.005 * roll - 0.011 * strafe - peek * 0.28,
     'YXZ',
   )
   aim()
@@ -3789,15 +4009,16 @@ function drawWorld(world, through) {
 }
 function frame(ms) {
   requestAnimationFrame(frame)
-  if ((mode === 'title' || mode === 'camera') && ms - last < 32 && ms > last)
-    return
+  if (mode === 'title' && ms - last < 32 && ms > last) return
   measure(ms - last)
   if (
     !document.hidden &&
     (mode === 'play' ||
       mode === 'camera' ||
       (mode === 'modal' &&
-        !['pause', 'help', 'opening', 'practice', 'finale'].includes(shown)))
+        !['pause', 'help', 'opening', 'practice', 'finale', 'preview'].includes(
+          shown,
+        )))
   )
     played += Math.max(0, Math.min(1, (ms - last) / 1000))
   let dt = Math.min(0.1, Math.max(0, (ms - last) / 1000))
@@ -3871,12 +4092,20 @@ function frame(ms) {
   }
   torch.intensity = torchOn ? 6 : 0
   if (mode === 'end' || mode === 'modal') return
+  props.viewerX = x
+  props.viewerZ = z
+  props.viewYaw = yaw
+  props.onFoot = footAtWorld
+  props.signal = step >= 5
   props.above = high
   props.onFlight = area === 'house' && flight(x, z)
-  props.inUpperRoom = high && x > -3.44
+  props.inUpperRoom = high && (x > -3.44 || z > -0.42)
   props.detail = graphics === 'High'
-  props.shadow = graphics !== 'Low' && limit > 850
-  torch.castShadow = props.shadow && torchOn
+  props.shadow =
+    graphics === 'High' ||
+    (graphics === 'Auto' &&
+      (props.shadow === false ? limit >= 1024 : limit >= 816))
+  torch.castShadow = props.detail && torchOn
   renderer.shadowMap.enabled = props.shadow
 
   props.blockStairs = step === 7 || beat === 'run' || beat === 'rescue'

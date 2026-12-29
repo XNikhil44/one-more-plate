@@ -166,7 +166,41 @@ export function buildUpper(scene) {
     ).rotation.z = -s * 0.08
   for (let i = 0; i < 10; i++)
     box(-7.79, h + 0.971, 3.635 + i * 0.026, 0.248, 0.004, 0.003, iron)
-  box(-8.53, h + 0.9, 3.75, 0.022, 0.03, 0.28, bronze).rotation.y = 0.51
+  // The monitor shares the desk with the two halves of the register.
+  box(-7.5, h + 0.9, 3.75, 0.022, 0.03, 0.28, bronze).rotation.y = 0.51
+  const crt = -8.66
+  box(crt, h + 0.925, 3.91, 0.76, 0.11, 0.54, trim)
+  box(crt, h + 1.29, 3.88, 0.89, 0.68, 0.637, iron)
+  box(crt, h + 1.314, 3.55, 0.81, 0.54, 0.078, 0x0b1116)
+  const phosphor = draw((c) => {
+    c.fillStyle = '#133837'
+    c.fillRect(0, 0, 512, 512)
+    c.fillStyle = '#bdeeca'
+    c.font = 'bold 45px monospace'
+    c.fillText('KAIRI  /  06', 32, 93)
+    c.font = 'bold 108px monospace'
+    c.fillText('CCTV', 115, 292)
+    c.font = 'bold 40px monospace'
+    c.fillText('01    02    03', 60, 430)
+    c.fillStyle = 'rgba(0,0,0,.26)'
+    for (let j = 0; j < 512; j += 5) c.fillRect(0, j, 512, 2)
+  })
+  const screen = new T.MeshBasicMaterial({ map: phosphor })
+  box(crt, h + 1.314, 3.507, 0.752, 0.482, 0.018, screen)
+  for (let i = 0; i < 6; i++)
+    box(crt - 0.3 + i * 0.068, h + 1.004, 3.546, 0.046, 0.026, 0.047, bronze)
+  box(
+    crt + 0.32,
+    h + 1.004,
+    3.545,
+    0.055,
+    0.025,
+    0.042,
+    new T.MeshBasicMaterial({ color: 0xff3814 }),
+  )
+  for (let i = 0; i < 7; i++)
+    box(crt - 0.24 + 0.075 * i, h + 1.631, 3.9, 0.04, 0.006, 0.27, 0x101010)
+
   cyl(-7.1, h + 1.11, 3.89, 0.034, 0.52, bronze)
   lamp(-7.1, h + 1.41, 3.89)
   box(-11.22, h + 1.17, 1.85, 0.46, 2.39, 3, trim)
@@ -329,6 +363,7 @@ export function buildUpper(scene) {
     furnished.visible = !!state.onFlight || !!state.above
     barrier.visible = !!state.blockStairs
     if (!furnished.visible) return
+    screen.color.setScalar(state.signal ? 1.28 : 0.16)
     water.visible = !!state.drip
     words.visible = !!state.wiped
     drawer.position.z = T.MathUtils.damp(

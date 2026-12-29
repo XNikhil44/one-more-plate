@@ -33,6 +33,7 @@ export function upstairs(x, z) {
   )
 }
 export const upstairsTargets = {
+  monitor: [-8.66, rise + 1.275, 3.51, 'Watch CCTV'],
   basin: [-1.84, rise + 1.12, -2.93, 'Washroom basin'],
   glass: [-1.84, rise + 1.86, -3.38, 'Mirror'],
   bedside: [1.58, rise + 0.75, 3.7, 'Bedside drawer'],

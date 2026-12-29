@@ -34,7 +34,7 @@ Nani ko guzre chaar mahine ho gaye the. List abhi geeli nahi hui thi.
 
 ### 3 · 10.21 · Bartan kis ke hain
 
-Andar se kundi lagayi. TV ke paas ka carton utha kar Nani ke bistar par rakha. Ma ka message aaya.
+Andar se kundi lagayi. Hall ki mez par rakha carton utha kar Nani ke bistar par rakha. Ma ka message aaya.
 
 *Rajma garam kar lena. Achha waala chammach alag rakhna.*
 
@@ -122,13 +122,15 @@ Uski seeti waali 's' meri thi. Apni recording mein hamesha mujhe usse chid hoti 
 
 Ma ka message. *Kabir, woh telephone maine March mein katwa diya tha.*
 
-TV ke monitor par gate ke paas teen log the. Ek ne tiffin pakda tha. Doosre camera mein meri raincoat pehne ek aadmi usi kursi ke paas khada tha jahaan maine khaana khaaya tha. Maine mud kar dekha. Kursi khaali.
+Upar landing pe register ke paas ek chhota sa monitor tha. Gate par teen log the. Ek khambe ki aad se jhaank raha tha. Doosre camera mein meri raincoat pehne ek aadmi usi kursi ke paas khada tha jahaan maine khaana khaaya tha. Usne seedha camera mein dekha. Phir seedhiyon ki taraf.
 
 Teesre camera mein ek basement tha. Deewaar se neeche aata pipe, dono taraf achaar ke martabaan, beech mein hisaab ki kitaab. Camera ke kone mein chaand bana tha. Baaki dono par aankh aur haath.
 
-Screen band karte hi ek sila hua safed chehra meri taraf jhapta.
+Screen band kar di. Awaaz phir bhi aa rahi thi. Ek kadam. Do. Teesra kuchh zyada hi paas tha.
 
-Jab mujhe phir se kamra dikha, bistar waale kamre se carton ka tape phat raha tha.
+Railing ke beech se uska chehra utha. Main jhuk gaya. Torch band kar di. Uske coat ki aasteen lakdi par ghisne ki awaaz aayi. Phir neeche se kisi ne carton ka tape kheencha.
+
+*Agar Kabir nazar milaaye rakhe, aadmi ekdum se railing pe haath maarta hai. Woh neeche utar jaata hai. Kabir ka raasta khula hai.*
 
 ### 9 · 10.45 · July ka bachcha
 
@@ -164,7 +166,7 @@ Har baar kuch uthaya, gate par ek aadmi badh gaya. Teesri baar Ma ke kamre ki li
 
 Wapas aaya toh bijli chali gayi. Ek torch ki roshni dining room ki deewaar par ghoom rahi thi. Maine apni torch band ki aur mez ki aad mein jhuk gaya.
 
-Nani ki almari mein coat ki jeb mein telephone ka service card. Fridge par lunch duty ki list. Receiver kholne par andar se doosra taar. Teenon ko milaaya toh samajh aaya ki ghar ki line pehle hall, phir kitchen, phir bedroom mein bajti thi. TV ke paas purane exchange par maine 2, 6, 4 joda.
+Nani ki almari mein coat ki jeb mein telephone ka service card. Fridge par lunch duty ki list. Receiver kholne par andar se doosra taar. Teenon ko milaaya toh samajh aaya ki ghar ki line pehle hall, phir kitchen, phir bedroom mein bajti thi. Upar monitor ke paas purane exchange par maine 2, 6, 4 joda.
 
 Bedroom se phone aaya. Ek aurat glass mein chammach se doodh ghuma rahi thi.
 

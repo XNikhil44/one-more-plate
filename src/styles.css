@@ -41,12 +41,16 @@ canvas {
 #grain {
   pointer-events: none;
   opacity: 0.095;
+  inset: -128px;
+  width: calc(100% + 256px);
+  height: calc(100% + 256px);
+  will-change: transform;
   animation: fuzz 0.45s steps(4) infinite;
   background-repeat: repeat;
 }
 @keyframes fuzz {
   to {
-    background-position: 239px -251px;
+    transform: translate3d(115px, -121px, 0);
   }
 }
 #menu {

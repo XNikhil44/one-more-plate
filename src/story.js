@@ -25,7 +25,7 @@ export const tasks = [
 export const texts = [
   [
     0,
-    'Reached? Bolt the door. Put the box by the TV on my bed before it gets damp.',
+    'Reached? Bolt the door. Put the box from the hall table on my bed before it gets damp.',
   ],
   [0, 'Nani kept candles on the table. Leave one burning for her tonight.'],
   [
@@ -40,7 +40,7 @@ export const texts = [
   [5, 'Kabir. I disconnected that phone in March.'],
   [
     5,
-    'Look at the little TV by the front door. Check all three cameras. Then find Nani’s book in the bedroom.',
+    'The CCTV is upstairs on the landing desk. Watch all three feeds. Listen before coming back down.',
   ],
   [
     6,
@@ -60,12 +60,11 @@ export const texts = [
   ],
 ]
 export const targets = {
-  parcel: [-0.9, 0.983, 3.61, 'Box beside the TV'],
+  parcel: [-0.9, 0.983, 3.61, 'Carton on the hall table'],
   bed: [-5.42, 0.94, 3.49, 'Bed'],
   radio: [6.92, 1.13, -0.32, 'Radio'],
   cutlery: [5.512, 0.78, -2.37, 'Cutlery drawer'],
   sink: [4.89, 1.07, -2.91, 'Sink'],
-  monitor: [-1.34, 1.19, 3.49, 'Watch CCTV'],
   hatch: [4.78, 0.11, -0.457, 'Kitchen hatch'],
   door: [1.55, 1.31, 4.02, 'Front door'],
   fridge: [7.48, 1.27, -2.32, 'Fridge'],
