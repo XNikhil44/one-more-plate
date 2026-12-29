@@ -4,6 +4,10 @@ A short, first-person horror game set in Kairi Bend, Uttarakhand, on a wet July 
 
 **Play** — On GitHub, open [the playable build](dist/One-More-Plate.html), click **Download raw file**, then open the downloaded HTML in desktop Chrome or Edge with hardware acceleration and WebGL 2 enabled. No server or internet connection is needed. The first click starts the audio. Contains sudden sounds, brief lighting changes, bereavement and a pursuit sequence.
 
+## Kundi · a new screenplay
+
+[Read the complete 20-scene Hinglish draft](docs/kundi/README.md) or [open the director’s notes and research](docs/kundi/DIRECTION.md). Both contain spoilers. The playable v0.10 build still follows *Do Chammach*.
+
 ## Three pushes · v0.10
 
 Choose **Try the hunt** or press **F6** on the title screen. You can also open the game with `#hunt`. The search starts in the bedroom and leaves your story checkpoint alone.
