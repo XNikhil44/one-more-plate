@@ -44,7 +44,7 @@ test('Each stage has a time and every action has a destination', () => {
   for (let a of actions) if (a) assert.ok(targets[a])
   assert.equal(code, '213')
   assert.deepEqual(Object.keys(ending), ['neel'])
-  assert.equal(ending.neel[0], 'Hazri')
+  assert.equal(ending.neel[0], 'Saadhe nau')
 })
 import {
   yardAllowed,
@@ -610,4 +610,45 @@ test('Batched panels share a draw but retain individual texture coordinates and 
   assert.equal(color.getX(0), 1)
   assert.equal(color.getY(4), 1)
   assert.equal(material.map.repeat.x, 1)
+})
+
+import { newWalk, laneHeight, nearLane, tapCan, openLane } from './src/lane.js'
+test('Lower Road has separate entrances, a counter, a shutter and a gated witness', () => {
+  const p = newWalk()
+  assert.equal(nearLane(p), '')
+  assert.ok(openLane(-1.4, -4.45, p))
+  assert.equal(openLane(-1.4, -5.64, p), false)
+  assert.equal(openLane(0.86, -3, p), false)
+  assert.equal(openLane(2.35, -4.2, p), false)
+  p.lift = 1
+  assert.ok(openLane(2.35, -4.2, p))
+  assert.equal(openLane(2.35, -14, p), false)
+  p.stage = 5
+  assert.ok(openLane(2.35, -14, p))
+  assert.equal(openLane(2.35, -18, p), false)
+})
+test('A single repeat cannot open the shutter. Two knocks and a pause work at any frame rate', () => {
+  for (let fps of [15, 30, 60, 144]) {
+    const attempt = (arr) =>
+      arr.map((t) => Math.round(t * fps) / fps).reduce(tapCan, [])
+    assert.equal(attempt([0, 0.01, 0.32, 1.33]).length, 3)
+    assert.equal(attempt([0, 0.3, 0.64]).length, 2)
+    assert.equal(attempt([0, 0.3, 5]).length, 1)
+    assert.equal(attempt([0, 0.2, 0.4, 1.51]).length, 3)
+  }
+})
+test('The stairs meet both landings and interactions require the right sight line', () => {
+  assert.equal(laneHeight(13), 0)
+  assert.equal(laneHeight(-11), -1.62)
+  assert.ok(Math.abs(laneHeight(-8.4) + 0.81) < 0.001)
+  const p = { ...newWalk(), x: -1.5, z: -4.21, yaw: 0 }
+  assert.equal(nearLane(p), 'counter')
+  p.yaw = Math.PI
+  assert.equal(nearLane(p), '')
+  Object.assign(p, { x: 2.48, z: -2.5, yaw: 0 })
+  assert.equal(nearLane(p), 'shutter')
+  Object.assign(p, { z: -11.65, stage: 3 })
+  assert.equal(nearLane(p), 'man')
+  Object.assign(p, { z: -16, stage: 5 })
+  assert.equal(nearLane(p), 'home')
 })

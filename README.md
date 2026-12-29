@@ -4,9 +4,22 @@ A short, first-person horror game set in Kairi Bend, Uttarakhand, on a wet July 
 
 **Play** — On GitHub, open [the playable build](dist/One-More-Plate.html), click **Download raw file**, then open the downloaded HTML in desktop Chrome or Edge with hardware acceleration and WebGL 2 enabled. No server or internet connection is needed. The first click starts the audio. Contains sudden sounds, brief lighting changes, bereavement and a pursuit sequence.
 
-## Kundi · a new screenplay
+## Kundi · Lower Road · v0.11
 
-[Read the complete 20-scene Hinglish draft](docs/kundi/README.md) or [open the director’s notes and research](docs/kundi/DIRECTION.md). Both contain spoilers. The playable v0.10 build still follows *Do Chammach*.
+Choose **Start the night** for the new route. Continue resumes your saved chapter. The family house, upstairs surveillance desk, Night Kitchen ritual and escape are still part of the same night.
+
+![Walking from the taxi rank towards Bend Stores](docs/screenshots/lower-road.jpg)
+
+- Walk with **WASD**. Turn with the mouse, drag the view, or use arrow keys. Press **E** near the counter. Click a reply or use **1** and **2**.
+- Check **M** for the drawing. Outside, **Q** takes a sip. Watch the window above the shutter. **H** gives a hint, including an alternative to reading the flashes.
+- Inside the gate, **M** goes back to messages and **Q** zooms. **P** pauses and opens graphics, sound and movement settings.
+- During the rescue, the kitchen triggers a childhood memory. Listen before you let go. There’s no timer in the memory.
+
+![Talking to Iqbal](docs/screenshots/iqbal.jpg)
+
+![The signal above Block B](docs/screenshots/santra.jpg)
+
+[Read Lower Road in Hinglish](docs/kundi/LOWER-ROAD.md), the [20-scene director’s draft](docs/kundi/README.md) or the [research and direction notes](docs/kundi/DIRECTION.md). All three reveal the ending. The playable adaptation has a different opening and a shorter rescue than the longer script. The 24–28 minute estimate is a script target. No timed first-play study has been run for this build.
 
 ## Three pushes · v0.10
 

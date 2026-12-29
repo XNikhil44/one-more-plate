@@ -195,6 +195,11 @@ export function foot(surface, pan = 0, level = 1, heavy = false) {
 }
 export function environment(name, pan = 0) {
   switch (name) {
+    case 'soda':
+      hit(1770, 429, 0.11, 0.087, 0, false, pan)
+      hit(5740, 0, 0.086, 0.72, 0.033, true, pan)
+      hit(311, 165, 0.052, 0.27, 0.53, false, pan)
+      break
     case 'push':
       hit(114, 39, 0.27, 0.42, 0, false, pan)
       hit(510, 0, 0.17, 0.19, 0.012, true, pan)

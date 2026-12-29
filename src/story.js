@@ -23,21 +23,15 @@ export const tasks = [
   'Find the kitchen hatch and bring him home.',
 ]
 export const texts = [
-  [
-    0,
-    'Reached? Bolt the door. Put the box from the hall table on my bed before it gets damp.',
-  ],
-  [0, 'Nani kept candles on the table. Leave one burning for her tonight.'],
+  [0, 'Pahunch gaya? Kundi laga le. Hall ka dibba bed pe rakh dena.'],
+  [0, 'Nani ki table pe ek mombatti jalti rehne dena.'],
   [
     1,
     'The little kitchen radio still works. Tell me who wins. Dinner is in the fridge. Save the good spoon for me.',
   ],
-  [
-    3,
-    'Doctor says I’ll need this plaster for six weeks. Eat before it gets cold.',
-  ],
-  [4, 'Did you just call me from the house?'],
-  [5, 'Kabir. I disconnected that phone in March.'],
+  [3, 'Chhe hafte plaster rahega. Aaj khaate waqt phone karun?'],
+  [4, 'Abhi tune ghar se phone kiya tha?'],
+  [5, 'Kabir. Maine March mein hi phone katwa diya tha.'],
   [
     5,
     'The CCTV is upstairs on the landing desk. Watch all three feeds. Listen before coming back down.',
@@ -48,11 +42,11 @@ export const texts = [
   ],
   [
     9,
-    'They came to my ward asking me to sign a return slip. I fell trying to get away.',
+    'Badri ward mein aaya tha. Bola, ek ko waapas de do. Uska haath chhudaate waqt giri thi.',
   ],
   [
     9,
-    'I knew which boy I brought home. I used to sit on the kitchen floor till you fell asleep.',
+    'Maine tujhe bola tha darwaaza pakadna ek khel hai. Tu saat saal ka tha. Baahar Neel tha. Use bachana mera kaam tha.',
   ],
   [
     9,
@@ -119,8 +113,8 @@ export function allowed(x, z, blocks) {
 }
 export const ending = {
   neel: [
-    'Hazri',
-    'We both got up. Just like that. Two sons arguing over who would carry a glass of tea.',
-    'On the way home I asked why he’d picked Neel. “You used to call me that through the floor.”',
+    'Saadhe nau',
+    '“Tu nau baje khaata hai?” Neel ne poochha. “Saadhe nau kar lega? Meri bus tab tak pahunch jaayegi.”',
+    '“Phone karega?”   “Missed call doonga. Balance kam hai, tu waapas kar liyo.”',
   ],
 }

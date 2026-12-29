@@ -9,7 +9,7 @@
 
 ---
 
-> Yeh browser game ki agli kahani ka draft hai. Abhi khelne waale version mein [Do Chammach](../../SCREENPLAY.md) hai. Yahan se aage poora raaz khulta hai. [Direction, research aur gameplay notes](DIRECTION.md) film ke baad padhein.
+> Yeh poori film ka pehla draft hai. Browser game ki nayi shuruaat aur badla hua aakhri scene [Lower Road](LOWER-ROAD.md) mein hain. Yahan se aage poora raaz khulta hai. [Direction, research aur gameplay notes](DIRECTION.md) film ke baad padhein.
 
 **Padhne ka tareeka** — Main Kabir hoon. Meri aankhon se ghar dikhega. **Tum** likha ho toh agla kaam tumhaare haath mein hai. Beech mein jo baatein sunai deti hain unke liye screen par chhote subtitles hain. Kahani mein ghadi raat bhar chalti hai. Neeche diye hue minute khelne ke hain.
 

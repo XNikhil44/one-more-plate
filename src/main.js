@@ -1,3 +1,5 @@
+import { rememberDoor } from './kundi'
+import { walk as startWalk } from './walk'
 import { braceState, resist, direction } from './pressure'
 import { houseRouter } from './route'
 import {
@@ -119,7 +121,7 @@ function preferences() {
 }
 function readout(ms) {
   if (!stats) return
-  const active = mode === 'play' || mode === 'camera'
+  const active = mode === 'lane' || mode === 'play' || mode === 'camera'
   $('stats').hidden = !active
   if (!active || document.hidden || ms <= 0 || lastMode !== mode) {
     frames = elapsedMs = 0
@@ -174,7 +176,7 @@ function measure(ms) {
     document.hidden ||
     ms < 1 ||
     ms > 1000 ||
-    !['play', 'camera'].includes(mode) ||
+    !['play', 'camera', 'lane'].includes(mode) ||
     scare
   )
     return
@@ -224,10 +226,6 @@ $('grain').style.backgroundImage =
       }
   }, 128).image.toDataURL() +
   ')'
-function title(t) {
-  cam.position.set(-1.5 + Math.sin(t * 0.21) * 0.048, 1.36, 2.22)
-  cam.lookAt(-0.63, 1.26, -0.57)
-}
 import { spoonMark, otherMark, lullaby, tapDish, cellarGoal } from './sitting'
 import { start, fx, toggle, utensil } from './sound'
 import {
@@ -712,7 +710,7 @@ function patchPanel(sequence = [], failed = false) {
               'line',
               'INCOMING   /   NO. 6',
               'From the bedroom',
-              '<p>“Did it work?”</p><p>I heard a spoon stir in a glass. Two little clinks. It was the sound Ma always made before she gave me my milk.</p><p>“Good. I can see the tap now. Keep your hand over the drain. That seal is all we’ve got.”</p><p>The tap began running in the next room.</p>',
+              '<p>“Hai tu?”</p><p>“Haan.” Dono chup rahe. Pehli baar mujhe phone rakhne ki jaldi nahi thi.</p><p>Tab hum dono ke beech koi teesra khaans diya.</p><p>“Good. I can see the tap now. Keep your hand over the drain. That seal is all we’ve got.”</p><p>The tap began running in the next room.</p>',
               [
                 [
                   'Put down the receiver',
@@ -948,7 +946,7 @@ function respond(a) {
       environment('rustle')
       next('store', 'box')
       say(
-        'Tea tins, receipts, her old reading glasses. Almost nothing weighed anything.',
+        'Kal subah ghar bik raha tha. Nani ki bachi hui saari cheezein ek dibbe mein aa gayin.',
       )
       break
     case 'store':
@@ -956,7 +954,7 @@ function respond(a) {
       props.packed = true
       next('cricket')
       say(
-        'Ma had packed a whole cake. The score was still tied when I left the bus stand.',
+        'Ma ka plaster abhi geela tha, phir bhi mere liye poora cake pack kar diya tha.',
       )
       break
     case 'cricket':
@@ -1020,7 +1018,7 @@ function respond(a) {
       props.served = true
       fx('plate')
       next('')
-      say('I finally sat down to eat.')
+      say('Maine phone ko gilaas se tika diya. Aadat thi.')
       break
     case 'clear':
       props.cleared = true
@@ -1036,9 +1034,9 @@ function respond(a) {
       next('leak')
       environment('scrape', -0.89)
       say(
-        'The water cleared two letters on my spoon. ' +
+        'Paani se do akshar saaf dikhne lage. ' +
           spoonMark(rite.spoon) +
-          '. Behind me, a second spoon scraped my empty plate.',
+          '. Peechhe kisi ne meri khaali plate mein chammach ghumaaya.',
         8,
       )
       break
@@ -1159,7 +1157,7 @@ function respond(a) {
         'photo',
         'IN THE BOX   /   1989',
         'Two ticket stubs',
-        '<p>Two journeys in seat 14, nine weeks apart. On the back of the first ticket Ma had written, “He slept all the way up.”</p><p>On the second, “This one cries at the bends, too.”</p><p>Between the tickets was a photograph of me in the kitchen. In the reflection of the oven door a second boy was holding the camera.</p>',
+        '<p>Do ticket. Nau hafton ka farq. Pehle par seat 14. Doosre par seat khaali thi. 14 yaatri ke naam ki jagah likha tha.</p><p>Ma ki likhaai mein, “Isko bhi mod pe ulti aati hai.”</p><p>Between the tickets was a photograph of me in the kitchen. In the reflection of the oven door a second boy was holding the camera.</p>',
         [
           [
             previewWatch ? 'Finish practice' : 'Put the tickets away',
@@ -1407,7 +1405,7 @@ function names(first = false, wrong = false) {
       'brother',
       '11:08 PM   /   REGISTER OF RETURNS',
       '“Neel.”',
-      '<p>He turned. “I thought you’d forgotten.” We held opposite ends of the photograph. We tore through the word RETURN, leaving both faces intact.</p><p>The iron grate fell between us. He pushed his spoon through. “Lift the kitchen latch and I can get out through the coal chute.” “Put both spoons on one plate. They count the plates, Kabir.”</p><p>' +
+      '<p>“Seedhiyan tune banaayi thi?”</p><p>Neel hansa. “Tera ghar tha. Mere liye andar aane ka raasta hi nahi tha.”</p><p>Humne photo ke dono kone pakde. Beech mein sirf RETURN phata.</p><p>The iron grate fell between us. He pushed his spoon through. “Lift the kitchen latch and I can get out through the coal chute.” “Put both spoons on one plate. They count the plates, Kabir.”</p><p>' +
         (ink
           ? 'My name was still wet on the receipt. I could wash it off in the kitchen.'
           : 'The kitchen eye bled through the receipt. The debt was theirs.') +
@@ -1569,6 +1567,46 @@ function rescueTick(dt) {
   if (pressure === 1) {
     meter('', 0)
     environment('crash')
+    memory = rememberDoor(scene, doors[0])
+    boy.visible = false
+    keys.clear()
+    torch.intensity = 0
+    set('focus', '')
+    set('watcher', '')
+    $('keys').hidden = true
+    $('cross').hidden = true
+    $('hunt').hidden = true
+  }
+}
+let memory = null
+function replayDoor(dt) {
+  const done = memory.draw(dt, cam, still, (brace, shock, line, ready) => {
+    const motion = { brace, shock, sway: 0, gait: 0, kick: 0, holding: 0 }
+    set('time', 'JULY 1995    /    NANI’S ROOM')
+    set(
+      'task',
+      !brace
+        ? ''
+        : ready
+          ? 'Release Space or press E to let him in.'
+          : 'Hold Space. Listen to the door.',
+    )
+    say(line)
+    home.update(t, dt, step, 0, 0, false, {
+      ...props,
+      viewerX: -4.86,
+      viewerZ: 1.85,
+      viewYaw: -pi / 2,
+      pushDoor: 0,
+      motion,
+      shadow: false,
+    })
+    drawWorld(scene)
+    drawHeld(renderer, '', cam.aspect, dt, 0, t, motion)
+  })
+  if (done) {
+    memory = null
+    $('cross').hidden = false
     startEscape(true)
   }
 }
@@ -1582,8 +1620,8 @@ function hospitalReturn() {
   popup(
     'hospital',
     '20 JULY 2008   /   5:12 AM',
-    'The empty space',
-    '<p>“One without sugar. Did I tell the chaiwala?”</p><p>“Usne bola tha.” Ma looked past me. Neel was counting coins. “Meri chai ka main de doonga.”</p><p>Ma slid the glasses apart. “Meri kaun laayega?”</p>',
+    'Ward 3',
+    '<p>Ma ke plaster pe maine neele pen se ghar banaaya. Neel ne mere haath se pen le liya. Doosri taraf ek aur darwaaza bana diya.</p><p>“Kundi?” Ma ne poochha.</p><p>Neel ne dhakkan waapas laga diya.</p><p>Chai waala cake ka aakhri tukda kaatne laga. “Bhaiya, rehne do. Do chammach de do.”</p>',
     [
       [
         'Bring Ma her tea',
@@ -1685,7 +1723,7 @@ function startEscape(fromHatch = false) {
   if (neel) neel.visible = false
   fx('knock')
   say(
-    'Neel passed me the key through the grate. “Bhaag!”  Shift to run. E at the door.',
+    'Neel ne jaali se chaabi di. “Iss baar khol!”   Shift to run. E at the front door.',
     3.5,
   )
   save(9)
@@ -1816,6 +1854,7 @@ function upperGoal() {
   return !!highBeats[beat] || beat === 'exchange' || (step === 5 && seen !== 7)
 }
 function objective() {
+  if (memory) return 'Listen for two taps, then one. Release Space or press E.'
   if (step === 0 && area === 'house' && props.doorOpen)
     return 'Turn around and bolt the door.   [ E ]'
   if (high && beat === 'inspect')
@@ -2080,7 +2119,7 @@ function closeFeed() {
       next('inspect')
       landing = watchState()
       say(
-        'The last camera had no microphone. I could still hear the stairs.',
+        'Ritu   “Us camera mein mic nahi hai, Kabir. Seedhiyan tere peechhe baj rahi hain.”',
         3.3,
       )
     } else if (seen !== 7)
@@ -2506,7 +2545,7 @@ function help() {
     'help',
     'HOW TO PLAY',
     'Controls',
-    '<p>WASD to walk. Hold Shift to hurry. Use the mouse to look or drag if the cursor is free. P opens mouse sensitivity and reduced motion. F2 shows FPS. Arrow keys also turn and tilt. Hold Q for a closer look.</p><p>Aim the dot at an object and press E. Look down at low objects. Press M for Ma’s texts, J for ritual notes, H for a hint, F for the torch and P to pause.</p><p>Hold C to crouch and operate room doors quietly. Hold the right mouse button on a room door and drag down to open or up to close. Z and X lean around cover. Press G during the search to toss a coin where you aim. Hold R near the door or hatch to listen when prompted. CCTV is upstairs. Watch each feed until it clears. Switch with 1–3, then press E to exit. On the title screen F6 starts the hunt and F7 previews the cameras. In a hunt, R focuses on footsteps. Hold Space facing a closed door through three pushes to fend him off once. In the wardrobe, hold Space when the visitor gets close. Progress saves at key scenes if browser storage is available.</p>',
+    '<p>On Lower Road use E to talk, 1 or 2 to answer, M to check the drawing and Q to sip. Press H for a hint.</p><p>WASD to walk. Hold Shift to hurry. Use the mouse to look or drag if the cursor is free. P opens mouse sensitivity and reduced motion. F2 shows FPS. Arrow keys also turn and tilt. Hold Q for a closer look.</p><p>Aim the dot at an object and press E. Look down at low objects. Press M for Ma’s texts, J for ritual notes, H for a hint, F for the torch and P to pause.</p><p>Hold C to crouch and operate room doors quietly. Hold the right mouse button on a room door and drag down to open or up to close. Z and X lean around cover. Press G during the search to toss a coin where you aim. Hold R near the door or hatch to listen when prompted. CCTV is upstairs. Watch each feed until it clears. Switch with 1–3, then press E to exit. On the title screen F6 starts the hunt and F7 previews the cameras. In a hunt, R focuses on footsteps. Hold Space facing a closed door through three pushes to fend him off once. In the wardrobe, hold Space when the visitor gets close. Progress saves at key scenes if browser storage is available.</p>',
     [
       [
         'Back',
@@ -2596,7 +2635,7 @@ function messages() {
       'sms',
       'INBOX / 10:12 PM',
       'Ma',
-      '<p>I left the gate unlocked. It sticks in the rain.</p><p>Go straight up the path. Take the brass key out of your pocket before you get soaked.</p>',
+      '<p>Makaan chhe hai. Gate atakta hai, thoda utha lena.</p><p>14? Udhar toh deewar hai Kabu. Ritu ko phone laga.</p>',
       [['M   Close', resume]],
       'sms',
     )
@@ -2634,42 +2673,85 @@ function startGame() {
     localStorage.removeItem(backupKey)
   } catch {}
   spawn('yard', 0, 12.98, 0.11, 0.064)
-  $('hud').hidden = true
-  dawn()
-  popup(
-    'opening',
-    '20 JULY 2008    /    5:12 AM',
-    'Two glasses of tea',
-    '<p>Ma’s right wrist was in plaster. With her good hand she pushed a glass of tea towards the empty bench.</p><p>“One without sugar. Did I tell the chaiwala?”</p><p>“Usne bola tha.” He told him.</p><p>Behind me, a spoon struck glass.</p>',
-    [
-      [
-        'Seven hours earlier',
-        () => {
-          utensil('Cup')
-          popup(
-            'taxi',
-            '19 JULY 2008    /    KAIRI BEND',
-            'One night at Nani’s',
-            '<p>I was twenty when we sold my grandmother’s house. Ma had broken her wrist, so I went up alone to pack the last few boxes.</p><p>Jagat uncle switched the radio off to reverse. “Can’t see properly when it’s on,” he said. It was an old joke. We both laughed.</p><p>I had all night. I thought I’d listen to the end of the match.</p>',
-            [
-              [
-                'Step out of the taxi',
-                () => {
-                  $('hud').hidden = false
-                  resume()
-                  fx('taxi')
-                  say('One last night here.  [ W ]  Walk   ·   [ E ]  Use', 5)
-                },
-              ],
-            ],
-          )
-        },
-      ],
-    ],
-    'dawn',
+  resume()
+  environment('latch')
+  say(
+    'Darwaaze pe 14 tha. Saamne Nani ka ghar. Number 6. Peechhe mud ke dekha toh sadak thi.',
+    7,
   )
 }
-$('begin').onclick = startGame
+let street
+function lanePause() {
+  popup(
+    'streetPause',
+    'KAIRI BEND   /   10:11 PM',
+    'Lower Road',
+    '<p>WASD to walk. Look with the mouse or arrow keys. Press E to talk. 1 or 2 picks a reply. M opens the drawing. Q takes a sip. H gives a hint.</p>',
+    [
+      [
+        'Resume',
+        () => {
+          resume()
+          mode = 'lane'
+        },
+      ],
+      [
+        $('sound').textContent,
+        () => {
+          sound()
+          lanePause()
+        },
+      ],
+      [
+        'Graphics · ' + graphics,
+        () => {
+          quality()
+          lanePause()
+        },
+      ],
+      [
+        'Mouse · ' + Math.round(100 * sensitivity) + '%',
+        () => {
+          sensitivity =
+            sensitivities[
+              (sensitivities.indexOf(sensitivity) + 1) % sensitivities.length
+            ]
+          preferences()
+          lanePause()
+        },
+      ],
+      [
+        'Camera motion · ' + (still ? 'Reduced' : 'Normal'),
+        () => {
+          still = !still
+          preferences()
+          lanePause()
+        },
+      ],
+      ['Title screen', returnToTitle],
+    ],
+  )
+}
+function lane() {
+  if (!street)
+    street = startWalk({
+      keys,
+      lock,
+      unlock,
+      settings: () => still,
+      pause: lanePause,
+      begin() {
+        start()
+        mode = 'lane'
+      },
+      exit() {
+        street = null
+        startGame()
+      },
+    })
+  return street
+}
+$('begin').onclick = () => lane().start()
 function practiceHunt() {
   start()
   practicing = true
@@ -2751,7 +2833,7 @@ function tin(attempt = '') {
         'register',
         'COLLECTION RECEIPT    /    HOUSE 6',
         'Two slips, one name',
-        '<p>July 1989 — Kabir, age one. Lost in the flood.</p><p>September 1989 — Replacement collected. Mother’s note in blue ink.</p><p><i>He won’t sleep unless I leave the kitchen light on. I think I’ll keep him.</i></p><p>Yesterday — Original recovered. Return the loan.</p><p>There’s a brass key under the slips. Someone is turning a key in the front door.</p>',
+        '<p>July 1989 — Kabir, age one. Lost in the flood.</p><p>September 1989 — Replacement collected. Mother’s note in blue ink.</p><p><i>He won’t sleep unless I leave the kitchen light on. I think I’ll keep him.</i></p><p>19 July 1995 — Pehla bachcha mil gaya. Doosre ka number 14 tha.</p><p>22 July — Ma ne bola tha darwaaza rok ke dikha. Main jeet gaya. Neel ko rasoi waale le gaye.</p><p>Tonight — Return child 14.</p><p>There’s a brass key under the slips. Someone is turning a key in the front door.</p>',
         [['Take the key and hide', danger]],
         'paper',
       )
@@ -2925,7 +3007,10 @@ function interact() {
       props.served = true
       props.item = rite.spoon === 'bent' ? 'bent' : 'spoon'
       set('task', 'Dinner at Nani’s')
-      say('For a minute, it felt like she was still in the kitchen.', 3.2)
+      say(
+        'Nani phone pe poochhti thi, “Hai tu?” Main glass pe chammach baja deta tha.',
+        3.2,
+      )
       fx('plate')
       break
     case 4:
@@ -2934,7 +3019,7 @@ function interact() {
         'call',
         'LANDLINE    /    10:38 PM',
         '“Meri plate kahaan hai?”',
-        '<p>Where’s my plate?</p><p>I knew that little whistle between the front teeth. I heard it every time someone played a recording of me.</p><p>Three taps on the dining room window. Then the kitchen light went out.</p>',
+        '<p>“Bas phone mat kaatna.”</p><p>“Hai tu?” Maine glass pe chammach baja di. Udhar se do thaap. Phir ek.</p><p>“Woh doosra santra ab bhi fridge mein hai? Mera daant ab theek hai.”</p><p>Three taps on the dining room window. Then the kitchen light went out.</p>',
         [
           [
             'Hang up',
@@ -3112,7 +3197,7 @@ function finish(which) {
         : loss
           ? '11:12 PM    /    THE LAST RIDE'
           : '10:54 PM    /    BEDROOM'
-      : 'HAZRI   /   ' + (practicing ? 'FINALE PRACTICE' : duration()),
+      : 'KUNDI   /   ' + (practicing ? 'FINALE PRACTICE' : duration()),
   )
   set('desc', a + '\n\n' + b)
   $('desc').style.whiteSpace = 'pre-line'
@@ -3150,6 +3235,7 @@ function letGo() {
 $('world').addEventListener('contextmenu', (e) => e.preventDefault())
 document.addEventListener('mousedown', (e) => {
   if (
+    memory ||
     e.button !== 2 ||
     mode !== 'play' ||
     scare ||
@@ -3176,6 +3262,20 @@ function turn(a, b) {
   pitch = T.MathUtils.clamp(pitch - b, -1.29, 1.27)
 }
 document.addEventListener('mousemove', (e) => {
+  if (memory) return
+  if (mode === 'lane') {
+    if (
+      performance.now() >= ignoreUntil &&
+      (document.pointerLockElement || e.buttons === 1) &&
+      Math.abs(e.movementX) < 300 &&
+      Math.abs(e.movementY) < 230
+    )
+      street.turn(
+        e.movementX * 0.0023 * sensitivity,
+        e.movementY * 0.0023 * sensitivity,
+      )
+    return
+  }
   if (hand) {
     if (
       hand.forced ||
@@ -3210,7 +3310,11 @@ document.addEventListener('mousemove', (e) => {
     )
 })
 $('world').onclick = () => {
-  if (mode === 'play' && !document.pointerLockElement) lock()
+  if (
+    (mode === 'play' || (mode === 'lane' && $('laneChoice').hidden)) &&
+    !document.pointerLockElement
+  )
+    lock()
 }
 document.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase()
@@ -3223,6 +3327,16 @@ document.addEventListener('keydown', (e) => {
     preferences()
     return
   }
+  if (mode === 'lane') {
+    e.preventDefault()
+    return street.key(k)
+  }
+  if (
+    mode === 'modal' &&
+    shown === 'streetPause' &&
+    ['p', 'escape'].includes(k)
+  )
+    return $('sheet').querySelector('button').click()
   if (mode === 'title' && k === 'f6') {
     e.preventDefault()
     return $('practice').click()
@@ -3280,6 +3394,11 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (mode !== 'play') return
+  if (memory) {
+    if (k === 'e') memory.letIn()
+    if (k === 'escape' || k === 'p') pause()
+    return
+  }
   keys.add(k)
   if (k === 'j' && (rites[beat] || wires[beat]) && !transition && !scare)
     return journal()
@@ -3307,13 +3426,17 @@ document.addEventListener('keydown', (e) => {
     }
   }
 })
-document.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()))
+document.addEventListener('keyup', (e) => {
+  keys.delete(e.key.toLowerCase())
+  if (mode === 'play' && memory && e.key === ' ') memory.letIn()
+})
 window.onblur = () => {
   keys.clear()
   if (mode === 'camera') {
     closeFeed()
     unlock()
   }
+  if (mode === 'lane' && $('laneChoice').hidden) lanePause()
   if (mode === 'play') pause()
 }
 function aim() {
@@ -4230,12 +4353,19 @@ function frame(ms) {
   measure(ms - last)
   if (
     !document.hidden &&
-    (mode === 'play' ||
+    (mode === 'lane' ||
+      mode === 'play' ||
       mode === 'camera' ||
       (mode === 'modal' &&
-        !['pause', 'help', 'opening', 'practice', 'finale', 'preview'].includes(
-          shown,
-        )))
+        ![
+          'pause',
+          'streetPause',
+          'help',
+          'opening',
+          'practice',
+          'finale',
+          'preview',
+        ].includes(shown)))
   )
     played += Math.max(0, Math.min(1, (ms - last) / 1000))
   let dt = Math.min(0.1, Math.max(0, (ms - last) / 1000))
@@ -4247,9 +4377,13 @@ function frame(ms) {
     film(dt)
     return
   }
-  if (mode === 'title') {
-    title(t)
-  } else {
+  if (mode === 'title' || mode === 'lane') return lane().frame(renderer, dt, t)
+  if (street) {
+    street.dispose()
+    street = null
+  }
+  if (memory) return replayDoor(dt)
+  {
     if (t > nextStorm) {
       storm = 0.79
       fx('storm')
@@ -4276,7 +4410,7 @@ function frame(ms) {
         props.served = false
         next('clear')
         save(3)
-        say('I had the whole house to myself.', 3)
+        say('Aaj bhi baja diya. Phone lagaaya tak nahi tha.', 3)
       }
     }
     if (!scare) tickStory(dt)
@@ -4300,6 +4434,7 @@ function frame(ms) {
       ringAt = t + 3.2
     }
     if (!scare && beat === 'rescue') rescueTick(dt)
+    if (memory) return replayDoor(dt)
     if (!scare && (step === 7 || step === 8)) encounter(dt)
     if (step === 7 && !brace.locked)
       set('watcher', listeningForSteps() ? stepCaption() : '')

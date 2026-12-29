@@ -62,25 +62,22 @@ export const beats = {
 export const lines = [
   [
     'WINDOW   /   10:25 PM',
-    'The rain ran down the glass in two crooked lines. Nani and I used to bet a biscuit on which one would get there first.',
+    'Sheeshe pe do boondein. Nani hamesha chhoti waali pe biscuit lagaati thi.',
   ],
   [
     'RADIO   ·   SPORTS',
     '“Two needed off the last ball … and he’s hit it straight through the covers!”',
   ],
-  ['MA   ·   SMS', '“Did you save me the corner piece of the cake?”'],
-  ['KABIR', '“Obviously. I only ate the middle.”'],
-  [
-    'MA   ·   SMS',
-    '“Good. Sleep in my room tonight. I’ll get the first bus up.”',
-  ],
+  ['MA   ·   SMS', '“Cake ka kone waala piece rakha mere liye?”'],
+  ['KABIR', '“Poora beech kha liya. Chaar kone chhode hain.”'],
+  ['MA   ·   SMS', '“Achha. Tu kha le. Main line pe hoon.”'],
 ]
 export const whispers = [
-  ['MAN  /  PORCH', '“Light’s still on. Give him a minute.”'],
-  ['WOMAN  /  PORCH', '“You said it would be empty.”'],
-  ['MAN  /  PORCH', '“He’s eating. I can hear the spoon.”'],
-  ['WOMAN  /  PORCH', '“That’s not him. I can see him at the door.”'],
-  ['RIGHT AGAINST THE WOOD', '“Kabir. Move your ear.”'],
+  ['BADRI  /  PORCH', '“Sharda, chhatri neeche kar.”'],
+  ['WOBADRI  /  PORCH', '“Kha raha hai. Rehne de.”'],
+  ['BADRI  /  PORCH', '“Kha chuka. Chammach abhi bhi baj rahi hai.”'],
+  ['WOBADRI  /  PORCH', '“Kyunki woh toh idhar hai.”'],
+  ['RIGHT AGAINST THE WOOD', '“Kabir. Kaan hata.”'],
 ]
 export function volumePan(dx, dz, yaw) {
   const d = Math.hypot(dx, dz)
