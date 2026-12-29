@@ -547,66 +547,93 @@ article.dawn h2 {
   top: 69%;
 }
 
-#endings,
-#lastRide {
+#finale {
   color: #ffd3a4;
-  font-size: 1em;
 }
-#endings:hover,
-#lastRide:hover {
-  color: #ff9869;
-}
-#endings kbd {
-  margin-left: 0.4em;
+#finale kbd {
   border: 1px solid #ffd3a452;
-  padding: 0.08em 0.35em;
-  font: 0.7em monospace;
+  padding: 0.12em 0.4em;
+  font: 13px monospace;
 }
-article.gallery {
-  width: min(470px, 90vw);
-  background: linear-gradient(130deg, #211d17, #100e0c);
-}
-article.gallery p {
-  color: #cfbda7;
-  font-size: 0.95em;
-}
-article.gallery button:not(:last-child) {
-  display: block;
-  margin: 0;
-  padding: 0.85em 0.3em;
-  width: 100%;
-  border-bottom: 1px solid #efd2af38;
-  text-align: left;
-}
-article.gallery button:focus-visible {
-  outline: 1px solid #efaa75;
-}
-#signature {
-  color: #ffd3a4;
-}
-#signature:hover {
+#finale:hover {
   color: #ff9869;
 }
-#menu.preview {
-  justify-content: safe center;
-  gap: 1em;
+.examine {
+  text-align: center;
 }
-.preview footer,
-.preview .head {
+.inspect-tag {
+  width: min(82%, 340px);
+  aspect-ratio: 2.5;
+  perspective: 650px;
+  touch-action: none;
+  cursor: grab;
+  margin: 1.7em auto;
+}
+.inspect-tag:active {
+  cursor: grabbing;
+}
+.metal-tag {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.27s ease;
+}
+.metal-tag div {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  gap: 0.22em;
+  color: #291902;
+  backface-visibility: hidden;
+  box-shadow:
+    inset 0 0 0 4px #33200665,
+    inset 0 0 24px #35220e,
+    0 15px 32px #06030190;
+  background: linear-gradient(
+    113deg,
+    #846443,
+    #efd596 39%,
+    #aa7944 80%,
+    #e5b770
+  );
+  border: 3px ridge #bd9256;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.metal-tag strong {
+  font: bold clamp(18px, 3.8vh, 33px) Georgia;
+  letter-spacing: 0.13em;
+}
+.metal-tag small {
+  color: #46321c;
+  font-weight: bold;
+  font-size: 10px;
+}
+.metal-tag i {
+  font-size: 14px;
+}
+.metal-tag .reverse {
+  transform: rotateY(180deg);
+}
+.metal-tag canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.36s;
+}
+#menu.ward {
+  justify-content: safe center;
+}
+#menu.ward footer,
+#menu.ward .head {
   display: none;
 }
-.preview #desc {
-  font-size: clamp(16px, 2.4vh, 21px);
-  line-height: 1.42;
-}
-.preview h1 {
-  font-size: min(7vw, 9vh);
-  margin: 0.22em 0;
-}
-.preview button:not(#begin) {
-  display: inline-block;
-  font: 15px monospace;
-  margin-right: 1.25em;
+#menu.ward #desc {
+  font-size: clamp(15px, 2.6vh, 22px);
+  line-height: 1.4;
 }
 @media (max-height: 565px) {
   #menu {

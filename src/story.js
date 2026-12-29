@@ -20,7 +20,7 @@ export const tasks = [
   'Open the cash tin beside the book.',
   'Hide in the wooden wardrobe!',
   'Stay quiet.',
-  'Leave through the front door or serve the second plate.',
+  'Find the kitchen hatch and bring him home.',
 ]
 export const texts = [
   [
@@ -100,7 +100,7 @@ export const labels = [
   'Try the combination',
   'Get inside',
   '',
-  'Leave the house',
+  'Check the lock',
 ]
 export const code = '213'
 export function allowed(x, z, blocks) {
@@ -121,34 +121,7 @@ export function allowed(x, z, blocks) {
 export const ending = {
   neel: [
     'Hazri',
-    'I called him Neel. For the first time he turned around without checking who else was in the room. At the hospital he told the chaiwala, “I’ll pay for my own tea.”',
-    'Ma slid the two glasses apart with her good hand. “Meri kaun laayega?” Who’s getting mine? We both got up.',
-  ],
-  release: [
-    'No balance due',
-    'The driver reached over and turned the heater up. A voice in the back seat, my voice without the whistle, said, “Can we go home now?”',
-    'At dawn Ma put both glasses on the sill. The empty bench creaked and sank an inch. She smiled. “Aaram se baith, beta.”',
-  ],
-  door: [
-    'The last bus',
-    'Ma recognised me the moment I stepped into the ward. She never asked me to prove a thing. We caught the six o’clock bus out of Kairi Bend.',
-    'Three rows behind us, a boy was trying to sleep. Ma moved her bag off the empty seat beside her. She kept her hand there until the last stop.',
-  ],
-  second: [
-    'A seat for both of us',
-    'I looked back through the taxi window. A cook at the gate crossed out “return” and wrote “two mouths”. The other boy waved with half a roti still in his hand.',
-    'My phone buzzed. Ma again. “Kabir, why is there a third plate outside my ward?”',
+    'We both got up. Just like that. Two sons arguing over who would carry a glass of tea.',
+    'On the way home I asked why he’d picked Neel. “You used to call me that through the floor.”',
   ],
 }
-
-// This order is shared by the gallery hotkeys and the story ending cards.
-export const finaleRoutes = [
-  ['door', 'I', 'Take the slips upstairs and try the front door.'],
-  ['second', 'II', 'Take the slips upstairs and serve the second plate.'],
-  ['release', 'III', 'Tear both slips together at the cellar ledger.'],
-  [
-    'neel',
-    'IV',
-    'Lift the bedside drawer lining, sign with the kitchen eye, then call him Neel at the ledger.',
-  ],
-]

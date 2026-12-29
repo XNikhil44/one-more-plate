@@ -1,3 +1,5 @@
+import { grip, afterLedger, restoreFinale, raiseAlarm } from './hazri'
+import { examineBadge } from './evidence'
 import { hospital } from './dawn'
 import { filmStack } from './film'
 import { skyLight } from './lighting'
@@ -31,6 +33,8 @@ import {
 } from './threshold'
 import {
   createDoors,
+  dragAngle,
+  leanOffset,
   leaf,
   gap,
   cuts,
@@ -40,7 +44,7 @@ import {
   footRange,
 } from './stealth'
 import { firstPerson } from './held'
-import { animateVisitor } from './visitor'
+import { animateVisitor, visitor } from './visitor'
 import {
   beats,
   lines,
@@ -128,8 +132,12 @@ function resize() {
 }
 window.onresize = () => {
   resize()
-  if (shown === 'opening' || $('menu').classList.contains('ward'))
-    dawn(endingChoice)
+  if (
+    shown === 'opening' ||
+    shown === 'hospital' ||
+    $('menu').classList.contains('ward')
+  )
+    dawn('neel', mode === 'end' ? 1 : 0)
 }
 resize()
 const home = house(scene)
@@ -147,14 +155,7 @@ function title(t) {
   cam.position.set(-1.5 + Math.sin(t * 0.21) * 0.048, 1.36, 2.22)
   cam.lookAt(-0.63, 1.26, -0.57)
 }
-import {
-  spoonMark,
-  otherMark,
-  canName,
-  lullaby,
-  tapDish,
-  cellarGoal,
-} from './sitting'
+import { spoonMark, otherMark, lullaby, tapDish, cellarGoal } from './sitting'
 import { start, fx, toggle, utensil } from './sound'
 import {
   times,
@@ -166,7 +167,6 @@ import {
   allowed,
   code,
   ending,
-  finaleRoutes,
 } from './story'
 const { boy, blocks } = home,
   pi = Math.PI,
@@ -178,6 +178,8 @@ torch.shadow.normalBias = 0.015
 torch.shadow.camera.near = 0.14
 renderer.shadowMap.type = T.PCFShadowMap
 scene.add(torch, torch.target)
+let hand = null,
+  lean = 0
 let mode = 'title',
   step = 0,
   yaw = pi,
@@ -294,7 +296,8 @@ function walkThrough() {
     opened = false
     runTime = 0
     refresh()
-    say('The cab! Open the gate and get in!', 2.5)
+    joinAtGate()
+    say('NEEL  /  “I’ll lift the iron bar. You turn the key!”', 2.5)
   } else {
     opened = true
     arrived = 12
@@ -343,7 +346,6 @@ let beat = '',
   cueTime = 0,
   scare = null,
   transition = null,
-  endingChoice = '',
   runTime = 0,
   loss = false,
   travel = 0,
@@ -375,6 +377,7 @@ function footAtWorld(a, b, material = 'wood', gain = 1) {
 }
 function surprise(kind) {
   if (scare) return
+  letGo()
   scare = { kind, left: kind === 'caught' ? 0.85 : 0.67 }
   set('focus', '')
   say('')
@@ -842,8 +845,12 @@ function respond(a) {
       say('Hold E. The key is sticking!', 1.4)
     } else if (area === 'yard' && a === 'taxi' && opened) {
       fx('taxi')
-      finish(endingChoice)
+      hospitalReturn()
     }
+    return true
+  }
+  if (beat === 'rescue' && a === 'phone') {
+    ringExtension()
     return true
   }
   if (a !== action()) return true
@@ -1093,8 +1100,16 @@ function respond(a) {
         say('“Three. Thank you.” His voice was right behind my ear.', 5)
       })
       break
-    case 'key':
-      startEscape()
+    case 'washName':
+      say('Keep holding E. The ink is dissolving.', 1.7)
+      break
+    case 'place':
+      fx('plate')
+      props.flicker = 1.4
+      startRescue()
+      break
+    case 'rescue':
+      say('Hold E to lift. Crouch to keep it quiet.', 1.6)
       break
   }
   return true
@@ -1111,6 +1126,21 @@ function tickStory(dt) {
       fn()
     }
     return
+  }
+  if (beat === 'washName') {
+    const wet = focus === 'sink' && keys.has('e')
+    if (wet && !props.tap) environment('splash')
+    props.tap = wet
+    pressure = grip(pressure, wet, dt, 1.7)
+    meter('RINSE THE RECEIPT', pressure)
+    if (pressure === 1) {
+      pressure = 0
+      props.tap = false
+      meter('', 0)
+      next('place', 'spoon')
+      save(9)
+      say('The red line came off my wrist. Both spoons were warm.')
+    }
   }
   if (wires[beat]) sweepRoom(dt)
   if (beat === 'witness') listenCount(dt)
@@ -1236,30 +1266,270 @@ function endRest() {
     'The lights across the valley were going out one at a time. Dinner first.',
   )
 }
-function choose(which) {
-  endingChoice = which
-  if (area === 'cellar') spawn('house', 4.82, -1.35, Math.PI / 2, -0.04)
-  next('key', which === 'release' ? 'paper' : '')
-  save(9)
-  fx('sms')
+// A shared room, two names. Both boys have to be accounted for.
+let pressure = 0,
+  bellAt = 0,
+  bellUntil = 0,
+  nextBell = 0
+function names(first = false, wrong = false) {
+  const ink = rite.signature === 'kabir'
+  const call = (name) => {
+    if (!first && name === 'Kabir') {
+      utensil('Cup')
+      return names(true)
+    }
+    if (!first || name !== 'Neel') {
+      fx('knock')
+      return names(false, true)
+    }
+    rite.ledger = true
+    environment('scrape')
+    popup(
+      'brother',
+      '11:08 PM   /   REGISTER OF RETURNS',
+      '“Neel.”',
+      '<p>He turned. “I thought you’d forgotten.” We held opposite ends of the photograph. We tore through the word RETURN, leaving both faces intact.</p><p>The iron grate fell between us. He pushed his spoon through. “Lift the kitchen latch and I can get out through the coal chute.” “Put both spoons on one plate. They count the plates, Kabir.”</p><p>' +
+        (ink
+          ? 'My name was still wet on the receipt. I could wash it off in the kitchen.'
+          : 'The kitchen eye bled through the receipt. The debt was theirs.') +
+        '</p>',
+      [
+        [
+          'Climb out with both spoons',
+          () => backFromCellar(afterLedger(rite.signature)),
+        ],
+      ],
+    )
+  }
   popup(
-    'cab',
-    '11:12 PM   /   UNKNOWN NUMBER',
-    'The driver',
-    '<p>“Your mum paid for the ride back. I’m at the gate. Don’t stop for anyone in a mask.”</p><p>' +
-      {
-        neel: '“Neel.” His shoulders dropped. He turned around. “Say your own name now. Quickly.” I said Kabir. Two separate voices. Then the front latch rattled.',
-        release:
-          'The boy passed me both halves of the receipt. “I’ll keep them downstairs.”',
-        door: 'The door opened an inch. A loop of red wire ran from the latch to the kitchen.',
-        second:
-          'He broke the roti in two and gave me the bigger half. Then he shoved my chair back. “They saw us both. Go.”',
-      }[which] +
-      '</p><p>I needed the gate key on the TV stand. Once I picked it up I’d have to run.</p>',
-    [['Find the key', resume]],
+    'names',
+    'NIGHT KITCHEN   /   ATTENDANCE',
+    'Two boys in one photograph',
+    '<p>Ma had an arm around each of us. On the back she had crossed out RETURNED and written BROTHERS.</p><p>' +
+      (wrong
+        ? 'Both receipts went blank. Say your own name first.'
+        : first
+          ? '“Kabir.” My name stayed on the paper. Behind the grate he whispered, “And when I’m facing away, what will you call me?”'
+          : 'The boy faced the wall. The clerk outside began to count. Who answers first?') +
+      '</p>',
+    [
+      ['Kabir', () => call('Kabir')],
+      ['Neel', () => call('Neel')],
+    ],
+    'paper',
   )
 }
-function startEscape() {
+function backFromCellar(stage) {
+  step = 9
+  rite.ledger = true
+  pressure = 0
+  props.tap = false
+  props.pastWindow = true
+  spawn('house', 4.79, -1.73, stage === 'washName' ? 0 : pi / 2, -0.27)
+  next(stage, stage === 'washName' ? 'paper' : 'spoon')
+  save(9)
+  resume()
+}
+function startRescue(retry = false) {
+  pressure = bellAt = bellUntil = nextBell = 0
+  props.lift = 0
+  props.paired = true
+  props.escape = false
+  props.doorOpen = false
+  scare = transition = null
+  resetHunter()
+  $('menu').hidden = true
+  $('hud').hidden = false
+  if (retry) {
+    for (const d of doors) d.angle = d.target = 1.53
+    spawn('house', 0.47, 1.36, -1.59, -0.08)
+  }
+  torchOn = false
+  boy.visible = true
+  boy.position.set(6.46, 0, -1.35)
+  boy.rotation.y = -pi / 2
+  next('rescue')
+  save(9)
+  resume()
+  say(
+    'A cook was guarding the hatch. The red phone could ring the bedroom extension.',
+    6,
+  )
+}
+function ringExtension() {
+  if (bellAt || t < bellUntil) return say('The line was busy.', 1.6)
+  bellAt = t + 2.4
+  environment('latch')
+  say('Two seconds before the bedroom rings. Crouch beside the front door.', 3)
+}
+function meter(label, f) {
+  $('listening').hidden = f <= 0
+  set('listenLabel', label)
+  $('listenFill').style.width = f * 100 + '%'
+}
+function rescueTick(dt) {
+  const p = boy.position
+  const range = Math.hypot(p.x - x, p.z - z)
+  if (bellAt && t >= bellAt) {
+    bellAt = 0
+    bellUntil = t + 16
+    nextBell = 0
+  }
+  if (t < bellUntil && t >= nextBell) {
+    nextBell = t + 2.4
+    environment('extension', volumePan(-5.65 - x, 1.84 - z, yaw).pan)
+    if (!lastKnown) {
+      noise = { x: -5.65, z: 1.84, until: bellUntil }
+      replan = 0
+    }
+  }
+  const facing =
+    (Math.sin(boy.rotation.y) * (x - p.x) +
+      Math.cos(boy.rotation.y) * (z - p.z)) /
+    Math.max(0.001, range)
+  const distracted =
+    t < bellUntil && !torchOn && range > (low > 0.55 ? 1.85 : 3.1)
+  const seen =
+    !distracted &&
+    inView(
+      range,
+      facing,
+      !visiblePath(p.x, p.z, x, z, low > 0.55),
+      low > 0.55,
+      torchOn,
+    )
+  notice = raiseAlarm(range, seen, low > 0.55, torchOn, notice, dt)
+  if (seen && notice > 0.74) {
+    if (!lastKnown) {
+      fx('breath')
+      replan = 0
+    }
+    lastKnown = [x, z]
+    alertUntil = t + 2.2
+    noise = null
+  } else if (t > alertUntil) lastKnown = null
+  if (noise && noise.until < t) noise = null
+  const dest = lastKnown || (noise ? [noise.x, noise.z] : [6.46, -1.35])
+  const distance = Math.hypot(p.x - dest[0], p.z - dest[1])
+  if (distance > 0.26)
+    track(boy, dt, lastKnown ? 2.8 : noise ? 1.92 : 1.03, ...dest)
+  else {
+    boy.rotation.y = shortTurn(boy.rotation.y, noise ? pi : -pi / 2, 3, dt)
+    animateVisitor(boy, dt, t, 0, Math.sin(t * 1.7) * 0.51)
+  }
+  if (scare) return
+  if (range < 0.8 && visiblePath(p.x, p.z, x, z, false))
+    return surprise('caught')
+  const listening = keys.has('r')
+  const room = p.x > 3.8 ? 'KITCHEN' : p.x < -3.8 ? 'BEDROOM' : 'DINING ROOM'
+  set(
+    'watcher',
+    lastKnown
+      ? 'HE SAW YOU'
+      : listening
+        ? 'FOOTSTEPS   /   ' + room
+        : noise
+          ? 'HE HEARD SOMETHING'
+          : notice > 0.15
+            ? 'KEEP LOW'
+            : '',
+  )
+  const pulling = keys.has('e') && focus === 'hatch'
+  if (pulling && pressure === 0) {
+    environment('hinge')
+    soundAt(x, z, keys.has('c') ? 1.7 : 5)
+  }
+  pressure = grip(pressure, pulling, dt, 1.65)
+  props.lift = pressure
+  meter('LIFT THE GRATE   /   KEEP HOLDING', pressure)
+  if (pressure === 1) {
+    meter('', 0)
+    environment('crash')
+    startEscape(true)
+  }
+}
+function hospitalReturn() {
+  score('')
+  next('tea')
+  save(9)
+  $('hud').hidden = true
+  $('listening').hidden = true
+  dawn('neel')
+  popup(
+    'hospital',
+    '20 JULY 2008   /   5:12 AM',
+    'The empty space',
+    '<p>“One without sugar. Did I tell the chaiwala?”</p><p>“Usne bola tha.” Ma looked past me. Neel was counting coins. “Meri chai ka main de doonga.”</p><p>Ma slid the glasses apart. “Meri kaun laayega?”</p>',
+    [
+      [
+        'Bring Ma her tea',
+        () => {
+          if (shown !== 'hospital') return
+          shown = 'serving'
+          $('overlay').hidden = true
+          utensil('Cup')
+          const began = performance.now()
+          function pour(now) {
+            const f = Math.min(1, Math.max(0, (now - began) / 1050))
+            dawn('neel', f * f * (3 - 2 * f))
+            if (f < 1) requestAnimationFrame(pour)
+            else finish('neel')
+          }
+          requestAnimationFrame(pour)
+        },
+      ],
+    ],
+    'dawn',
+  )
+}
+// Neel gets out through the coal chute and reaches the other side
+// of the latch. He stays off the player's line through the opening.
+let neel, routeOut, gateHand
+function joinAtGate() {
+  if (!neel) {
+    neel = visitor(true)
+    neel.scale.setScalar(0.958)
+    gateHand = neel.getObjectByName('arm-1')
+    outside.scene.add(neel)
+  }
+  neel.visible = true
+  neel.position.set(2.84, 0, 3.4)
+  neel.rotation.y = -1.1
+  routeOut = [
+    [1.36, 4.08],
+    [0.68, 7.48],
+    [0.56, 8.45],
+  ]
+}
+function escort(dt) {
+  const p = neel.position
+  const { heading, travelled } = followRoute(
+    p,
+    routeOut,
+    dt * (opened ? 3.6 : 3.92),
+  )
+  const ready = !routeOut.length && !opened
+  if (heading !== undefined || ready)
+    neel.rotation.y = shortTurn(neel.rotation.y, heading ?? -0.57, 13, dt)
+  if (
+    animateVisitor(
+      neel,
+      dt,
+      t,
+      travelled / Math.max(0.001, dt),
+      ready ? -0.38 : 0,
+      0,
+    )
+  )
+    footAtWorld(p.x, p.z, 'gravel', 0.59)
+  if (ready) {
+    gateHand.rotation.x = -1.36 - latch * 0.17
+    gateHand.rotation.z = -0.12
+  }
+  if (!routeOut.length && opened) neel.visible = false
+  return ready
+}
+function startEscape(fromHatch = false) {
   latch = 0
   step = 9
   $('keys').hidden = false
@@ -1277,15 +1547,23 @@ function startEscape() {
   for (const d of doors) {
     d.target = 1.53
   }
-  spawn('house', -1.12, 2.74, -1.96, -0.08)
+  props.paired = true
+  props.lift = 1
+  if (!fromHatch) spawn('house', 4.79, -1.73, pi / 2, -0.09)
+  keys.clear()
+  torchOn = false
   next('run', 'key')
   runTime = 0
   boy.visible = true
-  boy.position.set(-5.24, 0, 1.87)
+  if (!fromHatch) boy.position.set(-5.24, 0, 1.87)
   boy.rotation.y = Math.PI / 2
   runner.visible = false
+  if (neel) neel.visible = false
   fx('knock')
-  say('SHIFT to run. E at the front door!', 2.15)
+  say(
+    'Neel passed me the key through the grate. “Bhaag!”  Shift to run. E at the door.',
+    3.5,
+  )
   save(9)
   resume()
 }
@@ -1296,24 +1574,28 @@ function chase(dt) {
     beatAt = t + 0.53
   }
   if (area === 'house') {
-    if (runTime > 0.8) track(boy, dt, 2.24, x, z)
+    if (runTime > 2.5) track(boy, dt, 2.24, x, z)
   } else {
+    const ready = escort(dt)
     if (!opened) {
       const engaged = keys.has('e') && focus === 'gate'
       const old = latch
-      latch = turnKey(latch, engaged, dt)
+      latch = Math.min(ready ? 1 : 0.48, turnKey(latch, engaged, dt))
       if (engaged && Math.floor(old * 4) !== Math.floor(latch * 4))
         environment('latch')
       $('listening').hidden = latch <= 0
       set(
         'listenLabel',
-        endingChoice === 'neel'
-          ? 'NEEL  /  “LIFT IT A LITTLE.”'
-          : 'TURNING THE GATE KEY',
+        ready ? 'NEEL  /  “NOW. KEEP TURNING!”' : 'WAIT FOR NEEL   /   HOLD E',
       )
       $('listenFill').style.width = latch * 100 + '%'
       if (latch >= 1) {
         opened = true
+        routeOut = [
+          [0.41, 9.83],
+          [0.32, 10.42],
+          [-1.71, 11.43],
+        ]
         $('listening').hidden = true
         fx('gate')
         refresh()
@@ -1351,7 +1633,7 @@ function chase(dt) {
 
 const backupKey = 'omp.v3.checkpoint'
 function returnToTitle() {
-  if (location.hash === '#endings') location.hash = ''
+  if (['#endings', '#finale'].includes(location.hash)) location.hash = ''
   location.reload()
 }
 $('titleReturn').onclick = returnToTitle
@@ -1368,7 +1650,7 @@ function save(n) {
         beat,
         area,
         extinguished,
-        endingChoice,
+
         rite,
         played,
       }),
@@ -1382,6 +1664,8 @@ function load() {
   } catch {}
 }
 function spawn(where, a, b, angle = 0, tilt = -0.07) {
+  letGo()
+  lean = 0
   vx = vz = low = strafe = gait = 0
   high = false
   crossed = false
@@ -1436,6 +1720,8 @@ function objective() {
     )
   if (step === 7)
     return 'Stay unseen until the phone rings, or hide in the wardrobe.'
+  if (beat === 'rescue')
+    return 'Hold E at the kitchen hatch. Use the red phone to draw him away.'
   if (beat === 'run')
     return area === 'house'
       ? 'Run to the front door!'
@@ -1464,10 +1750,7 @@ function objective() {
           ' / 3'
   if (step === 5 && seen !== 7)
     return 'Check the CCTV monitor beside the front door.'
-  if (step === 9)
-    return rite.ledger
-      ? 'Leave by the front door, serve him at the table or return to the ledger.'
-      : 'Use the brass key on the hatch in the kitchen floor.'
+  if (step === 9) return 'Use the brass key on the hatch in the kitchen floor.'
   return tasks[step]
 }
 function action() {
@@ -1480,7 +1763,7 @@ function action() {
     const goal = cellarGoal(rite, extinguished)
     return goal === 'candles' ? sequence[extinguished] : goal
   }
-  if (step === 9 && !rite.ledger) return 'hatch'
+  if (step === 9) return 'hatch'
   return step === 5 && seen !== 7 ? 'monitor' : actions[step]
 }
 function refresh() {
@@ -1516,7 +1799,7 @@ function refresh() {
         : step === 6 && (rites[beat] || rite.signature)
           ? 'THE SECOND SITTING   /   ' +
             (rite.notes.length ? '10:52 PM' : '10:49 PM')
-          : beat === 'run' || beat === 'key'
+          : beat === 'run' || beat === 'rescue'
             ? 'KAIRI BEND   /   11:12 PM'
             : restTime
               ? 'NO. 6   /   10:25 PM'
@@ -1527,7 +1810,9 @@ function refresh() {
                   : 'NO. 6    /    ' + times[step] + ' PM',
   )
   set('task', objective())
-  $('hunt').hidden = step !== 7
+  $('hunt').hidden = step !== 7 && beat !== 'rescue'
+  if (beat === 'rescue')
+    set('hunt', 'C  Sneak     R  Listen     G  Coin  × ' + coinsLeft())
   if (step === 7)
     set('hunt', '[ C ] Sneak     [ G ] Toss coin  × ' + coinsLeft())
   set('focus', '')
@@ -1561,6 +1846,7 @@ function canWalk(a, b) {
     Math.abs(b + 1.55) < 0.57 &&
     a >= -9.47 &&
     step !== 7 &&
+    beat !== 'rescue' &&
     beat !== 'run'
   )
     return true
@@ -1772,11 +2058,7 @@ function cellarAction(k) {
     spawn('house', 4.79, -1.73, pi, -0.59)
     fx('gate')
     save(9)
-    say(
-      rite.ledger
-        ? 'There was still time to serve him. Or I could go alone.'
-        : 'The cellar key was still in my hand.',
-    )
+    say('The cellar key was still in my hand.')
     return
   }
   if (!rite.jar)
@@ -1801,32 +2083,7 @@ function cellarAction(k) {
         [['Close', resume]],
         'paper',
       )
-    rite.ledger = true
-    save(9)
-    popup(
-      'release',
-      '19 JULY 1989   /   COPY 02',
-      'No balance due',
-      '<p>One photograph cut down the middle. I put the halves together. Two boys in identical sweaters. Ma had an arm around each of us.</p><p>On the back, Ma had crossed out RETURNED and written BROTHERS.</p><p>He stood facing the wall. “When I’m facing away, what will you call me?”</p>',
-      [
-        [
-          'Tear the slips together',
-          () => {
-            $('overlay').hidden = true
-            choose('release')
-          },
-        ],
-        ...(canName(rite) ? [['Call him Neel', () => choose('neel')]] : []),
-        [
-          'Take them back upstairs',
-          () => {
-            cellarAction('stairs')
-            resume()
-          },
-        ],
-      ],
-      'paper',
-    )
+    examineBadge(popup, environment, () => names(), rite.tag)
     return
   }
   const next = snuff(extinguished, k)
@@ -1866,11 +2123,16 @@ function continueGame() {
   props.cleared = data.step >= 5
   props.packed = data.step >= 3
   props.tracks = data.step >= 5
-  endingChoice = data.endingChoice || ''
-  if (data.beat === 'run' && endingChoice) return startEscape()
-  if (data.step === 9 && data.beat === 'key') {
-    beat = 'key'
-    props.item = endingChoice === 'release' ? 'paper' : ''
+  const finaleStep = restoreFinale(data)
+  if (finaleStep) {
+    step = 9
+    props.pastWindow = true
+    for (const d of doors) d.angle = d.target = 1.53
+    if (finaleStep === 'tea') return hospitalReturn()
+    if (finaleStep === 'rescue') return startRescue(true)
+    if (finaleStep === 'run') return startEscape()
+    if (finaleStep === 'ledger') return enterLedger()
+    return backFromCellar(finaleStep)
   }
   if (data.step === 5 && data.beat === 'inspect') beat = 'inspect'
   if (data.step === 3) {
@@ -1917,7 +2179,7 @@ function continueGame() {
     extinguished = rite.song
       ? Math.min(3, Math.max(0, data.extinguished || 0))
       : 0
-    if (data.area === 'cellar' && !endingChoice) {
+    if (data.area === 'cellar') {
       spawn('cellar', 0, 2.65, 0, -0.13)
       progress(9)
       unread = false
@@ -1974,6 +2236,7 @@ function resume() {
   lock()
 }
 function popup(type, tag, title, html, buttons, style = '') {
+  letGo()
   keys.clear()
   shown = type
   mode = 'modal'
@@ -1996,7 +2259,7 @@ function help() {
     'help',
     'HOW TO PLAY',
     'Controls',
-    '<p>WASD to walk. Hold Shift to hurry. Use the mouse to look or drag if the cursor is free. Arrow keys also turn and tilt. Hold Q for a closer look.</p><p>Aim the dot at an object and press E. Look down at low objects. Press M for Ma’s texts, J for ritual notes, H for a hint, F for the torch and P to pause.</p><p>Hold C to crouch and operate room doors quietly. Press G during the search to toss a coin where you aim. Hold R near the door or hatch to listen when prompted. CCTV uses 1–3 to switch channels and E to exit. In the wardrobe, hold Space when the visitor gets close. Progress saves at key scenes if browser storage is available.</p>',
+    '<p>WASD to walk. Hold Shift to hurry. Use the mouse to look or drag if the cursor is free. Arrow keys also turn and tilt. Hold Q for a closer look.</p><p>Aim the dot at an object and press E. Look down at low objects. Press M for Ma’s texts, J for ritual notes, H for a hint, F for the torch and P to pause.</p><p>Hold C to crouch and operate room doors quietly. Hold the right mouse button on a room door and drag down to open or up to close. Z and X lean around cover. Press G during the search to toss a coin where you aim. Hold R near the door or hatch to listen when prompted. CCTV uses 1–3 to switch channels and E to exit. In the wardrobe, hold Space when the visitor gets close. Progress saves at key scenes if browser storage is available.</p>',
     [
       [
         'Back',
@@ -2080,9 +2343,9 @@ function messages() {
   $('sheet').scrollTop = $('sheet').scrollHeight
 }
 let ward
-function dawn(ending) {
+function dawn(ending, serve = 0) {
   ward ??= hospital()
-  ward(renderer, cam.aspect, ending)
+  ward(renderer, cam.aspect, ending, serve)
 }
 function startGame() {
   start()
@@ -2324,14 +2587,8 @@ function interact() {
     return say(
       'The monitor beside the front door had started buzzing. I had to check it first.',
     )
-  if (step === 9 && (a === 'door' || a === 'second')) {
-    if (!rite.ledger)
-      return say(
-        'I had to check the kitchen hatch first. Ma was trying to tell me something.',
-      )
-    choose(a)
-    return
-  }
+  if (step === 9 && a === 'door')
+    return say('The little key fitted the kitchen hatch. I had to find him.')
   if (a === 'book' && [5, 6, 9].includes(step)) {
     readBook()
     return
@@ -2438,153 +2695,193 @@ function interact() {
       break
   }
 }
-// A shortcut starts only from the title or another preview. The hunt's
-// no-save flag protects the whole escape, including failure and retry.
-let previewing = false
-let previewSignature = 'eye'
-let galleryOrigin = 'title'
-function closeGallery() {
-  mode = galleryOrigin
-  shown = ''
-  $('overlay').hidden = true
-  $('endings').focus()
+function enterLedger() {
+  Object.assign(rite, { jar: true, song: true, ledger: false })
+  extinguished = 3
+  step = 9
+  seen = 7
+  visited = true
+  props.packed =
+    props.tracks =
+    props.cleared =
+    props.inspected =
+    props.pastWindow =
+      true
+  for (const d of doors) d.angle = d.target = 1.53
+  spawn('cellar', 0, 1.39, 0, -0.46)
+  next('')
+  resume()
+  say('I had put out the three candles. The ledger clicked open.', 5)
 }
-function gallery() {
-  galleryOrigin = mode
+function finalePreview() {
   popup(
-    'gallery',
+    'finale',
     'SPOILERS   /   NO AUTOSAVE',
-    'Endings',
-    '<p>Choose a number to see the final scene. Your story checkpoint stays untouched.</p>',
+    'The last sitting',
+    '<p>Start at the open ledger. You signed the receipt as Kabir. The cook is still upstairs and Neel is trapped below the kitchen.</p><p>Your story checkpoint stays untouched.</p>',
     [
-      ...finaleRoutes.map(([id], i) => [
-        i + 1 + '   ·   ' + ending[id][0],
-        () => previewEnding(i),
-      ]),
-      ['Back', closeGallery],
+      [
+        'Play the rescue',
+        () => {
+          start()
+          practicing = true
+          rite.signature = 'kabir'
+          rite.tag = true
+          $('menu').hidden = true
+          $('hud').hidden = false
+          enterLedger()
+        },
+      ],
+      [
+        'Back',
+        () => {
+          mode = 'title'
+          shown = ''
+          $('overlay').hidden = true
+        },
+      ],
     ],
-    'gallery',
   )
-  $('sheet').querySelector('button').focus()
 }
-function previewEnding(i) {
-  start()
-  practicing = true
-  previewing = true
-  endingChoice = finaleRoutes[i][0]
-  rite.signature = endingChoice === 'neel' ? 'eye' : previewSignature
-  rite.tag = endingChoice === 'neel'
-  props.packed = props.tracks = props.cleared = props.inspected = true
-  props.pastWindow = true
-  shown = ''
-  $('overlay').hidden = true
-  finish(endingChoice)
-}
-$('signature').onclick = () => {
-  previewSignature = previewSignature === 'eye' ? 'kabir' : 'eye'
-  previewEnding(finaleRoutes.findIndex(([id]) => id === endingChoice))
-}
-$('endings').onclick = gallery
-$('lastRide').onclick = () => {
-  if (previewing) startEscape()
-}
-if (location.hash === '#endings') gallery()
-window.addEventListener('hashchange', () => {
-  if (location.hash === '#endings' && mode === 'title') gallery()
-})
+$('finale').onclick = finalePreview
+if (['#finale', '#endings'].includes(location.hash)) finalePreview()
 function finish(which) {
+  const lost = which === 'caught',
+    rescuing = beat === 'rescue'
+  loss = lost && beat === 'run'
   score('')
-  $('practice').hidden = true
-  $('titleReturn').hidden = !practicing
-  $('endings').hidden = !previewing
-  $('lastRide').hidden = !previewing || which === 'caught'
+  shown = ''
   mode = 'end'
-  $('slats').hidden = true
-  $('breathing').hidden = true
-  $('continue').hidden = true
-  if (which !== 'caught' && !practicing) {
+  for (const id of [
+    'practice',
+    'finale',
+    'slats',
+    'breathing',
+    'continue',
+    'hud',
+    'overlay',
+    'listening',
+  ])
+    $(id).hidden = true
+  $('titleReturn').hidden = !practicing
+  if (!lost && !practicing)
     try {
       localStorage.removeItem(backupKey)
     } catch {}
-  }
   unlock()
-  $('hud').hidden = true
   $('menu').hidden = false
-  $('menu').className = previewing ? 'end preview' : 'end'
-  $('signature').hidden = !previewing || which === 'caught' || which === 'neel'
-  set(
-    'signature',
-    previewSignature === 'eye' ? 'Sign as Kabir' : 'Sign with the eye',
-  )
-  let lost = which === 'caught'
-  if (which === 'neel' || which === 'release') {
-    $('menu').classList.add('ward')
-    dawn(which)
-  }
-  loss = lost && beat === 'run'
-  const route = finaleRoutes.find(([id]) => id === which)
-  let [title, a, b] = lost
+  $('menu').className = lost ? 'end' : 'end ward'
+  if (!lost) dawn('neel', 1)
+  const [title, a, b] = lost
     ? [
         'He found me.',
-        loss ? 'He caught up with me.' : '“Ma said I could have my room back.”',
-        loss
-          ? 'Hold Shift to run. Press E at the door, hold E at the gate, then press E at the taxi.'
-          : step === 8
-            ? 'Hold Space until the visitor steps away.'
-            : 'Break sight before hiding. Hold C to sneak or press G to throw a coin.',
+        rescuing
+          ? 'The grate fell shut.'
+          : loss
+            ? 'He caught up with me.'
+            : '“Ma said I could have my room back.”',
+        rescuing
+          ? 'Use the red phone, crouch beside the front door and listen with R. Let him pass before lifting the hatch.'
+          : loss
+            ? 'Leave the kitchen. Shift to run. E at the front door, hold E at the gate, then E at the taxi.'
+            : step === 8
+              ? 'Hold Space until the visitor steps away.'
+              : 'Break sight before hiding. Hold C to sneak or G to throw a coin.',
       ]
-    : ending[which]
-  if (!lost && which !== 'neel' && rite.signature)
-    b +=
-      rite.signature === 'eye'
-        ? ' In the morning every family in Kairi Bend found a receipt. Under AMOUNT DUE, a single eye.'
-        : ' That red line around my wrist never faded. Every July it tightens by one knot.'
+    : ending.neel
   fx(lost ? 'alarm' : 'plate')
   set(
     'eyebrow',
     lost
-      ? loss
-        ? '11:12 PM    /    THE LAST RIDE'
-        : '10:54 PM    /    BEDROOM'
-      : 'ENDING    ' +
-          route[1] +
-          ' / IV   ·   ' +
-          (previewing ? 'PREVIEW   ·   1–4' : duration()),
+      ? rescuing
+        ? '11:10 PM    /    THE GRATE'
+        : loss
+          ? '11:12 PM    /    THE LAST RIDE'
+          : '10:54 PM    /    BEDROOM'
+      : 'HAZRI   /   ' + (practicing ? 'FINALE PRACTICE' : duration()),
   )
-  if (previewing && !lost) b += '\n\nHow to unlock · ' + route[2]
   set('desc', a + '\n\n' + b)
   $('desc').style.whiteSpace = 'pre-line'
   document.querySelector('h1').textContent = title
+  $('menu').scrollTop = 0
   set(
     'begin',
     lost
-      ? loss
-        ? 'Retry the escape'
-        : 'Retry from the bedroom'
-      : 'Play again',
+      ? rescuing
+        ? 'Retry the rescue'
+        : loss
+          ? 'Retry the escape'
+          : 'Retry from the bedroom'
+      : 'Title screen',
   )
-  $('menu').scrollTop = 0
-  if (previewing && !lost) {
-    set('begin', 'Next ending  →')
-    $('begin').onclick = () =>
-      previewEnding((finaleRoutes.indexOf(route) + 1) % finaleRoutes.length)
-    return
-  }
+  if (!lost) $('titleReturn').hidden = true
   $('begin').onclick = lost
     ? () => {
         $('menu').hidden = true
         $('hud').hidden = false
-        if (loss) startEscape()
+        if (rescuing) startRescue(true)
+        else if (loss) startEscape()
         else danger()
       }
-    : () => location.reload()
+    : returnToTitle
 }
+
+function letGo() {
+  if (hand && !hand.forced) {
+    hand.target = hand.angle
+    hand.speed = 0
+  }
+  hand = null
+}
+$('world').addEventListener('contextmenu', (e) => e.preventDefault())
+document.addEventListener('mousedown', (e) => {
+  if (
+    e.button !== 2 ||
+    mode !== 'play' ||
+    scare ||
+    transition ||
+    step === 8 ||
+    focus !== 'leaf'
+  )
+    return
+  const door = doorInReach()
+  if (!door || door.forced) return
+  hand = door
+  hand.speed = 0
+  hand.target = hand.angle
+  hand.quiet = true
+  kick = 0.7
+  environment('latch', volumePan(door.x - x, door.z - z, yaw).pan)
+})
+document.addEventListener('mouseup', (e) => {
+  if (e.button === 2) letGo()
+})
 function turn(a, b) {
   sway = T.MathUtils.clamp(sway + a, -0.29, 0.29)
   yaw -= a
   pitch = T.MathUtils.clamp(pitch - b, -1.29, 1.27)
 }
 document.addEventListener('mousemove', (e) => {
+  if (hand) {
+    if (
+      hand.forced ||
+      mode !== 'play' ||
+      !(e.buttons & 2) ||
+      gap(hand, x, z) > 2.08
+    ) {
+      letGo()
+      return
+    }
+    if (Math.abs(e.movementY) > 200) return
+    const goal = dragAngle(hand.target, e.movementY)
+    if (!keys.has('c') && Math.abs(goal - hand.angle) > 0.58 && hand.quiet) {
+      hand.quiet = false
+      environment('hinge', volumePan(hand.x - x, hand.z - z, yaw).pan)
+      soundAt(x, z, 6)
+    }
+    hand.target = goal
+    return
+  }
   if (
     performance.now() >= ignoreUntil &&
     Math.abs(e.movementX) < 300 &&
@@ -2602,18 +2899,13 @@ document.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase()
   if (e.code === 'Space' && mode === 'play') e.preventDefault()
   if (e.repeat) return
-  if (!e.ctrlKey && !e.altKey && !e.metaKey) {
-    const inGallery = mode === 'modal' && shown === 'gallery'
-    const onCard = mode === 'end' && previewing
-    if (k === 'f8' && (mode === 'title' || inGallery || onCard)) {
-      e.preventDefault()
-      return inGallery ? closeGallery() : gallery()
-    }
-    if (inGallery || onCard) {
-      if (/^[1-4]$/.test(k)) return previewEnding(Number(k) - 1)
-      if (k === 'escape') return inGallery ? closeGallery() : gallery()
-    }
+  if (mode === 'title' && k === 'f8') {
+    e.preventDefault()
+    return finalePreview()
   }
+  if (mode === 'modal' && shown === 'finale' && k === 'escape')
+    return $('sheet').lastElementChild.click()
+  if (mode === 'modal' && shown === 'serving') return
   if (mode === 'camera') {
     if (k === 'escape' || k === 'e') closeFeed()
     else if (k === 'arrowright' || k === 'd') openFeed(feed + 1)
@@ -2642,7 +2934,8 @@ document.addEventListener('keydown', (e) => {
         'patch',
         'jars',
         'lining',
-        'release',
+        'names',
+        'evidence',
         'spoons',
       ].includes(shown) &&
       document.activeElement.tagName !== 'BUTTON'
@@ -2664,6 +2957,7 @@ document.addEventListener('keydown', (e) => {
     if (
       k === 'm' &&
       step !== 7 &&
+      beat !== 'rescue' &&
       beat !== 'run' &&
       !scare &&
       !transition &&
@@ -2701,20 +2995,20 @@ function aim() {
         (x > -3.8 && z < 0 !== c < 0))
     )
       continue
-    if (name === 'second' && (step < 9 || !rite.ledger)) continue
+    if (name === 'second' && beat !== 'place') continue
     if (name === 'cutlery' && wanted !== 'cutlery') continue
-    if (
-      name === 'parcel' &&
-      (props.packed || props.item === 'box') &&
-      beat !== 'key'
-    )
-      continue
+    if (name === 'parcel' && (props.packed || props.item === 'box')) continue
     if (name === 'plate' && props.cleared && wanted !== 'plate') continue
     if ((name === 'barrel' || name === 'shrine') && beat !== 'search') continue
     if (step === 7 && name !== 'closet') continue
     if (beat === 'search') {
       if (!entries.includes(name) || rite.found.includes(name)) continue
-    } else if (beat && name !== wanted) continue
+    } else if (
+      beat &&
+      name !== wanted &&
+      !(beat === 'rescue' && name === 'phone')
+    )
+      continue
     if (area === 'house' && activeDoors().some((d) => cuts(d, x, z, a, c)))
       continue
     if (area === 'house' && (a > 3.8 !== x > 3.8 || a < -3.8 !== x < -3.8))
@@ -2756,21 +3050,33 @@ function aim() {
             : focus === 'gate' && opened
               ? 'Iron gate'
               : allTargets()[focus]?.[3]
+  if (beat === 'rescue' && focus === 'phone') label = 'Ring bedroom extension'
   if (focus === 'leaf')
     label =
-      (handle.target > 0 ? 'Close' : 'Open') +
+      (handle.target > 0.77 ? 'Close' : 'Open') +
       (keys.has('c') ? ' quietly' : '') +
       (handle.label
         ? ' · ' + handle.label
         : handle.side < 0
           ? ' · Bedroom'
           : ' · Kitchen')
+  if (focus === 'leaf') label += '   ·   RMB drag'
+  if (hand)
+    return set(
+      'focus',
+      '↑  Close     ' + Math.round((hand.angle * 180) / pi) + '°     Open  ↓',
+    )
   if (focus === action() && beats[beat]) label = beats[beat][2]
   if ((focus === 'porch' || focus === 'door') && props.doorOpen)
     label = area === 'house' && step === 0 ? 'Close and bolt' : 'Close door'
   if (beat === 'search' && focus === 'letter') label = 'Search the postbox'
   if (beat === 'run' && area === 'house')
     label = props.doorOpen ? 'Run through' : 'Push the door open'
+  if (
+    (beat === 'rescue' && focus === 'hatch') ||
+    (beat === 'washName' && focus === 'sink')
+  )
+    return set('focus', '[ Hold E ]  ' + label)
   set(
     'focus',
     restTime || props.eating || transition || scare
@@ -2790,6 +3096,11 @@ function aim() {
   )
 }
 function hint() {
+  if (beat === 'rescue' && x < 3.8 && !bellAt && bellUntil < t && !noise)
+    return say(
+      'Use the red phone on the right of the table. Crouch at the front door. Let him walk past.',
+      6,
+    )
   const target = action()
   if (
     area === 'cellar' &&
@@ -2988,19 +3299,26 @@ function move(dt) {
   }
   walkThrough()
   const roll = Math.sin(walk) * gait
+  lean = T.MathUtils.damp(
+    lean,
+    beat === 'run' || fast ? 0 : held('x') - held('z'),
+    12,
+    dt,
+  )
+  const peek = Math.abs(lean) < 0.001 ? 0 : leanOffset(x, z, yaw, lean, canWalk)
   cam.position.set(
-    x + 0.018 * roll * Math.cos(yaw),
+    x + (0.018 * roll + peek) * Math.cos(yaw),
     1.58 -
       0.65 * low +
       floorHeight() -
       0.017 * gait * Math.cos(2 * walk) +
       0.004 * Math.sin(t * 2),
-    z - 0.018 * roll * Math.sin(yaw),
+    z - (0.018 * roll + peek) * Math.sin(yaw),
   )
   cam.rotation.set(
     pitch - 0.006 * roll,
     yaw,
-    0.009 * roll - 0.018 * strafe,
+    0.009 * roll - 0.018 * strafe - peek * 0.28,
     'YXZ',
   )
   aim()
@@ -3143,7 +3461,16 @@ const pennies = Array.from({ length: 2 }, () => {
 })
 const coinsLeft = () => pennies.filter((c) => c.age < 0).length
 function soundAt(a, b, range, duration = 3) {
-  if (step !== 7 || disengage) return
+  if ((step !== 7 && beat !== 'rescue') || disengage) return
+  // The extension masks ordinary footfalls. Nearby impacts, running,
+  // door slams and a tossed coin can still redirect the cook.
+  if (
+    beat === 'rescue' &&
+    t < bellUntil &&
+    range < 5.1 &&
+    Math.hypot(boy.position.x - a, boy.position.z - b) > 1.65
+  )
+    return
   const p = boy.position
   if (
     Math.hypot(p.x - a, p.z - b) >
@@ -3154,7 +3481,7 @@ function soundAt(a, b, range, duration = 3) {
 }
 function throwCoin() {
   const coin = pennies.find((c) => c.age < 0)
-  if (!coin || step !== 7 || scare || disengage) return
+  if (!coin || (step !== 7 && beat !== 'rescue') || scare || disengage) return
   const d = T.MathUtils.clamp(5.75 + pitch * 3, 1.2, 6.5)
   let a = x,
     b = z
@@ -3201,12 +3528,13 @@ function visiblePath(a, b, u, v, duck) {
   return clearPath(a, b, u, v, (i, j) => allowed(i, j, duck ? blocks : []))
 }
 function useLeaf(d) {
+  letGo()
   if (d.forced > 0) {
     say('Someone was holding it on the other side.', 1.4)
     return
   }
   d.quiet = keys.has('c')
-  d.target = d.target > 0 ? 0 : 1.53
+  d.target = d.target > 0.77 ? 0 : 1.53
   environment(
     d.quiet ? 'rustle' : 'hinge',
     volumePan(d.x - x, d.z + 0.766 - z, yaw).pan,
@@ -3219,7 +3547,11 @@ function hinges(dt) {
   if (boy.visible) bodies.push([boy.position.x, boy.position.z])
   for (const d of activeDoors()) {
     const prev = d.angle
-    if (swing(d, dt, bodies) && !d.quiet) {
+    if (
+      swing(d, dt, bodies) &&
+      !d.quiet &&
+      (d.angle === 0 || d.angle === 1.53)
+    ) {
       const [a, b] = leaf(d)
       environment('latch', volumePan(a - x, b - z, yaw).pan)
     }
@@ -3465,7 +3797,7 @@ function frame(ms) {
     (mode === 'play' ||
       mode === 'camera' ||
       (mode === 'modal' &&
-        !['pause', 'help', 'opening', 'practice', 'gallery'].includes(shown)))
+        !['pause', 'help', 'opening', 'practice', 'finale'].includes(shown)))
   )
     played += Math.max(0, Math.min(1, (ms - last) / 1000))
   let dt = Math.min(0.1, Math.max(0, (ms - last) / 1000))
@@ -3488,6 +3820,11 @@ function frame(ms) {
     if (t > subUntil) set('sub', '')
     if (area !== 'cellar') frontMotion(dt)
     if (!scare && area === 'house') {
+      if (
+        hand &&
+        (hand.forced || gap(hand, x, z) > 2.08 || !activeDoors().includes(hand))
+      )
+        letGo()
       hinges(dt)
       updateCoins(dt)
     }
@@ -3523,6 +3860,7 @@ function frame(ms) {
       fx('ring')
       ringAt = t + 3.2
     }
+    if (!scare && beat === 'rescue') rescueTick(dt)
     if (!scare && (step === 7 || step === 8)) encounter(dt)
     scareFrame(dt)
   }
@@ -3541,8 +3879,20 @@ function frame(ms) {
   torch.castShadow = props.shadow && torchOn
   renderer.shadowMap.enabled = props.shadow
 
-  props.blockStairs = step === 7 || beat === 'run'
-  props.motion = { kick, sway, gait, low, latch, eating: props.eating }
+  props.blockStairs = step === 7 || beat === 'run' || beat === 'rescue'
+  props.motion = {
+    holding: hand
+      ? 0.89
+      : beat === 'rescue' && pressure > 0
+        ? 0.68 + 0.22 * pressure
+        : 0,
+    kick,
+    sway,
+    gait,
+    low,
+    latch,
+    eating: props.eating,
+  }
   sway *= Math.exp(-7 * dt)
   kick = Math.max(0, kick - dt * 2.85)
   if (mode === 'play' && area === 'yard') {

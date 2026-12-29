@@ -330,6 +330,23 @@ export function house(scene) {
     )
   const extra = put(new T.Group(), 0.49, 0.827, 0.125)
   plate(0, 0, 0, extra)
+  const pair = put(new T.Group(), 0.49, 0.869, 0.125)
+  for (const side of [-1, 1]) {
+    const u = side * 0.061
+    box(u, 0, 0.045, 0.018, 0.012, 0.158, ivory, pair)
+    oval(u, 0, -0.073, 0.043, 0.014, 0.058, ivory, pair)
+    box(
+      u + (side === 1 ? 0.012 : 0),
+      0,
+      0.14,
+      0.024,
+      0.012,
+      0.058,
+      ivory,
+      pair,
+    ).rotation.y = side === 1 ? 0.45 : 0
+  }
+  bakeMeshes(pair)
   const ceremony = put(new T.Group(), -0.49, 0.827, 0.125)
   ceremony.visible = false
   plate(0, 0, 0, ceremony)
@@ -523,20 +540,25 @@ export function house(scene) {
   })
   face(-1.34, 1.17, 3.486, 0.68, 0.461, flat(0xffffff, scan), Math.PI)
   box(-1.05, 0.883, 3.527, 0.036, 0.017, 0.033, flat(0xff3c19))
-  box(4.78, 0.021, -0.457, 1.13, 0.04, 1.18, walnut)
+  // Pivot at the far edge so the brass pull stays on the moving lid.
+  const hatch = put(new T.Group(), 4.78, 0, -1.047)
+  box(4.78, 0.009, -0.457, 1.13, 0.015, 1.18, flat(0x0b0705))
+  box(0, 0.021, 0.59, 1.13, 0.04, 1.18, walnut, hatch)
   for (let i = 0; i < 6; i++)
-    box(4.324 + i * 0.18, 0.047, -0.457, 0.168, 0.022, 1.102, oak)
-  for (let z of [-0.87, -0.06]) box(4.78, 0.067, z, 1.077, 0.023, 0.079, iron)
-  box(4.78, 0.085, -0.457, 0.24, 0.045, 0.153, brass)
+    box(-0.456 + i * 0.18, 0.047, 0.59, 0.168, 0.022, 1.102, oak, hatch)
+  for (const z of [0.177, 0.987])
+    box(0, 0.067, z, 1.077, 0.023, 0.079, iron, hatch)
+  box(0, 0.085, 0.59, 0.24, 0.045, 0.153, brass, hatch)
   const pull = mesh(
     new T.TorusGeometry(0.09, 0.017, 6, 18),
     brass,
-    4.78,
+    0,
     0.114,
-    -0.457,
-    scene,
+    0.59,
+    hatch,
   )
   pull.rotation.x = -1.22
+  bakeMeshes(hatch, hatch, pull)
   // kitchen
   box(5.52, 0.45, -3.016, 3.13, 0.9, 0.95, 0x54655c)
   block(5.52, -3.016, 3.13, 0.95)
@@ -730,10 +752,7 @@ export function house(scene) {
   cyl(6.1, 2.56, -1.74, 0.331, 0.032, flat(0xffdfb5))
   light(-6.5, 1.975, 2.61, 0x85a8c9, 2.36, 4.7)
   light(1.53, 2.55, 3.21, 0xffcc8e, 1.67, 3.4)
-  const spareKey = put(new T.Group(), -0.89, 0.94, 3.58)
-  mesh(new T.TorusGeometry(0.05, 0.01, 6, 12), brass, 0, 0.042, 0, spareKey)
-  box(0, -0.047, 0, 0.021, 0.107, 0.019, brass, spareKey)
-  box(-0.021, -0.097, 0, 0.051, 0.02, 0.019, brass, spareKey)
+
   const packed = put(new T.Group(), -5.42, 0.77, 3.55)
   box(0, 0.155, 0, 0.55, 0.31, 0.47, 0xb58156, packed)
   box(0, 0.317, 0, 0.068, 0.012, 0.48, 0xe2b987, packed)
@@ -1021,6 +1040,7 @@ export function house(scene) {
         (mesh.rotation.y = (i ? -1 : 1) * (state.doors?.[i].angle ?? 1.53)),
     )
 
+    hatch.rotation.x = -(state.lift || 0) * 1.29
     pull.rotation.x = -1.22 + (state.hatchBang || 0) * 0.7 * Math.sin(43 * t)
     ceremony.visible = state.rite >= 0
     if (ceremony.visible)
@@ -1051,7 +1071,7 @@ export function house(scene) {
     parcel.visible = !packed.visible && state.item !== 'box'
     water.visible = !!state.tap
     tracks.visible = !!state.tracks
-    spareKey.visible = step === 9 && !state.escape
+    pair.visible = !!state.paired
     dial.visible = !!state.radio
     if (state.flicker > 0)
       kitchen.intensity *= Math.sin(44 * t) > 0.2 ? 1 : 0.02

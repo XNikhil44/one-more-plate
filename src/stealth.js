@@ -107,3 +107,22 @@ export function stridePose(phase, stride, blend, run, height) {
   const thigh = -Math.atan2(forward, down) - knee / 2
   return [thigh, knee, -thigh - knee + lift * 1.25]
 }
+
+// Vertical mouse travel controls a room door. The existing swept hinge
+// still arbitrates contact with a player, a wall or a pursuer.
+export function dragAngle(angle, dy) {
+  return clamp(angle + dy * 0.009, 0, 1.53)
+}
+// Slide the viewpoint only through contiguous walkable space, even when
+// the player turns into a corner while leaning.
+export function leanOffset(x, z, yaw, amount, free) {
+  let offset = 0
+  const ux = Math.cos(yaw),
+    uz = -Math.sin(yaw)
+  for (let i = 1; i <= 5; i++) {
+    const d = amount * i * 0.064
+    if (!free(x + ux * d, z + uz * d)) break
+    offset = d
+  }
+  return offset
+}

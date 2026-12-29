@@ -79,18 +79,20 @@ Ma admits she knew. A cook has been coming to her ward for a signature. She fell
 
 The brass key fits the hatch under the kitchen window. Two jars stand on the left shelf. The one that bears the other mark holds a warm spoon with fresh rajma on it. A voice asks Kabir to put him to sleep. On the opposite shelf Kabir plays the birthday game backwards. Plate three times, cup once and bowl twice. The other boy laughs. Now Kabir remembers why he could never play that game on his own. Put the witnesses to bed in reverse camera order. Moon, Eye, Hand. Each time Kabir snuffs a candle he hears shoes scuff against stone. The last sound is a small, ordinary click from the ledger. A single photo has been sliced in half. Ma has an arm around each of two boys. She has crossed out RETURNED and written BROTHERS. The boy turns his back. “When I’m facing away, what will you call me?”
 
-## The last ride
+## The register
 
-Kabir can try the wired front door, serve the second plate or tear the two slips in the cellar. A fourth answer needs both the school badge and a receipt signed with the kitchen eye. In every case the driver sends a message. Ma paid him to come back early. He is waiting outside. “Don’t stop for anyone in a mask.”
+Kabir turns a school badge over and rubs away the soot. If he left it in Ma’s drawer, there is a duplicate in the register. He answers for himself first. Then he says “Neel.” The boy turns without looking over his shoulder for someone else. They tear through the word RETURN while keeping the photograph whole.
 
-The spare gate key lies beside the TV. Taking it brings the footsteps back at a run. Kabir has to get the door open, cross the yard and hold the key steady in a sticking lock while the heavy steps come down the path. The taxi is on the right.
+A grate drops between them. Neel slides his spoon through. “They count plates, Kabir.” If Kabir signed his name, he has to wash it off before it dries. The kitchen eye already puts the debt back on the cooks. He puts both spoons on one plate.
 
-## Four endings
+## The rescue
 
-**The last bus.** Leave through the front door. At dawn Ma recognizes Kabir without asking him a single question. They get on a bus. Three rows back a young man is trying to sleep. He asks the conductor to leave the light on.
+The cook is guarding the kitchen latch. The landline can ring the bedroom extension again. Kabir crouches by the front door until he hears the heavy shuffle cross the rug. He can also throw a coin. If he makes too much noise or the torch gives him away, the cook turns back.
 
-**A seat for both of us.** Lay the second plate. The young man sits. He divides the last roti into two unequal pieces and pushes the bigger one across, just like Nani taught Kabir. Neither boy vanishes. At the gate a cook crosses out the word “return” and writes “two mouths.” The last text from Ma reads “Why is there a third plate outside my ward?”
+Kabir lifts the grate and Neel presses the gate key into his hand. The brothers split up. Neel takes the coal chute. Kabir has to get back through the dining room. They meet at the gate where Neel holds the iron bar up so Kabir can turn the key. The taxi is waiting.
 
-**No balance due.** Take both slips from the ledger. Kabir feels a tug on the paper. The other boy has gripped it too. They tear it together. At dawn Ma meets them on the hospital steps with two cups of tea. One with sugar, one without. The empty bench creaks under someone’s weight.
+## Hazri
 
-**Hazri.** Kabir calls him Neel. The boy turns around. At dawn a man behind Kabir insists on paying for his own tea. Ma shifts the glasses apart to make room for a third. “Meri kaun laayega?” Who’s getting mine? Both of them get up.
+At dawn, a man behind Kabir insists on paying for his own tea. Ma nudges the two glasses apart with her good hand. “Meri kaun laayega?” Both sons get up. A third glass slides into the empty space.
+
+On the ride home Kabir asks why he chose Neel. “You used to call me that through the floor.”

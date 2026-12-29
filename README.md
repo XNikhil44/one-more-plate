@@ -4,24 +4,29 @@ A short, first-person horror game set in Kairi Bend, Uttarakhand, on a wet July 
 
 **Play** — On GitHub, open [the playable build](dist/One-More-Plate.html), click **Download raw file**, then open the downloaded HTML in desktop Chrome or Edge with hardware acceleration and WebGL 2 enabled. No server or internet connection is needed. The first click starts the audio. Contains sudden sounds, brief lighting changes, bereavement and a pursuit sequence.
 
-## Ending shortcuts · v0.7.1
+## Hazri · v0.8
 
-Select **Endings** on the title screen or press **F8**. Choose **1–4** to jump straight to an ending. Press another number or use **Next ending** to compare outcomes. Each preview explains how to unlock that route. Use **Sign as Kabir** or **Sign with the eye** to compare the two receipt variants for endings I–III. Ending IV requires the eye.
+There is one ending. The last part of the night is a rescue. Earlier decisions change the evidence you find and what you must do before you can reach your brother.
 
-**Play this escape** starts the taxi chase with your chosen ending. You can fail, retry or return to the title without replacing the story checkpoint. Press **P** during the chase for the title option. **Start the night** still clears the existing story checkpoint.
+**Try the finale** or **F8** starts at the open cellar ledger with Kabir’s signature on the receipt. This is a playable practice chapter. Your story checkpoint stays untouched through capture, retries and success. The old `#endings` link and the new `#finale` link both open practice.
 
-## Do Chammach · v0.7
+- Hold the right mouse button over an interior door and drag down to open it or up to close. Release at any angle. Move gently to keep it quiet. **E** still works.
+- Lean around corners with **Z** and **X**. Hold **C** to crouch. During the rescue, hold **R** to locate footsteps and use **G** to throw a coin.
+- Examine the evidence by dragging and rubbing the brass or use the on-screen buttons. If you get stuck in the house, press **H**.
+- At the gate stay on the lock while Neel helps you. One last action waits at the hospital.
+
+## Do Chammach
 
 At dawn Ma slides a glass of tea towards an empty bench. Seven hours earlier, only one person was supposed to be home for dinner.
 
 ![Ward 3 at dawn](docs/screenshots/ward.png)
 
-[Read the 18-scene Hinglish screenplay](SCREENPLAY.md) or [the English story outline](STORY.md). Both reveal all four endings. For the complete route choose **Start the night**. This replaces the current checkpoint.
+[Read the 18-scene Hinglish screenplay](SCREENPLAY.md) or [the English story outline](STORY.md). Both reveal the ending. For the complete route choose **Start the night**. This replaces the current checkpoint.
 
 - The choice you make at the drawer beside the sink changes a clue in the cold store. Watch what happens when you wash up.
 - Upstairs, the washroom points to Ma’s bedside drawer. Decide how closely to look before you take the page to the landing.
-- After the search, every route visits the basement. Aim at individual utensils and press **E** once for each tap. The subtitles show your progress. **H** gives an additional hint near the shelf.
-- The receipt and the bedroom clue can change how you answer the boy. Your choice still leaves you with a gate to unlock and a taxi to catch.
+- After the search, head to the basement. Aim at individual utensils and press **E** once for each tap. The subtitles show your progress. **H** gives an additional hint near the shelf.
+- The two spoons from dinner belong together. Listen for the cook before going back to the kitchen.
 
 ## Upstairs at No. 6
 
@@ -33,7 +38,7 @@ After dinner, turn off the tap in the kitchen. The stairs are to the left of the
 
 ## The Second Sitting
 
-The unplugged radio has one more broadcast. Follow it back out into the rain, investigate three hiding places in any order, evade a scanning light, reconnect the house exchange and perform a counter-ritual at the table. Your signature changes what follows you home. The target is about 20 minutes on a first visit. Actual time varies with exploration and puzzles. Press P for elapsed playtime, including reading time. The clock stops while paused or in a hidden tab.
+The unplugged radio has one more broadcast. Follow it back out into the rain, investigate three hiding places in any order, evade a scanning light, reconnect the house exchange and perform a counter-ritual at the table. Your signature determines whether you need to wash off the debt. The target is about 20 minutes on a first visit. Actual time varies with exploration and puzzles. Press P for elapsed playtime, including reading time. The clock stops while paused or in a hidden tab.
 
 ![Looking through the open door from the porch](docs/screenshots/porch.png)
 
@@ -68,7 +73,7 @@ Bedroom and kitchen doors swing toward the dining room. Step back if you block t
 
 Tune in for the last over of the cricket match. Watch the rain with Ma on the other end of a text conversation. Carry dinner to the table and wash up. By the time you can hear somebody eating, you should be standing at the sink.
 
-The night includes three listening scenes, a tapping game through the kitchen hatch, three CCTV feeds and a masked visitor who searches the house. All four outcomes include a playable escape. [Read the full story](STORY.md) for spoilers.
+The night includes three listening scenes, a tapping game through the kitchen hatch, three CCTV feeds and a masked visitor who searches the house. The last chase begins in the kitchen once you free Neel. [Read the full story](STORY.md) for spoilers.
 
 Use headphones for the footsteps. Listen for a heavy shuffle after each heel strike. Try turning away from a sound and back again to locate it. Sprinting can give you away. The torch makes you easier to see.
 
@@ -89,11 +94,14 @@ Use headphones for the footsteps. Listen for a heavy shuffle after each heel str
 | --- | --- |
 | WASD / Shift | Walk / hurry |
 | Mouse / arrow keys | Look around. Drag with the left button if the pointer is free. |
+| F8 | Try the finale from the title screen |
+| Z / X | Lean to either side |
+| Right mouse drag | Open or close an interior door partway |
 | E | Interact with the item under the centre dot |
 | Hold R | Listen at the front door, hatch or window when prompted |
-| Hold E | Turn the sticking gate key during the escape |
+| Hold E | Wash the receipt, lift the grate or turn the key |
 | Hold C | Crouch, sneak and operate a room door quietly with E |
-| G | During the search, toss a coin in the direction you are facing. You have two. |
+| G | During a search or rescue, toss a coin in the direction you are facing. You have two. |
 | M | Read messages from Ma |
 | J | During the ritual chapter, check the clues and inscriptions you have collected |
 | H | Ask for a direction to the current objective |
@@ -104,7 +112,7 @@ Use headphones for the footsteps. Listen for a heavy shuffle after each heel str
 | Hold Space | Quiet your breathing when the visitor approaches the wardrobe. |
 | Hold Q | Zoom in to inspect the scene. |
 
-Look down to interact with a tabletop. The wardrobe encounter has an immediate retry. The game saves your progress upstairs as you find clues. Checkpoints cover arrival, dinner, the investigation, the wardrobe encounter, the final choice and the getaway. Version 0.7 reuses the earlier slot. Old saves without a spoon choice default to the straight spoon. Try the hunt leaves that slot alone. Continue restores the last checkpoint in the same browser if local storage is available. The jar, completed rhythm and each candle save separately. Leaving the cellar or reloading during the six taps resets that rhythm. Starting a new night or finishing an ending clears that slot.
+Look down to interact with a tabletop. The wardrobe encounter has an immediate retry. The game saves your progress upstairs as you find clues. Checkpoints cover arrival, dinner, the investigation, the wardrobe encounter, the rescue, the getaway and the hospital. Version 0.8 reuses the earlier slot. Old ending selections resume at the ledger. Old saves without a spoon choice default to the straight spoon. Try the hunt leaves that slot alone. Continue restores the last checkpoint in the same browser if local storage is available. The jar, completed rhythm and each candle save separately. Leaving the cellar or reloading during the six taps resets that rhythm. Starting a new night or finishing the main story clears that slot.
 
 ## Graphics
 
@@ -148,8 +156,8 @@ Open the generated HTML in dist. The three audio files in assets are embedded at
 - `src/night.js` defines the witness marks, ritual, movement boundaries and pursuit route search.
 - `src/house.js` constructs the rooms, furnishings, visitor, weather and light sources.
 - `src/surfaces.js` draws the wallpaper, wood, rug, sky and framed landscapes.
-- `src/dawn.js` builds the hospital shot. `src/sitting.js` contains the dinner clue, the rhythm and the fourth ending condition.
-- `src/story.js` holds the objectives, texts, endings and collision bounds.
+- `src/dawn.js` builds the hospital shot. `src/sitting.js` contains the dinner clue and the rhythm. `src/hazri.js` handles the rescue rules and recovery of older saves. `src/evidence.js` controls the school tag.
+- `src/story.js` holds the objectives, texts, the epilogue and collision bounds.
 - `src/rites.js` contains relay clues, offerings, the sweeping beam test and music cues.
 - `src/upper.js` builds the upper storey. `src/storey.js` defines its walking surfaces, room boundaries and clues.
 - `src/lighting.js` handles surface roughness, sky lighting, taxi finishes and contact shadows. `src/film.js` handles High-mode post-processing.
@@ -157,4 +165,4 @@ Open the generated HTML in dist. The three audio files in assets are embedded at
 - `src/score.js` fades between three movements of an original score, filters rain indoors and plays the scare impact. The audio in `assets/` was generated for this game with Sound. `src/sound.js` synthesizes spatial footsteps, phone, hinges and other details with Web Audio.
 - `STORY.md` contains the full treatment and spoilers.
 
-This is a desktop browser prototype with stylised 3D characters. Muffled sounds accompany subtitled dialogue. The visitor follows a patrol, investigates sounds, then looks for the last place he saw you. His search and the final chase are separate sequences. The hospital framing uses a 3D still and text. Some scenes in the screenplay are condensed into messages or narration. Decorative furniture and most cabinets remain static. Mobile controls are not included.
+This is a desktop browser prototype with stylised 3D characters. Muffled sounds accompany subtitled dialogue. The visitor follows a patrol, investigates sounds, then looks for the last place he saw you. His search and the final chase are separate sequences. The hospital uses a staged 3D shot, a short serving animation and text. Some scenes in the screenplay are condensed into messages or narration. Decorative furniture and most cabinets remain static. Mobile controls are not included.

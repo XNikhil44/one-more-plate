@@ -42,12 +42,8 @@ test('Each stage has a time and every action has a destination', () => {
   assert.equal(tasks.length, times.length)
   for (let a of actions) if (a) assert.ok(targets[a])
   assert.equal(code, '213')
-  assert.deepEqual(Object.keys(ending).sort(), [
-    'door',
-    'neel',
-    'release',
-    'second',
-  ])
+  assert.deepEqual(Object.keys(ending), ['neel'])
+  assert.equal(ending.neel[0], 'Hazri')
 })
 import {
   yardAllowed,
@@ -362,7 +358,6 @@ test('Upper doors, hall and sink can be reached without crossing the stair void'
 })
 
 import {
-  canName,
   spoonMark,
   otherMark,
   tapDish,
@@ -378,11 +373,6 @@ test('Dinner determines which jar must stay sealed, including legacy saves', () 
     assert.equal(spoonMark(spoon), closed)
     assert.equal(otherMark(spoon), open)
   }
-})
-test('Only the badge and the eye together unlock Hazri', () => {
-  for (const signature of ['', 'eye', 'kabir'])
-    for (const tag of [true, false])
-      assert.equal(canName({ signature, tag }), tag && signature === 'eye')
 })
 test('The counter-ritual reverses the entire birthday rhythm and resets on a wrong tap', () => {
   const song = ['Bowl', 'Bowl', 'Cup', 'Plate', 'Plate', 'Plate'].reverse()
@@ -406,18 +396,54 @@ test('Cellar checkpoints preserve the order of jars, dishes, witnesses and ledge
     )
 })
 
-import { finaleRoutes } from './src/story.js'
-test('Preview shortcuts match the four playable endings in order', () => {
-  assert.deepEqual(
-    finaleRoutes.map(([id]) => id),
-    ['door', 'second', 'release', 'neel'],
-  )
-  assert.deepEqual(
-    finaleRoutes.map(([, numeral]) => numeral),
-    ['I', 'II', 'III', 'IV'],
-  )
-  for (const [id, , hint] of finaleRoutes) {
-    assert.ok(ending[id][0])
-    assert.ok(hint.length > 0)
+import { afterLedger, grip, restoreFinale, raiseAlarm } from './src/hazri.js'
+import { dragAngle, leanOffset } from './src/stealth.js'
+test('Receipt affects the work at the sink, both proceed to the same table', () => {
+  assert.equal(afterLedger('kabir'), 'washName')
+  assert.equal(afterLedger('eye'), 'place')
+  assert.deepEqual(beats.place[0], 'second')
+  assert.deepEqual(beats.rescue[0], 'hatch')
+})
+test('Old routes restart at the ledger and preserve earlier checkpoints', () => {
+  for (const endingChoice of ['neel', 'release', 'door', 'second'])
+    for (const beat of ['key', 'run'])
+      assert.equal(restoreFinale({ step: 9, beat, endingChoice }), 'ledger')
+  for (const beat of ['washName', 'place', 'rescue', 'run', 'tea'])
+    assert.equal(restoreFinale({ step: 9, beat, rite: { ledger: true } }), beat)
+  assert.equal(restoreFinale({ step: 9, rite: { ledger: true } }), 'ledger')
+  assert.equal(restoreFinale({ step: 9, rite: { song: true } }), '')
+  assert.equal(restoreFinale({ step: 6, beat: 'wash' }), '')
+})
+test('Grate loses progress when released, at different frame rates', () => {
+  for (const fps of [20, 60, 144]) {
+    let n = 0
+    for (let i = 0; i < fps; i++) n = grip(n, true, 1 / fps, 1.65)
+    assert.ok(n > 0.6 && n < 0.62)
+    assert.ok(grip(n, false, 0.5, 1.65) < n)
+    for (let i = 0; i < fps; i++) n = grip(n, true, 1 / fps, 1.65)
+    assert.equal(n, 1)
   }
+})
+test('Torch and standing reveal the player faster than crouching', () => {
+  const low = raiseAlarm(3, true, true, false, 0, 0.2)
+  const lit = raiseAlarm(3, true, true, true, 0, 0.2)
+  const stand = raiseAlarm(3, true, false, false, 0, 0.2)
+  assert.ok(low < stand && stand < lit)
+  assert.equal(raiseAlarm(3, false, true, false, lit, 1), 0)
+})
+test('Manual doors stop midway and lean stays on the near side of a wall', () => {
+  const [d] = createDoors()
+  d.target = dragAngle(0, 68)
+  for (let i = 0; i < 60; i++) swing(d, 1 / 60, [])
+  assert.ok(d.angle > 0.5 && d.angle < 0.7)
+  assert.equal(dragAngle(d.angle, -100), 0)
+  assert.equal(dragAngle(d.angle, 200), 1.53)
+  assert.equal(
+    leanOffset(0, 0, 0, 1, (x) => x < 0.2),
+    0.192,
+  )
+  assert.equal(
+    leanOffset(0, 0, 0, -1, () => true),
+    -0.32,
+  )
 })

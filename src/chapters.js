@@ -1,3 +1,4 @@
+import { finale } from './hazri.js'
 import { highBeats } from './storey.js'
 import { rites, wires } from './rites.js'
 // Extra beats within the original checkpoint numbers, in story order.
@@ -52,7 +53,7 @@ export const beats = {
     'Hold R to listen',
   ],
   reply: ['hatch', 'Tap the hatch three times in reply.', 'Tap the wood'],
-  key: ['parcel', 'Get the spare gate key beside the TV.', 'Take the gate key'],
+  ...finale,
 }
 export const lines = [
   [

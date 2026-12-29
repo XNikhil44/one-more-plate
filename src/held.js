@@ -167,7 +167,7 @@ export function firstPerson() {
   let lift = 0,
     previous = ''
   return (renderer, held, aspect, dt, walk, t, m = {}) => {
-    const reach = Math.sin((m.kick || 0) * Math.PI)
+    const reach = Math.max(m.holding || 0, Math.sin((m.kick || 0) * Math.PI))
     const item = held || (reach > 0.001 ? 'reach' : '')
     if (previous !== item) {
       previous = item

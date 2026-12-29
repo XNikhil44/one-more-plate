@@ -195,6 +195,12 @@ export function foot(surface, pan = 0, level = 1, heavy = false) {
 }
 export function environment(name, pan = 0) {
   switch (name) {
+    case 'extension':
+      for (let i = 0; i < 8; i++) {
+        hit(998, 988, 0.057, 0.18, i * 0.077, false, pan)
+        hit(1947, 1927, 0.034, 0.14, i * 0.077, false, pan)
+      }
+      break
     case 'scrape':
       hit(510, 0, 0.15, 1.5, 0, true, pan)
       hit(216, 82, 0.053, 1.15, 0.1, false, pan)

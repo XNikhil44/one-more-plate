@@ -2,11 +2,11 @@
 ## Do chammach
 
 **Kairi Bend, Uttarakhand · 19 July 2008**  
-**Kahani Kabir ki zubaani · Saare endings ke spoilers**
+**Kahani Kabir ki zubaani · Ant tak ki kahani**
 
 ### 1 · Subah ki chai
 
-Hospital ke bahar chai waala plastic ke do cup khidki par rakh deta hai. Baarish abhi bhi ho rahi hai. Ma ke daaye haath par plaster hai. Baaye haath se woh dono cup meri taraf khiskaati hain.
+Hospital ke bahar chai waala chai ke do glass khidki par rakh deta hai. Baarish abhi bhi ho rahi hai. Ma ke daaye haath par plaster hai. Baaye haath se woh dono cup meri taraf khiskaati hain.
 
 “Ek mein cheeni nahi hai,” main kehta hoon. “Maine bola tha?”
 
@@ -234,48 +234,64 @@ Pehli baar uski hansi suni.
 
 Ab mujhe yaad aaya. Main kabhi akela woh khel khel hi nahi sakta tha.
 
-### 16 · 11.08 · Tum kya bulaaoge
+### 16 · 11.08 · Haazri
 
-Chaand, aankh, haath. Camera ke ulte order mein teen battiyaan bujhaayi. Har baar saamne khade dono log thoda aur paas aa gaye. Aakhri par register ka tala khula.
+Chaand, aankh, haath. Teesri batti bujhi toh register ka tala khula. Ek hi photo thi, beech se kati hui. Dono bachchon ke kandhon par Ma ka ek-ek haath tha. Peechhe laal siyaahi mein kisi ne RETURN likha tha. Ma ne uske neeche likha tha, *BHAI*.
 
-Andar ek hi photo thi, kaafi chaudi. Ma ne dono bachchon ko god mein liya tha. Ek seedhe chammach ko chaba raha tha. Doosra hansi mein munh chhupa raha tha. Dono ke gale mein school ke tag the. Photo beech se kaat kar do rasidein banaayi gayi thi.
+Naam-patti palti. Kaalikh anguthe par lag gayi. Ragad ke dekha. Neeche wahi chaar akshar the.
 
-“Mere ko bolte rahe ki tujhe ghar se hata do toh main Kabir ho jaaunga. Main toh bas poochhna chahta tha…”
+Baahar se kisi ne meri haazri li.
 
-Usne apna chehra dono haathon mein pakad liya.
+“Kabir?”
 
-“Jab main peechhe mud ke nahi dekh raha hoonga, tab mujhe kya bulaaoge?”
+Is baar maine usse pehle jawaab diya. “Haan. Main.”
 
-### 17 · 11.12 · Gate
-
-Jagat uncle ka message. *Teri Ma ne bhaada de diya. Gate pe hoon.*
-
-Spare chaabi TV ke paas thi. Uthaate hi seedhiyon se bhaagte hue pairon ki awaaz aayi. Ek pal ke liye mujhe laga woh ladka mere peechhe hai.
-
-Phir daayi taraf se usne kaha, “Chaabi ko thoda upar uthaa. Daraaz ki tarah.”
-
-Baahar gate ka tala phans gaya. Mere haath ke neeche ek aur haath aa gaya. Saath mein ghumaya. Taxi ki pichhli seat par kisi ne mere liye jagah chhodi hui thi.
-
-### 18 · Chaar aakhri shots
-
-**I · The last bus.** Register band karke akela laut aaya. Ma aur main chhe baje ki bus mein baithe. Teen seat peechhe ek ladka conductor se kehta hai, “Bhaiya, light rehne dena.” Ma apna bag god mein rakh leti hain. Unke bagal mein ab ek seat khaali hai.
-
-**II · A seat for both of us.** Main dining room mein uski plate lagaata hoon. Woh roti tod kar bada tukda meri taraf kar deta hai. Gate par ek aadmi rasid mein “waapas” kaat kar “do log” likhta hai. Hospital pahunchte hi Ma ka message aata hai. *Beta, teesri thaali kiski hai?*
-
-**III · No balance due.** Woh doosra kinaara pakadta hai. Hum rasidein saath mein phaad dete hain. Hospital ki seedhiyon par do cup hain. Ma ko yaad hai kaun cheeni nahi leta. Ek cup ko bench tak le jaate hi meri bagal ki jagah thodi si dhans jaati hai.
-
-**IV · Hazri.** Agar drawer ki tali se naam-patti mili aur bill par rasoi ki aankh banaayi, main register mein khaali jagah par bachche ka khud chuna hua naam likh sakta hoon.
+Deewaar ki taraf munh kiye ladke ne poochha, “Aur jab main peechhe mud ke nahi dekh raha hoonga, tab mujhe kya bulaaoge?”
 
 “Neel.”
 
-Woh palat kar dekhta hai.
+Woh aise palta jaise poore din school ke gate par mera intezaar karta raha ho. Humne photo ke dono kone pakde. RETURN ke beech se kaagaz phaada. Ma ke dono haath bach gaye.
 
-Subah ki wahi bench. Chai waala paise lene aata hai. Main jeb se sikke nikaalta hoon. Mere peechhe se ek aadmi kehta hai, “Meri chai ka main de doonga.”
+Lohe ki jaali hum dono ke beech aa giri. Usne ek chammach meri taraf sarka diya.
 
-Ma baaye haath se dono cup ko thoda aur door khiskaati hain. Beech mein apne liye jagah banaati hain.
+“Ek hi plate mein rakhna. Yeh log thaali ginte hain, Kabir.”
 
-**Ma** “Meri kaun laayega?”
+### 17 · 11.10 · Do chammach
 
-Hum dono ek saath uthte hain.
+Maine apna naam likha tha. Abhi geela tha. Nal ke neeche bill masla toh meri kalaai ka laal nishaan bhi beh gaya.
+
+Mez pe dono chammach rakhe. Khann. Kitchen se kisi ke joote ki aawaaz aayi. Rasoi waala kundi par khada tha. Nani ke kamre tak jaane waala taar mujhe yaad aaya.
+
+Maine laal phone ka button dabaaya. Ek, do. Bedroom mein ghanti baji.
+
+Main darwaaze ke paas dubak gaya. Joote pehle tile par baje. Phir awaaz ekdum band. Mujhe laga woh ruk gaya. Phir farsh ki ek takhti charmarayi. Carpet paar kar gaya tha.
+
+Kitchen mein maine kundi kheench kar pakdi. Jaali ke neeche se Neel ki ungliyaan nikli. Usne chaabi meri mutthi mein daba di.
+
+“Main koyle waale raaste se aaunga. Bhaag!”
+
+Main saamne ke darwaaze se nikla. Baarish mein gate par ek laal coat dikha. Neel ne dono haathon se lohe ki patti uthaayi.
+
+“Ab ghuma!”
+
+Jagat uncle ne taxi reverse karne se pehle radio band kiya. Pichhli seat par hum dono hans diye.
+
+### 18 · 5.12 · Teesra glass
+
+Wahi bench. Wahi sawaal. “Ek mein cheeni nahi hai. Maine bola tha?”
+
+“Usne bola tha.”
+
+Chai waala paise lene aaya. Mere peechhe se ek aadmi ne kaha, “Meri chai ka main de doonga.”
+
+Ma ne baaye haath se dono glass thode aur door khiskaaye. Beech mein apne liye jagah banaayi.
+
+“Meri kaun laayega?”
+
+Hum dono ek saath uth gaye.
+
+Ghar lautte waqt maine poochha, “Tune Neel hi kyun rakha?”
+
+“Tu neeche farsh pe munh laga ke mujhe yahi bulaata tha.”
 
 Cut to black.

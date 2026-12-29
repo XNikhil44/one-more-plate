@@ -73,7 +73,7 @@ export function hospital() {
   }
   box(0, 0.78, -0.04, 4, 0.06, 0.49, 0x526059)
   box(0, 0.74, 0.2, 4, 0.07, 0.046, paint)
-  const cups = [-1, 1].map((s) => {
+  const cups = [-1, 1, 0].map((s) => {
     const cup = new T.Group()
     scene.add(cup)
     const cyl = (r, base, y, h, m) =>
@@ -149,7 +149,7 @@ export function hospital() {
   scene.add(sun, new T.HemisphereLight(0xacc5da, 0x392921, 1.17))
   camera.position.set(0, 1.083, 0.77)
   camera.lookAt(0, 0.931, 0)
-  return (renderer, aspect, ending) => {
+  return (renderer, aspect, ending, serve = 0) => {
     camera.aspect = aspect
     camera.updateProjectionMatrix()
     cups.forEach((o, i) =>
@@ -158,6 +158,12 @@ export function hospital() {
         0.81,
         i ? 0.017 : -0.056,
       ),
+    )
+    cups[2].visible = serve > 0
+    cups[2].position.set(
+      0.158 * aspect,
+      0.81 + 0.12 * (1 - serve),
+      0.064 + 0.43 * (1 - serve),
     )
     renderer.render(scene, camera)
   }
