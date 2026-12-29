@@ -105,7 +105,23 @@ Main kaanch pe ungli se uske liye raasta banaata hoon. Fridge ki sabse upar waal
 
 Main parda aadha kheench deta hoon.
 
+**Tum** reply mein *Aur suna?* likh sakte ho. Angootha Send pe rukta hai. Pichhle do saal ke humaare saare message ek hi screen pe aa jaate hain.
+
+Bhej do toh thodi der baad aata hai, *Ruk, doodh ubal raha hai.* Mita do toh saamne Ritu ko chulhe ki taraf bhaagte dekhoge. Dono baar main phone mez pe screen upar karke rakhta hoon.
+
 ### 04 / 03:35–04:45 · Ek aadat
+
+Match ke baad radio pe kal subah ki buson ka time bata rahe hain. Main volume thoda badha deta hoon.
+
+Jab se main padhne baahar gaya tha, raat ko nau baje Nani ka phone aata tha. Hum apni-apni thaali ke paas phone rakh ke khaate the.
+
+Kabhi khaas baat nahi hoti thi. Unki taraf se beech-beech mein ek hi sawaal aata tha.
+
+*“Hai tu?”*
+
+Main munh bhara hone pe glass pe chammach baja deta tha.
+
+Nani ko gaye chaar mahine hue hain. Ab mujhe saari buson ke time yaad hain.
 
 **Tum** mez pe khaate ho. Plate ke kinaare par chammach se aakhri teen daane ikatthe karte ho. Teesre par thoda zor lagta hai. Neeche se mez hilti hai.
 
@@ -230,6 +246,10 @@ Main apni plate dekhta hoon. Pyaaz ke khaali chhalle.
 **Ladka** — Jagah.
 
 Line kat gayi.
+
+Main receiver abhi bhi kaan se lagaaye hoon.
+
+**Kabir**, bilkul dheere — Haan, hai.
 
 **Ma · SMS** — Us phone se call kaise aaya? March mein toh katwa diya tha.
 
@@ -449,11 +469,35 @@ Woh hans deta hai. Ek pal ke liye main usse phir saat saal ka sochta hoon. Phir 
 
 **Tum** ek SMS bhejte ho. Ritu ka reply aata hai, *Van dikh rahi hai. Phone silent pe daal diya hai. Batti jale toh samajh main waapas aa gayi.*
 
-Main uss khidki ko kuchh zyada der dekhta hoon.
+Main uss khidki ko kuchh zyada der dekhta hoon. Saamne rasoi mein tube bujh gayi hai.
+
+**Neel** — Sun. Phone mat kaat abhi.
+
+**Kabir** — Kya hua?
+
+**Neel** — Kuchh nahi. Tu apna kaam kar. Bas... idhar teri awaaz aati rahe.
+
+Neeche aake **tum** kitchen ka extension uthaate ho. Chhe number waali peeli batti jalti rehti hai. Receiver ko sink ke paas cheeni ke dabbe pe tikaa deta hoon.
 
 ### 13 / 16:05–17:35 · Jis thaali mein khaaya
 
-**Tum** sink ki naali haath se dhak kar mohar ki mitti dhooge. Chulhe ki halki aanch par mom naram hoti hai. Andar se patla saa saancha nikalta hai. Ek taraf **NAYI THAALI**. Doosri taraf **ISI MEIN**.
+**Tum** sink ki naali haath se dhak kar mohar ki mitti dhooge. Paani band karte hi neeche se awaaz aati hai.
+
+**Neel** — Hai tu?
+
+Haath geele hain. **Tum** mohar se paas rakhe glass pe halki si chot lagaate ho.
+
+Receiver mein se steel ki katori ka jawaab aata hai.
+
+Main phone rakhne jaata hoon. Neeche se Neel ki saans sunai de rahi hai. Usse bhi shaayad meri sunai de rahi hogi.
+
+Phir usi line pe koi teesra khaans deta hai.
+
+Peechhe bhaari bhagona ghis raha hai. Bilkul beech mein wahi chhoti si khaansi. Jaise radio pe suni thi.
+
+Neeche se phone patakne ki awaaz aati hai. Main bhi receiver rakh deta hoon.
+
+Chulhe ki halki aanch par mom naram hoti hai. Andar se patla saa saancha nikalta hai. Ek taraf **NAYI THAALI**. Doosri taraf **ISI MEIN**.
 
 Kitchen ke darwaaze se dekhne par ab meri kursi ke saamne ek aur kursi sahi se lagi hai. Uski peeth thodi si dhansi hui hai, jaise kisi ne use apne pet se daba rakha ho.
 
@@ -637,6 +681,10 @@ Kisi ne bhaari bhagona sarkaaya. Wahi khaansi.
 
 **Tum** jitni der chaaho baith sakte ho. Jab batti bujhegi, Nani ki awaaz phir iss ghar mein kabhi nahi aayegi.
 
+Andhere mein Neel apni peeth jaali se tikaa leta hai. Main bhi. Beech ki ek tedhi salaakh hum dono ko chubh rahi hai.
+
+Thodi der hum waise hi baithe rehte hain.
+
 Register mein ek kundi khulti hai.
 
 ### 17 / 21:40–22:35 · Haazri
@@ -818,6 +866,18 @@ Woh chai ki taraf dekhta rehta hai. Ma apna achha haath thoda uski taraf badhaat
 **Neel** — Aaj aapke paas baith jaaun? Baaki baat kal karenge.
 
 Ma beech se apna purse utha leti hain.
+
+Main uthta hoon toh Neel meri aasteen kheenchta hai.
+
+**Neel** — Tu raat ko khaana kitne baje khaata hai?
+
+**Kabir** — Nau. Kyun?
+
+**Neel** — Saadhe nau kar sakta hai? Meri bus tab tak pahunch jaayegi.
+
+**Kabir** — Phone karega?
+
+**Neel** — Missed call doonga. Balance kam hai, tu waapas kar liyo.
 
 **Tum** counter tak jaate ho. Sheeshe ke martabaan mein cake ki ek aakhri corner piece hai. Chai waala use beech se kaatne lagta hai.
 

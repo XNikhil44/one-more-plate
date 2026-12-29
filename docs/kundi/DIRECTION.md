@@ -10,6 +10,14 @@ Two hands on the bedroom door. In the first encounter the player is looking at t
 
 Keep the lower strip of light under the door clear of the HUD. First show the toe of a boot. On the return, a piece of orange cellophane catches in the same splinter. Let the player recognise it before the line about the game. Let an early release count. A player who has already decided to open the door has understood the scene.
 
+## Akelapan · two people eating on the phone
+
+Kabir has memorised the evening bus bulletin because he eats to the sound of somebody talking. Play the announcer at ordinary kitchen volume. Let the player send or erase the short message to Ritu while the rajma heats. Neither route should delay dinner. No sad score, vibration trick or scare during the first meal.
+
+In the exchange scene Neel asks to stay on the line. Give the player a moment to answer with the brass seal against the glass. Keep the rim easy to reach. If they keep washing, let Neel hear the water and answer that instead. Caption the glass nearby and the bowl below. Leave a little air between the two breaths before the familiar cough. The house is intruding on the first quiet moment they have managed to share.
+
+Let the brothers sit back to back at the grille for as long as the player wants. At dawn, keep the half-past-nine exchange casual. Neel has made plans for dinner. Allow the cake and the last three taps to carry the rest.
+
 ## What actually happened
 
 Kairi Bend, its flood, the Night Kitchen and every rite here are fictional. The ritual belongs to this one kitchen and its founders.
