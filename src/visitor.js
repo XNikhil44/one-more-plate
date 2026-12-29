@@ -5,7 +5,7 @@ import { blur } from './surfaces'
 
 // Each bone is a single draw, including the cloth folds and all five fingers.
 // +Z is the direction of travel. The mask can turn separately from the coat.
-export function visitor(brother = false) {
+export function visitor(brother = false, distant = false) {
   const root = new T.Group(),
     bones = []
   const coat = brother ? 0xac472e : 0x252129,
@@ -44,9 +44,20 @@ export function visitor(brother = false) {
     bones.at(-1)[1].push(g)
   }
   function oval(x, y, z, a, b, c, col, rx = 0, rz = 0) {
-    add(new T.SphereGeometry(1, 10, 7).scale(a, b, c), col, x, y, z, rx, 0, rz)
+    if (distant && Math.max(a, b, c) < 0.018) return
+    add(
+      new T.SphereGeometry(1, distant ? 6 : 10, distant ? 4 : 7).scale(a, b, c),
+      col,
+      x,
+      y,
+      z,
+      rx,
+      0,
+      rz,
+    )
   }
   function cloth(rows, col, n = 16, pleat = 0.05) {
+    if (distant) n = Math.min(n, 10)
     const pos = [],
       indices = [],
       uv = []
@@ -71,6 +82,7 @@ export function visitor(brother = false) {
     add(g, col, 0, 0, 0)
   }
   function seam(points, r, col) {
+    if (distant && r < 0.018) return
     const curve = new T.CatmullRomCurve3(points.map((a) => new T.Vector3(...a)))
     add(new T.TubeGeometry(curve, points.length * 2, r, 4, false), col, 0, 0, 0)
   }

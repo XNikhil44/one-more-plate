@@ -1,3 +1,4 @@
+import { rainField } from './rain'
 import { finish } from './lighting'
 import { buildUpper } from './upper'
 import { visitor as makeVisitor } from './visitor'
@@ -71,7 +72,12 @@ export function house(scene) {
   }
   function cyl(x, y, z, r, h, m, r2 = r, p) {
     return mesh(
-      new T.CylinderGeometry(r, r2, h, r < 0.09 ? 8 : 16),
+      new T.CylinderGeometry(
+        r,
+        r2,
+        h,
+        Math.max(r, r2) < 0.024 ? 5 : r < 0.09 ? 8 : 16,
+      ),
       m,
       x,
       y,
@@ -138,7 +144,16 @@ export function house(scene) {
     let g = put(new T.Group(), x, 0, z, fixed)
     g.rotation.y = angle
     box(0, 1.62, 0, size, 3.24, 0.14, tiled(paper, size / 1.9, 1.45), g)
-    for (let s of [-1, 1]) {
+    // The outer shell has no accessible reverse face in this scene.
+    const sides =
+      angle === 0
+        ? z < 0.4
+          ? [1]
+          : [-1]
+        : Math.abs(x) > 8
+          ? [-Math.sign(x)]
+          : [-1, 1]
+    for (let s of sides) {
       box(0, 0.48, s * 0.082, size, 0.96, 0.038, dark, g)
       for (let i = 0; i < size; i += 0.56)
         box(i - size / 2, 0.48, s * 0.11, 0.045, 0.88, 0.042, oak, g)
@@ -985,7 +1000,11 @@ export function house(scene) {
         Math.round((state.doors?.[1].angle || 0) * 18),
         boy.visible,
       ].join('/')
-      if (stamp !== shadowState || boy.visible || state.eating) {
+      if (
+        stamp !== shadowState ||
+        (boy.visible && state.detail) ||
+        state.eating
+      ) {
         lightBeam.shadow.needsUpdate = true
         shadowState = stamp
       }
@@ -1019,7 +1038,10 @@ export function house(scene) {
 
     leaves.forEach(
       (mesh, i) =>
-        (mesh.rotation.y = (i ? -1 : 1) * (state.doors?.[i].angle ?? 1.53)),
+        (mesh.rotation.y =
+          (i ? -1 : 1) *
+          ((state.doors?.[i].angle ?? 1.53) +
+            (state.pushDoor === i ? state.motion.shock * 0.026 : 0))),
     )
 
     hatch.rotation.x = -(state.lift || 0) * 1.29
@@ -1163,18 +1185,16 @@ export function house(scene) {
     rain[i + 3] = rain[i] + 0.007
     rain[i + 4] = rain[i + 1] + random() * 0.09
   }
-  const geo = new T.BufferGeometry()
-  geo.setAttribute('position', new T.BufferAttribute(rain, 3))
-  scene.add(
-    new T.LineSegments(
-      geo,
-      new T.LineBasicMaterial({
-        color: 0xb7d5ee,
-        transparent: true,
-        opacity: 0.32,
-      }),
-    ),
+  const showers = rainField(
+    rain,
+    1.04,
+    1.76,
+    1.6,
+    (i) => (i % 7) * 0.4,
+    0xb7d5ee,
+    0.32,
   )
+  scene.add(showers.lines)
   // The lower set can't be seen from inside the upper rooms. Keep lights
   // registered to avoid recompiling all the materials at every transition.
   const lower = new T.Group()
@@ -1208,6 +1228,15 @@ export function house(scene) {
         lamp.visible = !!upstairs
         down.visible = !upstairs
       }
+      // Contact shadows stay with the moving visitor on Auto. High also
+      // includes his articulated rig in the window's dynamic shadow map.
+      if (boy.userData.dynamicShadow !== !!state.detail) {
+        boy.userData.dynamicShadow = !!state.detail
+        boy.traverse((o) => {
+          if (o.isMesh && !o.material.transparent) o.castShadow = !!state.detail
+        })
+        shadowState = ''
+      }
       lower.visible = !state.inUpperRoom
       for (let i = 0; i < 2; i++) {
         const side = i === 0 ? -1 : 1
@@ -1231,13 +1260,7 @@ export function house(scene) {
       }
       print.visible = step >= 4 || !!state.tracks
       figure.material.opacity = title ? 0.75 + 0.11 * Math.sin(t * 0.71) : 0.86
-      for (let i = 0; i < rain.length; i += 6) {
-        let d = dt * (1.6 + (i % 7) * 0.4)
-        if (rain[i + 1] - d < 1.04) d -= 1.76
-        rain[i + 1] -= d
-        rain[i + 4] -= d
-      }
-      geo.attributes.position.needsUpdate = true
+      showers.step(dt)
       food.visible = step === 3 && !!state.served
       extra.visible = step >= 9
       sigil.visible = step >= 6

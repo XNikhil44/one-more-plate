@@ -195,6 +195,12 @@ export function foot(surface, pan = 0, level = 1, heavy = false) {
 }
 export function environment(name, pan = 0) {
   switch (name) {
+    case 'push':
+      hit(114, 39, 0.27, 0.42, 0, false, pan)
+      hit(510, 0, 0.17, 0.19, 0.012, true, pan)
+      hit(245, 131, 0.095, 0.23, 0.07, false, pan)
+      hit(936, 0, 0.094, 0.11, 0.13, true, pan)
+      break
     case 'rail':
       // Palm on the rail, then the loose balusters rattle in their sockets.
       hit(134, 41, 0.34, 0.36, 0, false, pan)

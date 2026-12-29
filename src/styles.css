@@ -554,6 +554,7 @@ article.dawn h2 {
 #finale {
   color: #ffd3a4;
 }
+#practice kbd,
 #finale kbd {
   border: 1px solid #ffd3a452;
   padding: 0.12em 0.4em;
@@ -643,4 +644,16 @@ article.dawn h2 {
   #menu {
     justify-content: safe center;
   }
+}
+#stats {
+  position: fixed;
+  bottom: 1.3vh;
+  right: 1.5vw;
+  padding: 5px 9px;
+  background: #060a0dcc;
+  color: #c1e1d3;
+  font: 12px monospace;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  z-index: 5;
 }

@@ -4,6 +4,17 @@ A short, first-person horror game set in Kairi Bend, Uttarakhand, on a wet July 
 
 **Play** — On GitHub, open [the playable build](dist/One-More-Plate.html), click **Download raw file**, then open the downloaded HTML in desktop Chrome or Edge with hardware acceleration and WebGL 2 enabled. No server or internet connection is needed. The first click starts the audio. Contains sudden sounds, brief lighting changes, bereavement and a pursuit sequence.
 
+## Three pushes · v0.10
+
+Choose **Try the hunt** or press **F6** on the title screen. You can also open the game with `#hunt`. The search starts in the bedroom and leaves your story checkpoint alone.
+
+- Walk towards the bedroom door and press **E** to shut it. Stay close, face it and hold **Space**. When the handle moves, keep both palms on the door through three pushes. Wait for the visitor to let go before you move.
+- You can hold him off once during the search and once during the rescue. Releasing early during a push lets him force the door. A successful defence buys a few seconds to change hiding places.
+- Hold **R** to focus on footsteps. The caption gives you a room, approximate distance and direction relative to where you are looking. Try throwing a coin with **G** and turning to follow him by ear.
+- Open **P** to adjust mouse sensitivity or reduce camera motion. **F2** shows frame rate, frame time, internal resolution and graphics preset during play. Your control preferences are saved locally when browser storage is available.
+
+Auto now adjusts resolution during CCTV playback too. The game reuses static shadows, groups panels that share a texture, animates rain on the GPU and uses simpler meshes for the distant figures at the gate. The visitor reuses a grid of walkable floor space while doors respond to live movement.
+
 ## The last camera · v0.9
 
 **Press F7 on the title screen** to start on the upstairs landing. The same practice scene opens with `#watch`. The practice ends when you put away the tickets, and leaves your story save alone.
@@ -105,12 +116,14 @@ Use headphones for the footsteps. Listen for a heavy shuffle after each heel str
 | --- | --- |
 | WASD / Shift | Walk / hurry |
 | Mouse / arrow keys | Look around. Drag with the left button if the pointer is free. |
+| F2 | Toggle the performance display |
+| F6 | Practise the hunt from the title screen |
 | F7 | Practise the upstairs CCTV encounter from the title screen |
 | F8 | Try the finale from the title screen |
 | Z / X | Lean to either side |
 | Right mouse drag | Open or close an interior door partway |
 | E | Interact with the item under the centre dot |
-| Hold R | Listen at the front door, hatch or window when prompted |
+| Hold R | Listen at the front door, hatch or window when prompted. Track footsteps during the search and rescue. |
 | Hold E | Wash the receipt, lift the grate or turn the key |
 | Hold C | Crouch, sneak and operate a room door quietly with E |
 | G | During a search or rescue, toss a coin in the direction you are facing. You have two. |
@@ -118,13 +131,13 @@ Use headphones for the footsteps. Listen for a heavy shuffle after each heel str
 | J | During the ritual chapter, check the clues and inscriptions you have collected |
 | H | Ask for a direction to the current objective |
 | F | Toggle torch |
-| P | Pause or resume |
+| P | Pause, adjust controls or resume |
 | 0–9 | Enter digits when inspecting a lock |
 | 1–3 / arrows | Switch CCTV feeds. Press E to return. |
-| Hold Space | Quiet your breathing when the visitor approaches the wardrobe. |
+| Hold Space | Brace a closed room door or quiet your breathing in the wardrobe. |
 | Hold Q | Zoom in to inspect the scene. |
 
-Look down to interact with a tabletop. The wardrobe encounter has an immediate retry. The game saves your progress upstairs as you find clues. Checkpoints cover arrival, dinner, the investigation, the wardrobe encounter, the rescue, the getaway and the hospital. Version 0.9 reuses the earlier slot. Old ending selections resume at the ledger. Old saves without a spoon choice default to the straight spoon. Try the hunt leaves that slot alone. Continue restores the last checkpoint in the same browser if local storage is available. The jar, completed rhythm and each candle save separately. Leaving the cellar or reloading during the six taps resets that rhythm. Starting a new night or finishing the main story clears that slot.
+Look down to interact with a tabletop. The wardrobe encounter has an immediate retry. The game saves your progress upstairs as you find clues. Checkpoints cover arrival, dinner, the investigation, the wardrobe encounter, the rescue, the getaway and the hospital. Version 0.10 reuses the earlier slot. Old ending selections resume at the ledger. Old saves without a spoon choice default to the straight spoon. Try the hunt leaves that slot alone. Continue restores the last checkpoint in the same browser if local storage is available. The jar, completed rhythm and each candle save separately. Leaving the cellar or reloading during the six taps resets that rhythm. Starting a new night or finishing the main story clears that slot.
 
 ## Graphics
 

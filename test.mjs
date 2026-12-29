@@ -513,3 +513,101 @@ test('Crouching in cover with the light off lets the watcher pass quietly', () =
   assert.ok(events.includes('evaded') && s.done)
   assert.equal(s.strike, false)
 })
+
+import { braceState, resist, direction } from './src/pressure.js'
+import { houseRouter } from './src/route.js'
+import { bakeMeshes } from './src/batch.js'
+import * as T from 'three'
+
+test('The visitor makes three distinct pushes at different frame rates', () => {
+  for (const fps of [20, 30, 60, 144]) {
+    const state = braceState(),
+      door = {}
+    const events = []
+    for (let frame = 0; frame < fps * 3; frame++) {
+      const result = resist(state, door, true, 1 / fps)
+      if (result && result !== 'push') events.push(result)
+    }
+    assert.deepEqual(events, ['bump', 'bump', 'bump', 'repel'])
+    assert.equal(state.locked, null)
+    assert.ok(state.spent)
+  }
+})
+
+test('An unguarded door costs nothing, letting go during a struggle costs the attempt', () => {
+  const state = braceState(),
+    door = {}
+  assert.equal(resist(state, door, false, 0.03), '')
+  assert.equal(state.spent, false)
+  assert.equal(resist(state, door, true, 0.05), 'push')
+  assert.equal(resist(state, {}, true, 0.05), '')
+  assert.equal(state.locked, door)
+  assert.equal(resist(state, door, false, 0.03), 'slip')
+  assert.equal(resist(state, door, true, 0.03), '')
+  assert.equal(state.locked, null)
+})
+
+test('Footstep captions turn with the listener', () => {
+  for (const yaw of [0, 0.57, -Math.PI / 2, Math.PI]) {
+    const c = Math.cos(yaw),
+      s = Math.sin(yaw)
+    assert.equal(direction(-s, -c, yaw), 'AHEAD')
+    assert.equal(direction(s, c, yaw), 'BEHIND')
+    assert.equal(direction(c, -s, yaw), 'RIGHT')
+    assert.equal(direction(-c, s, yaw), 'LEFT')
+  }
+})
+
+test('Reusing the pursuit grid reaches exact targets through both doors without cutting furniture', () => {
+  const blocks = [
+    [-0.79, 0.79, -1.78, 0.68],
+    [0.8, 1.28, -0.22, 0.45],
+    [-1.28, -0.8, -0.22, 0.45],
+  ]
+  const free = (x, z) => allowed(x, z, blocks)
+  const route = houseRouter(free)
+  for (let [x, z, a, b] of [
+    [0, 2, 0, -2.6],
+    [-6.12, 1.08, 7, -1.5],
+    [7, -1.5, -6.12, 1.08],
+    [1.62, 3.78, -6.12, 1.08],
+  ]) {
+    const path = route(x, z, a, b)
+    assert.deepEqual(path.at(-1), [a, b])
+    for (const [u, v] of path) {
+      assert.ok(clearPath(x, z, u, v, free))
+      x = u
+      z = v
+    }
+  }
+})
+
+test('Batched panels share a draw but retain individual texture coordinates and tint', () => {
+  const group = new T.Group(),
+    tex = new T.Texture()
+  tex.wrapS = tex.wrapT = T.RepeatWrapping
+  for (let i = 1; i <= 2; i++) {
+    const map = tex.clone()
+    map.repeat.set(i, 3)
+    map.offset.set(0.25, 0)
+    group.add(
+      new T.Mesh(
+        new T.PlaneGeometry(),
+        new T.MeshPhongMaterial({ map, color: i === 1 ? 0xff0000 : 0x00ff00 }),
+      ),
+    )
+  }
+  bakeMeshes(group)
+  assert.equal(group.children.length, 1)
+  const {
+    material,
+    geometry: {
+      attributes: { uv, color },
+    },
+  } = group.children[0]
+  assert.equal(uv.getX(1), 1.25)
+  assert.equal(uv.getX(5), 2.25)
+  assert.equal(color.getX(0), 1)
+  assert.equal(color.getY(4), 1)
+  assert.equal(material.map.repeat.x, 1)
+})

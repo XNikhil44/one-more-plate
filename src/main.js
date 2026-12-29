@@ -1,3 +1,5 @@
+import { braceState, resist, direction } from './pressure'
+import { houseRouter } from './route'
 import {
   smooth,
   glide,
@@ -63,13 +65,11 @@ import {
   volumePan,
   shortTurn,
   followRoute,
-  shorten,
 } from './chapters'
 import { foot, environment, acoustics } from './sound'
 import * as T from 'three'
 import { yard, cellar } from './locations'
 import {
-  searchRoute,
   clearPath,
   yardTargets,
   cellarTargets,
@@ -94,6 +94,57 @@ const renderer = new T.WebGLRenderer({
   antialias: false,
   powerPreference: 'high-performance',
 })
+let sensitivity = 1,
+  still = false,
+  stats = false
+let frames = 0,
+  elapsedMs = 0,
+  lastMode = ''
+const sensitivities = [0.55, 0.75, 1, 1.25, 1.5]
+try {
+  const preferences = JSON.parse(localStorage.getItem('omp.controls') || '{}')
+  if (sensitivities.includes(preferences.sensitivity))
+    sensitivity = preferences.sensitivity
+  still = preferences.still === true
+  stats = preferences.stats === true
+} catch {}
+function preferences() {
+  try {
+    localStorage.setItem(
+      'omp.controls',
+      JSON.stringify({ still, sensitivity, stats }),
+    )
+  } catch {}
+  $('stats').hidden = !stats
+}
+function readout(ms) {
+  if (!stats) return
+  const active = mode === 'play' || mode === 'camera'
+  $('stats').hidden = !active
+  if (!active || document.hidden || ms <= 0 || lastMode !== mode) {
+    frames = elapsedMs = 0
+    lastMode = mode
+    return
+  }
+  elapsedMs += ms
+  frames++
+  if (elapsedMs >= 700) {
+    const { width, height } = renderer.domElement
+    set(
+      'stats',
+      Math.round((1000 * frames) / elapsedMs) +
+        ' FPS   ·   ' +
+        (elapsedMs / frames).toFixed(1) +
+        ' ms   ·   ' +
+        width +
+        '×' +
+        height +
+        '   ·   ' +
+        graphics,
+    )
+    frames = elapsedMs = 0
+  }
+}
 let graphics = 'Auto',
   limit = 1152,
   avg = 16,
@@ -110,6 +161,7 @@ function quality() {
   } catch {}
   limit = 1152
   samples = 0
+  avg = 16
   resize()
   showQuality()
 }
@@ -117,14 +169,22 @@ function showQuality() {
   set('quality', 'Graphics · ' + graphics)
 }
 function measure(ms) {
-  if (graphics !== 'Auto' || ms < 1 || ms > 250 || mode !== 'play' || scare)
+  if (
+    graphics !== 'Auto' ||
+    document.hidden ||
+    ms < 1 ||
+    ms > 1000 ||
+    !['play', 'camera'].includes(mode) ||
+    scare
+  )
     return
-  avg = avg * 0.945 + ms * 0.055
-  if (++samples < (avg > 35 ? 18 : avg > 21 ? 55 : 195)) return
+  avg = avg * 0.945 + Math.min(ms, 90) * 0.055
+  // Avoid resolution thrashing on small screens and during a single hitch.
+  if (++samples < (avg > 42 ? 12 : avg > 21 ? 45 : 210)) return
   samples = 0
   const old = limit
-  if (avg > 39) limit = Math.max(640, limit - 240)
-  else if (avg > 21) limit = Math.max(640, limit - 144)
+  if (avg > 39) limit = Math.max(576, limit - 240)
+  else if (avg > 21) limit = Math.max(576, limit - 144)
   else if (avg < 17.15 && limit < innerWidth * devicePixelRatio)
     limit = Math.min(1440, limit + 96)
   if (limit !== old) resize()
@@ -184,7 +244,7 @@ import {
 const { boy, blocks } = home,
   pi = Math.PI,
   keys = new Set()
-const torch = new T.SpotLight(0xffead2, 0, 10, 0.47, 0.76, 1.48)
+let torch = new T.SpotLight(0xffead2, 0, 10, 0.47, 0.76, 1.48)
 torch.shadow.mapSize.set(512, 512)
 torch.shadow.bias = -0.00065
 torch.shadow.normalBias = 0.015
@@ -233,6 +293,17 @@ const outside = yard(boy),
   below = cellar(boy)
 const applySky = skyLight(renderer, outside, scene)
 applySky(graphics)
+const flashlights = new Map([[scene, torch]])
+for (const world of [outside.scene, below.scene]) {
+  const copy = torch.clone()
+  world.add(copy, copy.target)
+  flashlights.set(world, copy)
+}
+function switchLight(world) {
+  torch.intensity = 0
+  torch.castShadow = false
+  torch = flashlights.get(world)
+}
 const entrance = frontLeaf()
 const porchPanel = home.front.clone()
 porchPanel.position.set(0.635, 0.32, frontZ - origin.z)
@@ -287,7 +358,7 @@ function walkThrough() {
   z = pos.z
   area = yard ? 'house' : 'yard'
   acoustics(area)
-  ;(yard ? scene : outside.scene).add(torch, torch.target)
+  switchLight(yard ? scene : outside.scene)
   crossed = true
   if (yard) {
     if (beat === 'returnHome') {
@@ -382,6 +453,7 @@ function footAtWorld(a, b, material = 'wood', gain = 1) {
     pan,
     level *
       gain *
+      (listeningForSteps() ? 1.46 : 1) *
       (area === 'house'
         ? transmission(doors, a, b, cam.position.x, cam.position.z)
         : 1),
@@ -1435,7 +1507,7 @@ function rescueTick(dt) {
       Math.cos(boy.rotation.y) * (z - p.z)) /
     Math.max(0.001, range)
   const distracted =
-    t < bellUntil && !torchOn && range > (low > 0.55 ? 1.85 : 3.1)
+    t < bellUntil && !torchOn && range > (low > 0.55 ? 1.16 : 3.1)
   const seen =
     !distracted &&
     inView(
@@ -1456,7 +1528,13 @@ function rescueTick(dt) {
     noise = null
   } else if (t > alertUntil) lastKnown = null
   if (noise && noise.until < t) noise = null
-  const dest = lastKnown || (noise ? [noise.x, noise.z] : [6.46, -1.35])
+  const dest =
+    lastKnown ||
+    (t < retreatUntil
+      ? retreatTarget
+      : noise
+        ? [noise.x, noise.z]
+        : [6.46, -1.35])
   const distance = Math.hypot(p.x - dest[0], p.z - dest[1])
   if (distance > 0.26)
     track(boy, dt, lastKnown ? 2.8 : noise ? 1.92 : 1.03, ...dest)
@@ -1467,14 +1545,13 @@ function rescueTick(dt) {
   if (scare) return
   if (range < 0.8 && visiblePath(p.x, p.z, x, z, false))
     return surprise('caught')
-  const listening = keys.has('r')
-  const room = p.x > 3.8 ? 'KITCHEN' : p.x < -3.8 ? 'BEDROOM' : 'DINING ROOM'
+  const listening = listeningForSteps()
   set(
     'watcher',
     lastKnown
       ? 'HE SAW YOU'
       : listening
-        ? 'FOOTSTEPS   /   ' + room
+        ? stepCaption()
         : noise
           ? 'HE HEARD SOMETHING'
           : notice > 0.15
@@ -1680,7 +1757,7 @@ function chase(dt) {
 
 const backupKey = 'omp.v3.checkpoint'
 function returnToTitle() {
-  if (['#watch', '#endings', '#finale'].includes(location.hash))
+  if (['#hunt', '#watch', '#endings', '#finale'].includes(location.hash))
     location.hash = ''
   location.reload()
 }
@@ -1730,7 +1807,7 @@ function spawn(where, a, b, angle = 0, tilt = -0.07) {
   if (beat !== 'run' || where !== 'yard') keys.clear()
   const world =
     where === 'yard' ? outside.scene : where === 'cellar' ? below.scene : scene
-  world.add(torch, torch.target)
+  switchLight(world)
   torchOn = where === 'cellar'
   say('')
   refresh()
@@ -1867,7 +1944,7 @@ function refresh() {
   if (beat === 'rescue')
     set('hunt', 'C  Sneak     R  Listen     G  Coin  × ' + coinsLeft())
   if (step === 7)
-    set('hunt', '[ C ] Sneak     [ G ] Toss coin  × ' + coinsLeft())
+    set('hunt', 'C  Sneak     R  Listen     G  Coin  × ' + coinsLeft())
   set('focus', '')
 }
 function allTargets() {
@@ -2429,7 +2506,7 @@ function help() {
     'help',
     'HOW TO PLAY',
     'Controls',
-    '<p>WASD to walk. Hold Shift to hurry. Use the mouse to look or drag if the cursor is free. Arrow keys also turn and tilt. Hold Q for a closer look.</p><p>Aim the dot at an object and press E. Look down at low objects. Press M for Ma’s texts, J for ritual notes, H for a hint, F for the torch and P to pause.</p><p>Hold C to crouch and operate room doors quietly. Hold the right mouse button on a room door and drag down to open or up to close. Z and X lean around cover. Press G during the search to toss a coin where you aim. Hold R near the door or hatch to listen when prompted. CCTV is upstairs. Watch each feed until it clears. Switch with 1–3, then press E to exit. F7 on the title screen previews the encounter. In the wardrobe, hold Space when the visitor gets close. Progress saves at key scenes if browser storage is available.</p>',
+    '<p>WASD to walk. Hold Shift to hurry. Use the mouse to look or drag if the cursor is free. P opens mouse sensitivity and reduced motion. F2 shows FPS. Arrow keys also turn and tilt. Hold Q for a closer look.</p><p>Aim the dot at an object and press E. Look down at low objects. Press M for Ma’s texts, J for ritual notes, H for a hint, F for the torch and P to pause.</p><p>Hold C to crouch and operate room doors quietly. Hold the right mouse button on a room door and drag down to open or up to close. Z and X lean around cover. Press G during the search to toss a coin where you aim. Hold R near the door or hatch to listen when prompted. CCTV is upstairs. Watch each feed until it clears. Switch with 1–3, then press E to exit. On the title screen F6 starts the hunt and F7 previews the cameras. In a hunt, R focuses on footsteps. Hold Space facing a closed door through three pushes to fend him off once. In the wardrobe, hold Space when the visitor gets close. Progress saves at key scenes if browser storage is available.</p>',
     [
       [
         'Back',
@@ -2471,6 +2548,33 @@ function pause() {
         'Graphics · ' + graphics,
         () => {
           quality()
+          pause()
+        },
+      ],
+      [
+        'Mouse · ' + Math.round(100 * sensitivity) + '%',
+        () => {
+          sensitivity =
+            sensitivities[
+              (sensitivities.indexOf(sensitivity) + 1) % sensitivities.length
+            ]
+          preferences()
+          pause()
+        },
+      ],
+      [
+        'Camera motion · ' + (still ? 'Reduced' : 'Normal'),
+        () => {
+          still = !still
+          preferences()
+          pause()
+        },
+      ],
+      [
+        'FPS · ' + (stats ? 'On' : 'Off') + '   [ F2 ]',
+        () => {
+          stats = !stats
+          preferences()
           pause()
         },
       ],
@@ -2581,7 +2685,7 @@ $('practice').onclick = () =>
     'preview',
     'PRACTICE   /   NO AUTOSAVE',
     'The search',
-    '<p>Someone is in the hall. Lose him until the phone rings, or get inside the wardrobe before he sees you.</p><p>Hold C to sneak. Press E to use a door. Aim down an open passage and press G to throw one of your two coins. If you hide, hold Space when he comes close.</p><p>Your story checkpoint stays where it is.</p>',
+    '<p>Someone is in the hall. Lose him until the phone rings or hide in the wardrobe.</p><p>Move towards the bedroom door. Press E to shut it. Hold Space close to the closed door through three pushes. You only get one chance.</p><p>Hold R to listen. G throws a coin. In the wardrobe, hold Space to keep quiet.</p><p>Your story checkpoint stays where it is.</p>',
     [
       ['Begin the hunt', practiceHunt],
       [
@@ -2691,7 +2795,12 @@ function danger() {
   progress(7)
   resume()
   fx('knock')
-  say('Two loose coins in the tin. I could throw one to draw him away.', 4)
+  say(
+    practicing
+      ? 'Close the door and hold Space against it. Stay through three pushes.'
+      : 'Two loose coins in the tin. I could throw one to draw him away.',
+    4,
+  )
 }
 function interact() {
   if (transition || scare || props.eating > 0) return
@@ -2949,6 +3058,7 @@ function startWatch() {
   )
 }
 if (location.hash === '#watch') startWatch()
+if (location.hash === '#hunt') $('practice').click()
 function finish(which) {
   const lost = which === 'caught',
     rescuing = beat === 'rescue'
@@ -3049,7 +3159,7 @@ document.addEventListener('mousedown', (e) => {
   )
     return
   const door = doorInReach()
-  if (!door || door.forced) return
+  if (!door || door.forced || bracing()) return
   hand = door
   hand.speed = 0
   hand.target = hand.angle
@@ -3094,7 +3204,10 @@ document.addEventListener('mousemove', (e) => {
     step !== 8 &&
     (document.pointerLockElement || e.buttons === 1)
   )
-    turn(e.movementX * 0.0023, e.movementY * 0.0023)
+    turn(
+      (e.movementX * 0.0023 * sensitivity * cam.fov) / 68,
+      (e.movementY * 0.0023 * sensitivity * cam.fov) / 68,
+    )
 })
 $('world').onclick = () => {
   if (mode === 'play' && !document.pointerLockElement) lock()
@@ -3103,6 +3216,17 @@ document.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase()
   if (e.code === 'Space' && mode === 'play') e.preventDefault()
   if (e.repeat) return
+  if (k === 'f2') {
+    e.preventDefault()
+    stats = !stats
+    frames = elapsedMs = 0
+    preferences()
+    return
+  }
+  if (mode === 'title' && k === 'f6') {
+    e.preventDefault()
+    return $('practice').click()
+  }
   if (mode === 'title' && k === 'f7') {
     e.preventDefault()
     return startWatch()
@@ -3274,7 +3398,11 @@ function aim() {
         : handle.side < 0
           ? ' · Bedroom'
           : ' · Kitchen')
-  if (focus === 'leaf') label += '   ·   RMB drag'
+  if (focus === 'leaf' && canBrace(handle)) {
+    if (brace.locked === handle) return set('focus', 'Hold steady…')
+    if (keys.has(' ')) return set('focus', 'Holding the door')
+    label += '   ·   Hold Space to brace'
+  } else if (focus === 'leaf') label += '   ·   RMB drag'
   if (hand)
     return set(
       'focus',
@@ -3430,8 +3558,9 @@ function move(dt) {
     (held('arrowright') - held('arrowleft')) * dt * 1.9,
     (held('arrowdown') - held('arrowup')) * dt * 1.34,
   )
-  const a = held('w') - held('s'),
-    b = held('d') - held('a'),
+  const leanOnDoor = bracing()
+  const a = leanOnDoor ? 0 : held('w') - held('s'),
+    b = leanOnDoor ? 0 : held('d') - held('a'),
     input = Math.max(1, Math.hypot(a, b))
   const crouching = keys.has('c') && beat !== 'run'
   low = T.MathUtils.damp(low, crouching ? 1 : 0, 10, dt)
@@ -3518,7 +3647,7 @@ function move(dt) {
     soundAt(x, z, footRange(surface, fast, crouching))
   }
   walkThrough()
-  const roll = Math.sin(walk) * gait
+  const roll = still ? 0 : Math.sin(walk) * gait
   lean = T.MathUtils.damp(
     lean,
     beat === 'run' || fast ? 0 : held('x') - held('z'),
@@ -3531,14 +3660,13 @@ function move(dt) {
     1.58 -
       0.65 * low +
       floorHeight() -
-      0.011 * gait * Math.cos(2 * walk) +
-      0.004 * Math.sin(t * 2),
+      (still ? 0 : 0.011 * gait * Math.cos(2 * walk) - 0.004 * Math.sin(t * 2)),
     z - (0.018 * roll + peek) * Math.sin(yaw),
   )
   cam.rotation.set(
     pitch - 0.003 * roll,
     yaw,
-    0.005 * roll - 0.011 * strafe - peek * 0.28,
+    still ? 0 : 0.005 * roll - 0.011 * strafe - peek * 0.28,
     'YXZ',
   )
   aim()
@@ -3552,7 +3680,41 @@ let pursuit = [],
   velocity = 0,
   searchIndex = 0,
   closeLook = 0
+let brace = braceState(),
+  retreatUntil = 0,
+  retreatTarget = null
+function underThreat() {
+  return !scare && !disengage && (step === 7 || beat === 'rescue')
+}
+function canBrace(d) {
+  return (
+    d &&
+    !hand &&
+    underThreat() &&
+    !brace.spent &&
+    d.target === 0 &&
+    d.angle < 0.035 &&
+    gap(d, x, z) < 1.35
+  )
+}
+function bracing() {
+  return keys.has(' ') && focus === 'leaf' && canBrace(doorInReach())
+}
+function listeningForSteps() {
+  return keys.has('r') && underThreat() && mode === 'play'
+}
+function stepCaption() {
+  const p = boy.position
+  const room = p.x > 3.8 ? 'KITCHEN' : p.x < -3.8 ? 'BEDROOM' : 'DINING ROOM'
+  const d = Math.hypot(p.x - x, p.z - z)
+  const closeness = d < 2.4 ? 'CLOSE' : d > 6.2 ? 'DISTANT' : 'NEARBY'
+  return (
+    closeness + '   /   ' + room + '   ·   ' + direction(p.x - x, p.z - z, yaw)
+  )
+}
 function resetHunter() {
+  brace = braceState()
+  retreatUntil = 0
   pursuit = []
   replan = 0
   noise = null
@@ -3572,18 +3734,58 @@ function resetHunter() {
   searchIndex = 0
   closeLook = 0
 }
+function pushBack(d, p, dt) {
+  if (!underThreat() || brace.spent) return false
+  const facing = bracing() && doorInReach() === d
+  const opposite = (x - d.x) * (p.x - d.x) < 0
+  const result = resist(brace, d, facing && opposite, dt)
+  if (!result) return false
+  const pan = volumePan(d.x - x, d.z + 0.76 - z, yaw).pan
+  if (result === 'slip') {
+    d.forced = t
+    environment('hinge', pan)
+    say('I lost my grip.', 1.4)
+    return false
+  }
+  if (result === 'repel') {
+    d.forced = 0
+    d.speed = d.target = d.angle = 0
+    lastKnown = noise = null
+    notice = 0
+    retreatUntil = t + 4.9
+    retreatTarget =
+      p.x < -3.8
+        ? [-6.12, 1.85]
+        : p.x > 3.8
+          ? [6.46, -1.35]
+          : d.side < 0
+            ? [2.24, 1.37]
+            : [-3.13, 1.84]
+    replan = 0
+    pursuit = []
+    searchIndex = d.side < 0 ? 5 : 1
+    environment('rustle', pan)
+    say('He let go. I had a few seconds.', 2.4)
+    return true
+  }
+  if (result === 'bump') environment('push', pan)
+  d.forced = t + 0.12
+  velocity = 0
+  animateVisitor(boy, dt, t, 0, 0, 0.65 * brace.shock)
+  return true
+}
 const nav = (a, b) => allowed(a, b, blocks)
+const routeAcrossHouse = houseRouter(nav)
+let goalX = NaN,
+  goalZ = NaN
 function track(v, dt, speed, a, b) {
   const p = v.position
-  if (t >= replan || (!pursuit.length && Math.hypot(a - p.x, b - p.z) > 0.45)) {
-    pursuit = shorten(
-      searchRoute(p.x, p.z, a, b, nav),
-      p.x,
-      p.z,
-      clearPath,
-      nav,
-    )
-    replan = t + 0.29
+  const shifted = (goalX - a) ** 2 + (goalZ - b) ** 2 > 0.026
+  if (replan === 0 || (t >= replan && (shifted || !pursuit.length))) {
+    pursuit = routeAcrossHouse(p.x, p.z, a, b)
+    goalX = a
+    goalZ = b
+    replan = t + 0.22
   }
   let alignment = 1,
     headTurn = 0
@@ -3609,6 +3811,7 @@ function track(v, dt, speed, a, b) {
           d.forced = t + 0.64
           environment('latch', volumePan(d.x - x, d.z - z, yaw).pan)
         }
+        if (pushBack(d, p, dt)) return
         if (t >= d.forced && d.target !== 1.53) {
           d.quiet = false
           d.target = 1.53
@@ -3701,6 +3904,7 @@ function soundAt(a, b, range, duration = 3) {
 }
 function throwCoin() {
   const coin = pennies.find((c) => c.age < 0)
+  if (bracing()) return
   if (!coin || (step !== 7 && beat !== 'rescue') || scare || disengage) return
   const d = T.MathUtils.clamp(5.75 + pitch * 3, 1.2, 6.5)
   let a = x,
@@ -3748,6 +3952,7 @@ function visiblePath(a, b, u, v, duck) {
   return clearPath(a, b, u, v, (i, j) => allowed(i, j, duck ? blocks : []))
 }
 function useLeaf(d) {
+  if (bracing()) return
   letGo()
   if (d.forced > 0) {
     say('Someone was holding it on the other side.', 1.4)
@@ -3872,8 +4077,19 @@ function hunt(dt) {
     [6.25, -1.44],
     [2.34, -1.56],
   ]
-  const target = lastKnown || (noise ? [noise.x, noise.z] : route[searchIndex])
+  const retreating = t < retreatUntil && !lastKnown
+  const target =
+    lastKnown ||
+    (retreating
+      ? retreatTarget
+      : noise
+        ? [noise.x, noise.z]
+        : route[searchIndex])
   if (!lastKnown && Math.hypot(target[0] - p.x, target[1] - p.z) < 0.22) {
+    if (retreating) {
+      animateVisitor(boy, dt, t, 0, 0.18)
+      return
+    }
     holdStill = t + (noise ? 2.7 : 0.93)
     if (noise) noise = null
     else searchIndex = (searchIndex + 1) % route.length
@@ -4010,6 +4226,7 @@ function drawWorld(world, through) {
 function frame(ms) {
   requestAnimationFrame(frame)
   if (mode === 'title' && ms - last < 32 && ms > last) return
+  readout(ms - last)
   measure(ms - last)
   if (
     !document.hidden &&
@@ -4023,7 +4240,7 @@ function frame(ms) {
     played += Math.max(0, Math.min(1, (ms - last) / 1000))
   let dt = Math.min(0.1, Math.max(0, (ms - last) / 1000))
   last = ms
-  if (mode === 'modal' || mode === 'end') return
+  if (mode === 'modal' || mode === 'end' || document.hidden) return
   t += dt
   storm = Math.max(0, storm - dt * 2.4)
   if (mode === 'camera') {
@@ -4040,6 +4257,7 @@ function frame(ms) {
     }
     if (t > subUntil) set('sub', '')
     if (area !== 'cellar') frontMotion(dt)
+    brace.shock = Math.max(0, brace.shock - 4.6 * dt)
     if (!scare && area === 'house') {
       if (
         hand &&
@@ -4083,8 +4301,24 @@ function frame(ms) {
     }
     if (!scare && beat === 'rescue') rescueTick(dt)
     if (!scare && (step === 7 || step === 8)) encounter(dt)
+    if (step === 7 && !brace.locked)
+      set('watcher', listeningForSteps() ? stepCaption() : '')
+    if (step === 8) set('watcher', '')
+    if (brace.locked && underThreat())
+      set(
+        'watcher',
+        brace.seconds < 0.21
+          ? 'THE HANDLE IS TURNING'
+          : brace.seconds < 1.03
+            ? 'FIRST PUSH   ·   HOLD SPACE'
+            : brace.seconds < 1.94
+              ? 'SECOND PUSH   ·   KEEP HOLDING'
+              : 'ONE MORE   ·   HOLD',
+      )
+    if (!underThreat() && brace.locked) brace.locked = null
     scareFrame(dt)
   }
+  if (still && scare) cam.rotation.z = 0
   const desiredFov = mode === 'play' && keys.has('q') && step !== 8 ? 41 : 68
   if (Math.abs(cam.fov - desiredFov) > 0.01) {
     cam.fov = T.MathUtils.damp(cam.fov, desiredFov, 12, dt)
@@ -4109,15 +4343,18 @@ function frame(ms) {
   renderer.shadowMap.enabled = props.shadow
 
   props.blockStairs = step === 7 || beat === 'run' || beat === 'rescue'
+  props.pushDoor = brace.locked ? doors.indexOf(brace.locked) : -1
   props.motion = {
+    brace: bracing(),
+    shock: still ? 0 : brace.shock,
     holding: hand
       ? 0.89
       : beat === 'rescue' && pressure > 0
         ? 0.68 + 0.22 * pressure
         : 0,
     kick,
-    sway,
-    gait,
+    sway: still ? 0 : sway,
+    gait: still ? 0 : gait,
     low,
     latch,
     eating: props.eating,

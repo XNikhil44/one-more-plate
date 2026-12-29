@@ -20,6 +20,7 @@ export function firstPerson() {
     'key',
     'paper',
     'reach',
+    'brace',
     'spoon',
     'bent',
   ]) {
@@ -44,6 +45,70 @@ export function firstPerson() {
       add(new T.SphereGeometry(1, 16, 11).scale(w, h, d), x, y, z, c, 0, 0, rz)
     const small = ['key', 'reach', 'spoon', 'bent'].includes(item)
     for (let s of small ? [1] : [-1, 1]) {
+      if (item === 'brace') {
+        const x = 0.154 * s,
+          y = s * 0.013
+        add(
+          new T.CylinderGeometry(0.037, 0.065, 0.34, 16),
+          x + 0.049 * s,
+          y - 0.164,
+          0.128,
+          shirt,
+          -0.75,
+          0,
+          s * 0.39,
+        )
+        add(
+          new T.CylinderGeometry(0.04, 0.043, 0.034, 16),
+          x + 0.013 * s,
+          y - 0.075,
+          0.042,
+          0x424e51,
+          -0.75,
+          0,
+          s * 0.39,
+        )
+        oval(x, y - 0.05, 0.027, 0.034, 0.042, 0.025, skin, 0.15 * s)
+        oval(x, y, 0.008, 0.047, 0.063, 0.023, skin, 0.16 * s)
+        oval(
+          x - 0.047 * s,
+          y - 0.004,
+          0.008,
+          0.017,
+          0.043,
+          0.017,
+          skin,
+          0.78 * s,
+        )
+        oval(
+          x - 0.068 * s,
+          y + 0.018,
+          0.007,
+          0.013,
+          0.025,
+          0.014,
+          skin,
+          0.66 * s,
+        )
+        for (let j = 0; j < 4; j++) {
+          const dx = (j - 1.5) * s,
+            len = [0.044, 0.048, 0.043, 0.033][j]
+          const fx = x + dx * 0.025,
+            fy = y + 0.035 + len - (j === 3 ? 0.009 : 0)
+          oval(fx, fy, 0, 0.011, len, 0.013, skin, -dx * 0.14)
+          oval(
+            fx + dx * 0.004,
+            fy + len - 0.012,
+            0.011,
+            0.0065,
+            0.009,
+            0.003,
+            0xc78d69,
+            -dx * 0.14,
+          )
+        }
+        continue
+      }
       const x = small
         ? 0.04
         : item === 'box'
@@ -143,7 +208,7 @@ export function firstPerson() {
       cyl(-0.054, 0.107, 0.139, 0.102, metal)
       cyl(0.019, 0.112, 0.022, 0.111, 0x993021)
       cyl(0.034, 0.036, 0.013, 0.041, metal)
-    } else {
+    } else if (item !== 'brace') {
       cyl(-0.038, 0.152, item === 'dish' ? 0.02 : 0.092, 0.092, 0xf4e5c8)
       if (item === 'bowl') cyl(0.01, 0.134, 0.009, 0.129, 0xa34019)
       for (let i = 0; i < (item === 'bowl' ? 30 : 6); i++)
@@ -168,13 +233,15 @@ export function firstPerson() {
     previous = ''
   return (renderer, held, aspect, dt, walk, t, m = {}) => {
     const reach = Math.max(m.holding || 0, Math.sin((m.kick || 0) * Math.PI))
-    const item = held || (reach > 0.001 ? 'reach' : '')
+    const lowering = previous === 'brace' && !m.brace && !held && lift > 0.025
+    const item =
+      m.brace || lowering ? 'brace' : held || (reach > 0.001 ? 'reach' : '')
     if (previous !== item) {
       previous = item
       lift = 0
     }
     if (!item) return
-    lift = T.MathUtils.damp(lift, 1, 9, dt)
+    lift = T.MathUtils.damp(lift, lowering ? 0 : 1, lowering ? 14 : 9, dt)
     camera.aspect = aspect
     camera.updateProjectionMatrix()
     for (const [k, v] of Object.entries(objects)) v.visible = k === item
@@ -192,7 +259,14 @@ export function firstPerson() {
     o.position.y -=
       Math.abs(m.sway) * 0.068 + 0.012 * m.gait * Math.cos(2 * walk)
     o.rotation.y = m.sway * 0.49
-    if (item === 'reach') {
+    if (item === 'brace') {
+      o.position.set(
+        0,
+        -0.061 - 0.41 * (1 - lift) - 0.008 * m.shock,
+        -0.51 + 0.047 * m.shock,
+      )
+      o.rotation.set(0.02, 0.014 * m.shock, 0.012 * Math.sin(t * 4))
+    } else if (item === 'reach') {
       o.position.set(
         0.18 - 0.14 * reach,
         -0.384 + 0.309 * reach,

@@ -14,17 +14,45 @@ export function bakeMeshes(group, destination = group, keep = null) {
       .applyMatrix4(new T.Matrix4().multiplyMatrices(inverse, o.matrixWorld))
     const m = o.material
     const tint =
-      !m.map &&
+      (!m.map ||
+        (m.isMeshPhongMaterial &&
+          m.map.wrapS === T.RepeatWrapping &&
+          m.map.wrapT === T.RepeatWrapping)) &&
+      !m.vertexColors &&
+      !m.alphaMap &&
+      !m.normalMap &&
       !m.transparent &&
       (m.isMeshLambertMaterial ||
         m.isMeshPhongMaterial ||
         m.isMeshBasicMaterial)
+    // Textures cloned for wall widths share the same source. Move their
+    // repeat/offset into the UVs, so one material can draw the entire set.
+    if (tint && m.map) {
+      m.map.updateMatrix()
+      g.attributes.uv.applyMatrix3(m.map.matrix)
+    }
     const key = tint
-      ? [m.type, m.shininess, m.specular?.getHex(), m.side].join('/')
+      ? [
+          m.type,
+          m.shininess,
+          m.specular?.getHex(),
+          m.side,
+          m.map?.source.uuid,
+          m.emissive?.getHex(),
+          m.flatShading,
+        ].join('/')
       : m
     if (!batches.has(key)) {
       const material = tint ? m.clone() : m
       if (tint) {
+        if (m.map) {
+          const map = m.map.clone()
+          map.repeat.set(1, 1)
+          map.offset.set(0, 0)
+          map.rotation = 0
+          map.needsUpdate = true
+          material.map = map
+        }
         material.vertexColors = true
         material.color.set(0xffffff)
       }

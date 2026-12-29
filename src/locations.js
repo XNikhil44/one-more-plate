@@ -1,8 +1,9 @@
+import { rainField } from './rain'
 import { smooth } from './watch'
 import { finish, carFinish } from './lighting'
 import { wetGround, wheelSpray } from './monsoon'
 import * as T from 'three'
-import { animateVisitor } from './visitor'
+import { animateVisitor, visitor as buildVisitor } from './visitor'
 import { bakeMeshes } from './batch'
 import { random, draw, timber, blur, paper } from './surfaces'
 import { cellarTargets, sequence } from './night'
@@ -30,7 +31,14 @@ function location(sky, density) {
     shape(new T.BoxGeometry(w, h, d), x, y, z, m, p)
   const tube = (x, y, z, r, h, m, r2 = r, p) =>
     shape(
-      new T.CylinderGeometry(r, r2, h, Math.max(r, r2) < 0.068 ? 6 : 12),
+      new T.CylinderGeometry(
+        r,
+        r2,
+        h,
+        Math.max(r, r2) < 0.07 ? 5 : Math.min(r, r2) < 0.035 ? 6 : 12,
+        1,
+        Math.min(r, r2) < 0.035 && Math.max(r, r2) > 0.14,
+      ),
       x,
       y,
       z,
@@ -138,12 +146,18 @@ export function yard(visitor) {
     box(0, -0.042, 2.87 + j * 0.61, 2.4, 0.11, 0.58, rock)
   // Distant silhouettes never come closer than the far side of the gate.
   const pine = (x, y, z, r, h, m, base) =>
-    shape(new T.CylinderGeometry(r, base, h, 6, 1, true), x, y, z, m)
+    shape(
+      new T.CylinderGeometry(r, base, h, base < 0.25 ? 4 : 6, 1, true),
+      x,
+      y,
+      z,
+      m,
+    )
   for (let s of [-1, 1]) {
     for (let z = 3.4; z < 8.65; z += 0.54) {
       let x = s * (2.7 + random() * 1.1)
       for (let a = 0; a < 4; a++)
-        tube(
+        pine(
           x,
           0.27,
           z,
@@ -295,7 +309,7 @@ export function yard(visitor) {
       tube(x, 2.396, 2.223, 0.176, 0.229, 0x763b2c, 0.088)
       for (let n = 0; n < 16; n++) {
         const u = n * 2.39
-        const f = tube(
+        const f = pine(
           x + 0.151 * Math.cos(u),
           2.455 + 0.077 * Math.sin(n),
           2.22 + 0.151 * Math.sin(u),
@@ -532,8 +546,9 @@ export function yard(visitor) {
     if (child.isMesh && !child.material.transparent) body.add(child)
   bakeMeshes(body, car)
   const tails = light(-0.28, 0.66, 12.5, 0xff1b06, 3, 3)
+  const guard = buildVisitor(false, true)
   const watchers = [-1, 1, 0].map((s) => {
-    let a = visitor.clone()
+    let a = guard.clone()
     scene.add(a)
     a.position.set(s * 1.91, 0, 10.46 + Math.abs(s) * 0.73)
     a.rotation.y = pi
@@ -549,18 +564,8 @@ export function yard(visitor) {
     drops[i + 4] = drops[i + 1] + 0.158
     drops[i + 5] = drops[i + 2]
   }
-  const geo = new T.BufferGeometry()
-  geo.setAttribute('position', new T.BufferAttribute(drops, 3))
-  scene.add(
-    new T.LineSegments(
-      geo,
-      new T.LineBasicMaterial({
-        color: 0xc5e2ff,
-        transparent: true,
-        opacity: 0.26,
-      }),
-    ),
-  )
+  const showers = rainField(drops, 0, 8, 7, (i) => (i + 1) % 4, 0xc5e2ff, 0.26)
+  scene.add(showers.lines)
   bake()
   for (const o of leaves) bakeMeshes(o)
   scene.traverse((o) => {
@@ -597,13 +602,7 @@ export function yard(visitor) {
         sun.shadow.map = null
         sun.shadow.needsUpdate = true
       }
-      for (let i = 1; i < drops.length; i += 6) {
-        let delta = dt * (7 + (i % 4))
-        if (drops[i] - delta < 0) delta -= 8
-        drops[i] -= delta
-        drops[i + 3] -= delta
-      }
-      geo.attributes.position.needsUpdate = true
+      showers.step(dt)
       angle = Math.min(1.55, angle + dt * 2.5)
       if (!open) angle = 0
       leaves[0].rotation.y = angle
@@ -611,12 +610,25 @@ export function yard(visitor) {
       sky.intensity = 0.56 + storm * 2.6
       const key = [
         Math.round(angle * 12),
-        Math.min(64, Math.floor(age * 8)),
+        state.detail ? Math.min(64, Math.floor(age * 8)) : 0,
         state.escape,
         state.watching,
         cctv,
         state.shadow,
       ].join('/')
+      if (car.userData.dynamicShadow !== !!state.detail) {
+        car.userData.dynamicShadow = !!state.detail
+        for (const rig of [car, ...watchers])
+          rig.traverse((o) => {
+            if (
+              o.isMesh &&
+              !o.material.transparent &&
+              !o.material.isMeshBasicMaterial
+            )
+              o.castShadow = !!state.detail
+          })
+        shadowStamp = ''
+      }
       if (key !== shadowStamp) {
         sun.shadow.needsUpdate = true
         shadowStamp = key
