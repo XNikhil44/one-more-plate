@@ -12,6 +12,10 @@ export function firstPerson() {
     metal = 0x96a7a6,
     skin = 0x9d6547,
     shirt = 0x263036
+  // The hands and utensils reuse a pair of tessellations. Tiny grains and
+  // fingernails need far fewer vertices than a close-up palm.
+  const handShape = new T.SphereGeometry(1, 16, 11)
+  const detailShape = new T.SphereGeometry(1, 9, 6)
   for (let item of [
     'box',
     'tiffin',
@@ -42,7 +46,18 @@ export function firstPerson() {
     const cyl = (y, r, h, b, c) =>
       add(new T.CylinderGeometry(r, b, h, 32), 0, y, 0, c)
     const oval = (x, y, z, w, h, d, c, rz = 0) =>
-      add(new T.SphereGeometry(1, 16, 11).scale(w, h, d), x, y, z, c, 0, 0, rz)
+      add(
+        (Math.max(w, h, d) < 0.022 ? detailShape : handShape)
+          .clone()
+          .scale(w, h, d),
+        x,
+        y,
+        z,
+        c,
+        0,
+        0,
+        rz,
+      )
     const small = ['key', 'reach', 'spoon', 'bent'].includes(item)
     for (let s of small ? [1] : [-1, 1]) {
       if (item === 'brace') {

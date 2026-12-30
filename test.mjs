@@ -652,3 +652,75 @@ test('The stairs meet both landings and interactions require the right sight lin
   Object.assign(p, { z: -16, stage: 5 })
   assert.equal(nearLane(p), 'home')
 })
+
+import { moveLane, enterFourteen, windowPulse } from './src/lane.js'
+import { feedFrame } from './src/watch.js'
+
+test('The walk to Bend Stores covers the same distance after braking at 15 to 144 Hz', () => {
+  const results = []
+  for (const hz of [15, 30, 60, 144]) {
+    const p = newWalk()
+    for (let i = 0; i < hz; i++) moveLane(p, 0, 1, true, 1 / hz)
+    for (let i = 0; i < hz; i++) moveLane(p, -1, 1, false, 1 / hz)
+    for (let i = 0; i < hz; i++) moveLane(p, 0, 0, false, 1 / hz)
+    results.push(p)
+  }
+  for (const p of results) {
+    assert.ok(Math.abs(p.x - results[0].x) < 1e-8)
+    assert.ok(Math.abs(p.z - results[0].z) < 1e-8)
+    assert.ok(Math.abs(p.vz) < 1e-7)
+  }
+})
+test('A long frame cannot tunnel past a lamp post or a closed shutter', () => {
+  const p = { ...newWalk(), x: 3.17, z: 1.52, yaw: 0, vz: -4.6 }
+  moveLane(p, 0, 1, true, 0.26)
+  assert.ok(p.z >= 1.26 && p.z < 1.32)
+  assert.equal(p.vz, 0)
+  Object.assign(p, { x: 2.45, z: -3.08, vz: -4.6 })
+  moveLane(p, 0, 1, true, 0.24)
+  assert.ok(p.z > -3.39)
+  assert.equal(p.vz, 0)
+  p.lift = 1
+  moveLane(p, 0, 1, true, 0.24)
+  assert.ok(p.z < -3.9)
+})
+test('Each window cycle gives two quick flashes and a delayed third, accepted by the shutter', () => {
+  for (const hz of [15, 30, 60, 144]) {
+    let previous = false,
+      taps = []
+    for (let i = 0; i < 3.6 * hz; i++) {
+      const now = i / hz,
+        light = windowPulse(now)
+      if (light && !previous) taps = tapCan(taps, now)
+      previous = light
+    }
+    assert.equal(taps.length, 3)
+    assert.ok(taps[2] - taps[1] > 0.8)
+  }
+})
+test('Door 14 hands off at the yard camera heading without spinning after multiple turns', () => {
+  for (const hz of [15, 30, 60, 144]) {
+    const p = newWalk()
+    p.entry = { x: 1.62, z: -16.8, yaw: 8 * Math.PI - 0.37, pitch: -0.165 }
+    let last = p.entry.z
+    for (let i = 0; i < 2 * hz; i++) {
+      const done = enterFourteen(p, 1 / hz)
+      assert.ok(p.z <= last + 1e-9)
+      assert.ok(Math.abs(p.yaw - p.entry.yaw) < 0.38)
+      last = p.z
+      if (done) break
+    }
+    assert.equal(p.passage, 1)
+    assert.ok(Math.abs(p.x - 2.48) < 1e-8 && Math.abs(p.z + 18.44) < 1e-8)
+    assert.ok(
+      Math.abs(Math.sin(p.yaw)) < 1e-8 && Math.abs(p.pitch - 0.064) < 1e-8,
+    )
+  }
+})
+test('Security picture updates at most 24 times per second, independent of the monitor refresh rate', () => {
+  for (const hz of [15, 30, 60, 144]) {
+    const frames = new Set()
+    for (let i = 0; i < 2 * hz; i++) frames.add(feedFrame(i / hz))
+    assert.equal(frames.size, Math.min(2 * hz, 48))
+  }
+})

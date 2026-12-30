@@ -1,3 +1,5 @@
+import { windowPulse } from './lane.js'
+import { smooth } from './watch.js'
 import * as T from 'three'
 import { draw } from './surfaces'
 import { bakeMeshes } from './batch'
@@ -18,10 +20,14 @@ export function bazaar() {
     g.position.set(x, y, z)
     return g
   }
-  const fixed = group(),
-    cube = new T.BoxGeometry(),
+  const street = group(),
+    store = group(),
+    stairs = group()
+  let fixed = street
+  const cube = new T.BoxGeometry(),
     plane = new T.PlaneGeometry(),
     ball = new T.SphereGeometry(1, 14, 10),
+    smallBall = new T.SphereGeometry(1, 8, 6),
     pipe = new T.CylinderGeometry(1, 1, 1, 24)
   const lit = (color, map = null) => new T.MeshBasicMaterial({ color, map })
   const paint = (color, map = null) => new T.MeshLambertMaterial({ color, map })
@@ -38,7 +44,8 @@ export function bazaar() {
     return o
   }
   const box = (g, ...args) => mesh(g, cube, ...args)
-  const oval = (g, ...args) => mesh(g, ball, ...args)
+  const oval = (g, x, y, z, w, h, d, m) =>
+    mesh(g, Math.max(w, h, d) < 0.065 ? smallBall : ball, x, y, z, w, h, d, m)
   const panel = (g, x, y, z, w, h, m, rot = 0) => {
     let o = mesh(g, plane, x, y, z, w, h, 1, m)
     o.rotation.y = rot
@@ -69,7 +76,7 @@ export function bazaar() {
         fog: false,
       }),
     )
-    scene.add(s)
+    fixed.add(s)
     s.position.set(x, y, z)
     s.scale.set(w, h, 1)
   }
@@ -231,8 +238,9 @@ export function bazaar() {
     }
   let wires = new T.BufferGeometry()
   wires.setAttribute('position', new T.Float32BufferAttribute(wirePoints, 3))
-  scene.add(
-    new T.LineSegments(wires, new T.LineBasicMaterial({ color: 0x070811 })),
+  const cables = new T.LineSegments(
+    wires,
+    new T.LineBasicMaterial({ color: 0x070811 }),
   )
   for (let [s, z] of [
     [1, 1],
@@ -246,6 +254,7 @@ export function bazaar() {
     halo(2.05 * s, 2.43, z, 3, 7, 0xff9847, 0.19)
     light(2.05 * s, 3.74, z, 0xffa353, 12, 7.1)
   }
+  fixed = store
   // The kirana counter opens directly onto the pavement.
   box(fixed, -1.5, 1.5, -7.41, 5, 3, 0.19, 0x98b59f)
   for (let x of [-3.94, 0.91])
@@ -401,9 +410,11 @@ export function bazaar() {
   }
   box(fixed, -0.19, 1.14, -5.6, 0.56, 0.28, 0.4, 0x273239)
   panel(fixed, -0.19, 1.18, -5.39, 0.34, 0.105, lit(0x85feb9))
+  fixed = street
   // Ritu's window over the steps. The shutter opens into the child's drawing.
   const signal = lit(0xffcd72)
-  panel(fixed, 2.52, 4.54, -2.82, 1.54, 1.29, signal)
+  // Keep the flashing pane out of the static vertex-colour batch.
+  const paneLight = panel(scene, 2.52, 4.54, -2.82, 1.54, 1.29, signal)
   box(fixed, 2.52, 4.54, -2.78, 0.055, 1.35, 0.06, metal)
   box(fixed, 2.52, 4.7, -2.78, 1.55, 0.055, 0.06, metal)
   panel(
@@ -429,6 +440,7 @@ export function bazaar() {
     sign('CLOSED', 'SINCE 1993', 0x281919, '#ccc3ae'),
   )
   bakeMeshes(shutter)
+  fixed = stairs
   for (let s of [-1, 1]) {
     box(
       fixed,
@@ -449,23 +461,53 @@ export function bazaar() {
   for (let j = 0; j < 12; j++)
     box(fixed, 2.48, -0.1 - j * 0.135, -6.2 - j * 0.4, 3, 0.16, 0.403, wall)
   box(fixed, 2.48, -1.72, -15, 3, 0.2, 8.5, stone)
-  box(fixed, 2.48, 0.95, -18.61, 3, 5.22, 0.23, metal)
-  box(fixed, 2.48, -0.29, -18.31, 1.92, 2.55, 0.13, 0x315044)
+  // Build a real opening, with a right-hand hinge and the plate on the leaf.
+  const gate = group(scene, 3.44, -1.62, -18.31)
+  for (const side of [-1, 1]) {
+    box(fixed, 2.48 + side * 1.24, -0.33, -18.31, 0.56, 2.6, 0.25, metal)
+    box(fixed, 2.48 + side * 0.983, -0.33, -18.164, 0.078, 2.6, 0.068, 0x5e6957)
+  }
+  box(fixed, 2.48, 2.27, -18.31, 3, 2.69, 0.25, metal)
+  box(fixed, 2.48, 0.98, -18.164, 2, 0.085, 0.068, 0x5e6957)
+  box(gate, -0.96, 1.28, 0, 1.92, 2.56, 0.13, 0x315044)
+  for (let y of [0.6, 1.8])
+    box(gate, -0.96, y, 0.069, 1.66, 0.98, 0.02, 0x253e34)
+  cylinder(gate, -1.72, 1.12, 0.154, 0.029, 0.34, 0xc28b58)
+  for (let y of [1, 1.24])
+    box(gate, -1.72, y, 0.122, 0.065, 0.05, 0.094, 0x8c5933)
   panel(
-    fixed,
-    2.48,
-    0.07,
-    -18.22,
+    gate,
+    -0.96,
+    1.69,
+    0.088,
     0.76,
     0.38,
     sign('14', 'KAIRI BEND', 0x112231, '#e6d8af'),
   )
+  bakeMeshes(gate)
   box(fixed, 2.48, 1.25, -18, 0.93, 0.08, 0.1, lit(0xcaffe8))
   light(2.48, 1, -17.5, 0x69d6bf, 4.1, 5.4)
   light(2.48, 1.91, -8, 0xff8a35, 5.2, 6.5)
   box(fixed, 2.48, 2.73, -7.94, 0.68, 0.07, 0.1, lit(0xffc084))
   halo(2.48, 2.33, -7.94, 2, 4, 0xff911c, 0.32)
-  bakeMeshes(fixed)
+  // Separate static regions at opaque partitions. A sphere around the entire
+  // block intersects the camera even when all its surfaces are behind us.
+  const batches = []
+  for (const region of [street, store, stairs]) {
+    bakeMeshes(region)
+    for (const o of region.children)
+      if (o.isMesh) {
+        o.geometry.computeBoundingBox()
+        batches.push(o)
+      }
+  }
+  street.add(cables)
+  const view = new T.Frustum(),
+    clip = new T.Matrix4()
+  const mouth = new T.Box3(
+    new T.Vector3(-4, -0.12, -3.1),
+    new T.Vector3(4, 3.14, -2.65),
+  )
   function person(x, y, z, old = false) {
     const root = group(scene, x, y, z),
       body = group(root),
@@ -643,7 +685,7 @@ export function bazaar() {
     0xbad6ff,
     0.19,
   )
-  scene.add(rain.lines)
+  street.add(rain.lines)
   const page = draw(
     (c) => {
       c.fillStyle = '#dfcfac'
@@ -786,7 +828,7 @@ export function bazaar() {
   )
   const map = page.image.toDataURL()
   page.dispose()
-  function render(renderer, p, dt, time, still) {
+  function render(renderer, p, dt, time, still, through) {
     let { x, z, yaw, pitch, bob, drink, stage } = p
     let aspect = innerWidth / innerHeight
     if (aspect !== cam.aspect) {
@@ -795,6 +837,24 @@ export function bazaar() {
     }
     cam.position.set(x, 1.59 + p.height + (still ? 0 : bob * 0.024), z)
     cam.rotation.set(pitch, yaw, 0, 'YXZ')
+    cam.updateMatrixWorld()
+    view.setFromProjectionMatrix(
+      clip.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
+    )
+    const laneVisible = z > -3.1 || view.intersectsBox(mouth)
+    const inShop = z < -3.1 && x < 0.85
+    const inPassage = z < -3.1 && x > 1
+    street.visible = laneVisible
+    store.visible = !inPassage
+    paneLight.visible = laneVisible
+    stairs.visible = !inShop
+    shutter.visible = !inShop
+    gate.visible = !inShop && p.lift > 0
+    gate.rotation.y = -1.49 * smooth(p.passage / 0.72)
+    for (const o of batches)
+      if (o.parent.visible)
+        o.visible = view.intersectsBox(o.geometry.boundingBox)
+    owner.root.visible = store.visible
     peeker.visible = !!p.echo && stage === 1 && spotted < 1
     if (peeker.visible) {
       const facing =
@@ -817,26 +877,32 @@ export function bazaar() {
       0.78,
     )
     owner.head.rotation.x = 0.037 * Math.sin(time * 1.65)
+    // A small shift at the hinge acknowledges each impact before it lifts.
+    const impact = time - (p.taps.at(-1) ?? -2)
+    shutter.position.z =
+      -3.85 +
+      (still ? 0 : 0.028 * Math.sin(impact * 52) * Math.exp(-impact * 14))
     stranger.head.rotation.y = Math.atan2(x - 2.97, z + 13.82)
-    stranger.root.visible = stage < 5
+    stranger.root.visible = !inShop && p.lift > 0 && stage < 5
     lamp.intensity = stage < 5 ? 2.8 : 0.25
     shutter.position.y = p.lift * 3.15
-    signal.color.set(
-      stage === 1 && [0, 2, 6].includes(Math.floor(time * 4) % 13)
-        ? 0xffec89
-        : 0x4b3828,
-    )
-    can.visible = stage > 0
+    const pulse = stage === 1 && windowPulse(time)
+    signal.color.set(pulse ? 0xffed95 : 0x4b3828)
+    can.visible = stage > 0 && p.passage < 0.5
     let sip = Math.sin(Math.PI * drink)
     can.position.set(
       Math.min(0.164, 0.14 * aspect) * (1 - 0.91 * sip),
-      -0.136 + 0.12 * sip + (still ? 0 : 0.003 * bob),
+      -0.136 -
+        0.41 * smooth(p.passage * 2) +
+        0.12 * sip +
+        (still ? 0 : 0.003 * bob),
       -0.29 + 0.119 * sip,
     )
     can.rotation.set(0.19 + 1.47 * sip, 0, -0.1 - 0.19 * sip)
     rain.step(dt)
     renderer.shadowMap.enabled = false
     renderer.render(scene, cam)
+    if (p.passage > 0) through(cam, dt)
   }
   function dispose() {
     const all = new Set()

@@ -1,5 +1,12 @@
 import { bazaar } from './bazaar'
-import { newWalk, openLane, laneHeight, nearLane, tapCan } from './lane'
+import {
+  newWalk,
+  moveLane,
+  enterFourteen,
+  laneHeight,
+  nearLane,
+  tapCan,
+} from './lane'
 import { foot, fx, environment, acoustics } from './sound'
 
 const $ = (id) => document.getElementById(id)
@@ -19,7 +26,16 @@ const hints = [
   'Press M. Look at the names on the page.',
   'Walk to the end of the passage and press E.',
 ]
-export function walk({ keys, lock, unlock, exit, pause, begin, settings }) {
+export function walk({
+  keys,
+  lock,
+  unlock,
+  exit,
+  pause,
+  begin,
+  settings,
+  through,
+}) {
   const street = bazaar(),
     p = newWalk(),
     echoSteps = []
@@ -27,11 +43,14 @@ export function walk({ keys, lock, unlock, exit, pause, begin, settings }) {
     dialog = false,
     time = 0,
     until = 0,
-    pace = 0,
-    drift = 0,
+    frozen = false,
+    lastWidth = 0,
+    lastHeight = 0,
     side = 1,
     shop = false,
-    reply = 0
+    reply = 0,
+    stillTime = 0,
+    echoed = false
   const note = (text, n = 5) => {
     $('laneLine').textContent = text
     until = time + n
@@ -46,6 +65,8 @@ export function walk({ keys, lock, unlock, exit, pause, begin, settings }) {
   }
   function ask(line, choices) {
     dialog = true
+    frozen = false
+    p.vx = p.vz = 0
     unlock()
     keys.clear()
     note(line, Infinity)
@@ -180,10 +201,11 @@ export function walk({ keys, lock, unlock, exit, pause, begin, settings }) {
           ],
         ])
       case 'home':
-        $('lane').hidden = true
+        p.entry = { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch }
         keys.clear()
-        street.dispose()
-        exit(p)
+        $('lane').hidden = true
+        environment('latch')
+        environment('hinge', 0.26)
         return
       default:
         note(hints[p.stage])
@@ -201,6 +223,7 @@ export function walk({ keys, lock, unlock, exit, pause, begin, settings }) {
       pause()
       return
     }
+    if (p.entry) return
     if (k === 'e') return interact()
     if (k === 'h') return note(hints[p.stage], 8)
     if (k === 'm')
@@ -220,7 +243,7 @@ export function walk({ keys, lock, unlock, exit, pause, begin, settings }) {
     keys.add(k)
   }
   function turn(dx, dy) {
-    if (dialog) return
+    if (dialog || p.entry) return
     p.yaw -= dx
     p.pitch = Math.max(-1.25, Math.min(1.25, p.pitch - dy))
   }
@@ -231,21 +254,8 @@ export function walk({ keys, lock, unlock, exit, pause, begin, settings }) {
       axis('arrowright', 'arrowleft') * dt * 1.95,
       axis('arrowdown', 'arrowup') * dt * 1.3,
     )
-    let a = axis('d', 'a'),
-      b = axis('w', 's'),
-      len = Math.max(1, Math.hypot(a, b)),
-      speed = (keys.has('shift') ? 4.6 : 2.8) / len
-    let c = Math.cos(p.yaw),
-      s = Math.sin(p.yaw),
-      blend = 1 - Math.exp(-17 * dt)
-    pace += ((c * a - s * b) * speed - pace) * blend
-    drift += ((-s * a - c * b) * speed - drift) * blend
-    let x = p.x,
-      z = p.z
-    if (openLane(x + pace * dt, z, p)) p.x += pace * dt
-    if (openLane(p.x, z + drift * dt, p)) p.z += drift * dt
-    const d = Math.hypot(p.x - x, p.z - z),
-      step = p.steps
+    const d = moveLane(p, axis('d', 'a'), axis('w', 's'), keys.has('shift'), dt)
+    const step = p.steps
     p.steps += d / 0.86
     p.height = laneHeight(p.z)
     p.bob = Math.sin(p.steps * Math.PI) * Math.min(1, d / Math.max(0.0001, dt))
@@ -268,19 +278,46 @@ export function walk({ keys, lock, unlock, exit, pause, begin, settings }) {
       environment('soda', -0.84)
       note('Maine ek hi can khola tha. Doosra mere peechhe khula.')
     }
+    if (p.stage === 2 && !echoed && p.z < -6.2 && p.z > -9.8) {
+      stillTime = d < dt * 0.12 ? stillTime + dt : 0
+      if (stillTime > 0.31) {
+        echoed = true
+        echoSteps.push(time + 0.11, time + 0.62)
+        note('Main ruk gaya. Ek jodi chappal do kadam aur chali.')
+      }
+    }
     if (p.stage === 2 && p.z < -9.8) {
       p.stage = 3
       fx('breath', 0.28)
-      note('Main ruk gaya. Ek jodi chappal do kadam aur chali.')
-      echoSteps.push(time + 0.34, time + 0.79)
+      if (!echoed) {
+        note('Woh saamne khade the. Phir mere peechhe kaun chal raha tha?')
+        echoSteps.push(time + 0.34, time + 0.79)
+      }
     }
     if (p.stage >= 2) p.lift = Math.min(1, p.lift + dt * 0.71)
+    if (
+      p.stage === 1 &&
+      p.taps.length > 0 &&
+      time - p.taps.at(-1) > (p.taps.length === 1 ? 0.74 : 3.5)
+    ) {
+      p.taps = []
+      if (nearLane(p) === 'shutter')
+        note('Phir se. Do jaldi, thoda ruk ke ek.', 2.8)
+    }
     p.drink = Math.max(0, p.drink - dt * 0.86)
     if (time > until && $('laneLine').textContent)
       $('laneLine').textContent = ''
     let hint = {
       counter: 'E   Iqbal',
-      shutter: 'E   Shutter',
+      shutter: !p.stage
+        ? 'E   Shutter'
+        : !p.read
+          ? 'M   Drawing'
+          : p.taps.length === 2
+            ? 'E   • •    /    ○'
+            : p.taps.length === 1
+              ? 'E   • ○    /    ○'
+              : 'E   ○ ○    /    ○',
       man: 'E   Baat karo',
       home: 'E   14 • Kairi Bend',
     }[nearLane(p)]
@@ -297,6 +334,9 @@ export function walk({ keys, lock, unlock, exit, pause, begin, settings }) {
   }
   return {
     p,
+    get frozen() {
+      return dialog
+    },
     key,
     turn,
     start() {
@@ -320,13 +360,39 @@ export function walk({ keys, lock, unlock, exit, pause, begin, settings }) {
         p.z = 10.5
         p.yaw = 0.267 + 0.018 * Math.sin(t * 0.31)
         p.pitch = 0.082
+      } else if (p.entry) {
+        if (enterFourteen(p, dt)) {
+          street.dispose()
+          exit(p)
+          return
+        }
       } else if (!dialog) {
         let before = time
         update(dt)
         if (before < 6.2 && time >= 6.2 && !p.stage && !shop)
           note('Koi toh poochhta tha, “Kahaan jaana hai?”')
-      } else pace = drift = 0
-      street.render(renderer, p, dialog ? 0 : dt, title ? t : time, settings())
+      } else {
+        // Dialogue and the paper map are DOM overlays over a paused world.
+        // Retain the last canvas frame unless a resize cleared its backing store.
+        const canvas = renderer.domElement
+        if (
+          frozen &&
+          canvas.width === lastWidth &&
+          canvas.height === lastHeight
+        )
+          return
+        frozen = true
+        lastWidth = canvas.width
+        lastHeight = canvas.height
+      }
+      street.render(
+        renderer,
+        p,
+        dialog ? 0 : dt,
+        title ? t : time,
+        settings(),
+        through,
+      )
     },
     dispose: street.dispose,
   }

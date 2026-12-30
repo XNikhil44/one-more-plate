@@ -147,7 +147,16 @@ export function yard(visitor) {
   // Distant silhouettes never come closer than the far side of the gate.
   const pine = (x, y, z, r, h, m, base) =>
     shape(
-      new T.CylinderGeometry(r, base, h, base < 0.25 ? 4 : 6, 1, true),
+      // Close the far canopy at a point. The extra ring was just a few
+      // centimetres across, but doubled the number of side triangles.
+      new T.CylinderGeometry(
+        base > 0.5 ? 0 : r,
+        base,
+        h,
+        base < 0.25 ? 4 : 6,
+        1,
+        true,
+      ),
       x,
       y,
       z,
@@ -327,7 +336,7 @@ export function yard(visitor) {
       const h = random() * 0.257
       for (let n = 0; n < 4; n++) {
         const g = shape(
-          new T.ConeGeometry(0.034, 0.13 + h, 3),
+          new T.ConeGeometry(0.034, 0.13 + h, 3, 1, true),
           a,
           0.047 + h * 0.35,
           z,

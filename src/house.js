@@ -59,14 +59,16 @@ export function house(scene) {
     return put(new T.Mesh(g, m), x, y, z, p)
   }
   const cube = new T.BoxGeometry(),
-    sphere = new T.SphereGeometry(1, 9, 6)
+    sphere = new T.SphereGeometry(1, 9, 6),
+    bead = new T.SphereGeometry(1, 6, 4),
+    leafShape = new T.SphereGeometry(1, 6, 5)
   function box(x, y, z, w, h, d, m, p) {
     let b = mesh(cube, m, x, y, z, p)
     b.scale.set(w, h, d)
     return b
   }
   function oval(x, y, z, w, h, d, m, p) {
-    let b = mesh(sphere, m, x, y, z, p)
+    let b = mesh(Math.max(w, h, d) < 0.054 ? bead : sphere, m, x, y, z, p)
     b.scale.set(w, h, d)
     return b
   }
@@ -469,6 +471,7 @@ export function house(scene) {
         0.037 * s,
         i % 2 ? 0x46613e : 0x283d28,
       )
+      leaf.geometry = leafShape
       leaf.rotation.set(0, -a, (-r * 3) / s, 'YXZ')
     }
   }
@@ -996,6 +999,8 @@ export function house(scene) {
         state.served,
         state.packed,
         state.item,
+        Math.round(tray.position.z * 24),
+        Math.round(fridge.rotation.y * 12),
         Math.round((state.doors?.[0].angle || 0) * 18),
         Math.round((state.doors?.[1].angle || 0) * 18),
         boy.visible,

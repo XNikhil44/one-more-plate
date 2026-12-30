@@ -59,3 +59,9 @@ export function glide(v, target, rate, dt) {
   const change = (target - v) * -Math.expm1(-rate * dt)
   return [v + change, target * dt - change / rate]
 }
+
+// Independently time the low-bandwidth security picture. Exposure, sound
+// cues and the signal meter continue on the game clock, including slow frames.
+export function feedFrame(seconds) {
+  return Math.floor(seconds * 24 + 1e-7)
+}

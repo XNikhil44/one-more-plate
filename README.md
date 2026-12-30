@@ -4,6 +4,33 @@ A short, first-person horror game set in Kairi Bend, Uttarakhand, on a wet July 
 
 **Play** — On GitHub, open [the playable build](dist/One-More-Plate.html), click **Download raw file**, then open the downloaded HTML in desktop Chrome or Edge with hardware acceleration and WebGL 2 enabled. No server or internet connection is needed. The first click starts the audio. Contains sudden sounds, brief lighting changes, bereavement and a pursuit sequence.
 
+## Door 14 · v0.12
+
+Choose **Start the night** to play from Lower Road. Watch the window above the shutter, then answer it with **E**. On the stairs, stop for a moment and listen. At the green door, **E** opens it and takes you through in one motion.
+
+![The iron gate and the lights of No. 6 appear through Door 14](docs/screenshots/door-14.jpg)
+
+- Lower Road uses the same acceleration model as the house. Short collision steps keep sprints from skipping through narrow obstacles.
+- The shop, street and stairwell render separately. Conversations retain their paused background. The security monitor refreshes at up to 24 frames per second while the game continues to check inputs, cues and exposure time on every tick.
+- **F2** reports the game loop rate. Use **P** for graphics options. Existing story saves and the F6, F7 and F8 practice shortcuts still work.
+
+### Rendering measurements
+
+The table compares triangles submitted for one frame at matching camera positions in Chromium with software WebGL, using the Auto setting. Figures come from Three.js renderer counters at 240 × 135. Actual frame rate depends on hardware and scene. The new doorway briefly draws both scenes while it opens.
+
+| Camera | v0.11 | v0.12 |
+| --- | ---: | ---: |
+| Lower Road entrance | 39,836 | 27,146 |
+| Store counter | 39,510 | 9,930 |
+| Stair landing | 33,156 | 8,324 |
+| Hall | 41,678 | 35,162 |
+| Kitchen | 35,892 | 31,158 |
+| Bedroom | 27,032 | 22,622 |
+| Iron gate | 29,152 | 25,054 |
+| Cellar | 7,394 | 7,394 |
+
+The entrance uses 35 draw calls, up from 32 with the original single batch. The counter uses 10, down from 21. The new groups allow the renderer to skip unseen areas.
+
 ## Kundi · Lower Road · v0.11
 
 Choose **Start the night** for the new route. Continue resumes your saved chapter. The family house, upstairs surveillance desk, Night Kitchen ritual and escape are still part of the same night.

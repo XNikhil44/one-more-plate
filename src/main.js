@@ -6,6 +6,7 @@ import {
   smooth,
   glide,
   exposureTime,
+  feedFrame,
   watched,
   watchState,
   stairPosition,
@@ -122,7 +123,7 @@ function preferences() {
 function readout(ms) {
   if (!stats) return
   const active = mode === 'lane' || mode === 'play' || mode === 'camera'
-  $('stats').hidden = !active
+  if ($('stats').hidden === active) $('stats').hidden = !active
   if (!active || document.hidden || ms <= 0 || lastMode !== mode) {
     frames = elapsedMs = 0
     lastMode = mode
@@ -173,6 +174,7 @@ function showQuality() {
 function measure(ms) {
   if (
     graphics !== 'Auto' ||
+    (mode === 'lane' && (street?.frozen || street?.p.entry)) ||
     document.hidden ||
     ms < 1 ||
     ms > 1000 ||
@@ -2051,7 +2053,8 @@ function canWalk(a, b) {
       ? cellarAllowed(a, b)
       : allowed(a, b, blocks) && !doors.some((d) => gap(d, a, b) < 0.228)
 }
-let signalTime = 0,
+let lastFeedFrame = -1,
+  signalTime = 0,
   landing = null,
   previewWatch = false
 function channelInfo() {
@@ -2102,6 +2105,7 @@ function openFeed(n) {
   document.body.classList.add('watching')
   securityCam.position.set(...channel.from)
   securityCam.lookAt(...channel.at)
+  lastFeedFrame = -1
   signalTime = 0
   freeze = 0.24
   fx('static')
@@ -2168,7 +2172,8 @@ function film(dt) {
     channelInfo()
   }
   freeze = Math.max(0, freeze - dt)
-  $('burst').style.opacity = freeze * 3
+  if (freeze > 0 || $('burst').style.opacity !== '0')
+    $('burst').style.opacity = freeze * 3
   set(
     'stamp',
     '19 / 07 / 08     ' +
@@ -2182,7 +2187,11 @@ function film(dt) {
     securityCam.updateProjectionMatrix()
   }
   torch.intensity = 0
-  renderer.render(recording, securityCam)
+  const frameNumber = feedFrame(signalTime)
+  if (frameNumber !== lastFeedFrame) {
+    lastFeedFrame = frameNumber
+    renderer.render(recording, securityCam)
+  }
   boy.visible = false
 }
 function stairsEncounter(dt) {
@@ -2660,7 +2669,7 @@ function dawn(ending, serve = 0) {
   ward ??= hospital()
   ward(renderer, cam.aspect, ending, serve)
 }
-function startGame() {
+function startGame(fromWalk = false) {
   start()
   $('menu').hidden = true
   $('hud').hidden = false
@@ -2672,7 +2681,7 @@ function startGame() {
   try {
     localStorage.removeItem(backupKey)
   } catch {}
-  spawn('yard', 0, 12.98, 0.11, 0.064)
+  spawn('yard', 0, 12.98, fromWalk ? 0 : 0.11, 0.064)
   resume()
   environment('latch')
   say(
@@ -2744,9 +2753,30 @@ function lane() {
         start()
         mode = 'lane'
       },
+      through(eye, dt) {
+        // Draw the gate and the moving rain in the same depth buffer for the
+        // short crossing. Keep the lens and the head height aligned at the cut.
+        const other = outside.scene,
+          bg = other.background,
+          clear = renderer.autoClear
+        const { x, y, z } = eye.position
+        outside.update(dt, 0, false, 0, false, { portal: true })
+        renderer.autoClear = false
+        other.background = null
+        try {
+          eye.position.set(x - 2.48, 1.58, 12.98 + (z + 18.44))
+          eye.updateMatrixWorld()
+          renderer.render(other, eye)
+        } finally {
+          eye.position.set(x, y, z)
+          eye.updateMatrixWorld()
+          other.background = bg
+          renderer.autoClear = clear
+        }
+      },
       exit() {
         street = null
-        startGame()
+        startGame(true)
       },
     })
   return street
