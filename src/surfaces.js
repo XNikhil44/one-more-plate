@@ -137,7 +137,7 @@ export const rug = draw((c) => {
   }
   noise(c, 62)
 })
-export function view(night = false) {
+export function view(night = false, aspect = 1) {
   return draw((c) => {
     let g = c.createLinearGradient(0, 0, 0, 512)
     g.addColorStop(0, night ? '#142333' : '#6e5546')
@@ -145,7 +145,11 @@ export function view(night = false) {
     g.addColorStop(1, '#524436')
     c.fillStyle = g
     c.fillRect(0, 0, 512, 512)
-    disk(c, 330, 180, 40, night ? '#b7ccda' : '#ffe0a6')
+    c.save()
+    c.translate(330, 180)
+    c.scale(1 / aspect, 1)
+    disk(c, 0, 0, 40, night ? '#b7ccda' : '#ffe0a6')
+    c.restore()
     for (let n = 0; n < 4; n++) {
       c.fillStyle = (
         night

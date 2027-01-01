@@ -724,3 +724,151 @@ test('Security picture updates at most 24 times per second, independent of the m
     assert.equal(frames.size, Math.min(2 * hz, 48))
   }
 })
+
+import {
+  advancePeek,
+  eyeContact,
+  gateLookout,
+  lookout,
+  windowLookout,
+} from './src/stalker.js'
+
+test('The lookout pauses before retreating and changes sides only out of view', () => {
+  const times = []
+  for (const rate of [15, 60, 144]) {
+    const p = lookout()
+    const dt = 1 / rate
+    let out = 0,
+      hidden = 0,
+      first = 0
+    for (let i = 1; i < rate * 9; i++) {
+      const before = p.travel,
+        side = p.side
+      advancePeek(p, dt, true, true, false)
+      assert.ok(Math.abs(p.travel - before) < dt * 1.7)
+      if (p.travel === 1 && !first) first = i / rate
+      if (p.fleeing && !out) out = i / rate
+      if (before && !p.travel && !hidden) hidden = i / rate
+      if (side !== p.side) {
+        assert.equal(before, 0)
+        break
+      }
+    }
+    assert.equal(p.side, -1)
+    assert.ok(first > 1.9 && out > first + 0.38 && hidden > out + 0.5)
+    times.push(hidden)
+  }
+  assert.ok(Math.max(...times) - Math.min(...times) < 0.15)
+})
+
+test('Eye contact needs both pitch and yaw and shortens the wait behind the post', () => {
+  const view = {
+    viewerX: 0,
+    viewerY: 1.65,
+    viewerZ: 3,
+    viewYaw: Math.PI,
+    viewPitch: 0,
+  }
+  assert.ok(eyeContact(view, 0, 1.69, 9.3))
+  assert.ok(!eyeContact({ ...view, viewPitch: -0.81 }, 0, 1.69, 9.3))
+  assert.ok(!eyeContact({ ...view, viewYaw: 0 }, 0, 1.69, 9.3))
+  const seen = lookout(),
+    unseen = lookout()
+  for (let i = 0; i < 225; i++) {
+    advancePeek(seen, 1 / 60, true, true, false)
+    advancePeek(unseen, 1 / 60, true, false, false)
+  }
+  assert.equal(seen.travel, 0)
+  assert.equal(unseen.travel, 1)
+})
+
+test('Three clues never put a figure in the middle of the gate, even after CCTV', () => {
+  const scene = new T.Scene(),
+    run = gateLookout(scene)
+  const rig = scene.children[0]
+  const state = {
+    watching: 3,
+    viewerX: 0,
+    viewerY: 1.6,
+    viewerZ: 3.4,
+    viewYaw: Math.PI,
+    viewPitch: 0,
+  }
+  run(1 / 60, { signalTime: 1.8 }, true)
+  assert.ok(rig.visible)
+  run(1 / 60, state, false)
+  assert.ok(!rig.visible)
+  const sides = new Set()
+  for (let i = 0; i < 720; i++) {
+    run(1 / 60, state, false)
+    if (!rig.visible) continue
+    rig.updateMatrixWorld()
+    const p = rig.children[1].getWorldPosition(new T.Vector3())
+    assert.ok(Math.abs(p.x) > 0.96 && p.z > 9.24)
+    sides.add(Math.sign(p.x))
+  }
+  assert.equal(sides.size, 2)
+  for (let i = 0; i < 35; i++) run(1 / 60, { ...state, viewerZ: 7.75 }, false)
+  assert.ok(!rig.visible)
+})
+
+test('Window leans stay behind glass, track crouching and alternate over two scans', () => {
+  const scene = new T.Scene(),
+    run = windowLookout(scene),
+    rig = scene.children[0]
+  const state = {
+    viewerX: 0,
+    viewerY: 1.6,
+    viewerZ: -1.3,
+    viewYaw: 0,
+    viewPitch: 0.15,
+  }
+  const pos = new T.Vector3()
+  const sides = new Set()
+  let last = null,
+    height
+  for (let i = 0; i < 24 * 60; i++) {
+    if (i === 490) state.viewerY = 1
+    state.sweepAge = i / 60
+    run(1 / 60, i / 60, state)
+    if (!rig.visible) {
+      last = null
+      continue
+    }
+    rig.children[1].getWorldPosition(pos)
+    if (last) assert.ok(last.distanceTo(pos) < 0.07)
+    last = pos.clone()
+    assert.ok(pos.z < -3.65 && Math.abs(pos.x) > 0.81)
+    if (Math.abs(pos.x) < 1) sides.add(Math.sign(pos.x))
+    if (i === 485) height = pos.y
+    if (i === 578) assert.ok(height - pos.y > 0.36)
+  }
+  assert.equal(sides.size, 2)
+})
+
+test('A static batch trims either end per camera and restores all shadow casters', () => {
+  const group = new T.Group()
+  const g = new T.SphereGeometry(0.2, 16, 12),
+    material = new T.MeshLambertMaterial()
+  for (let i = -10; i <= 10; i++) {
+    const m = new T.Mesh(g, material)
+    m.position.z = i * 2
+    group.add(m)
+  }
+  bakeMeshes(group, group, null, true)
+  const mesh = group.children[0],
+    range = mesh.geometry.drawRange
+  const camera = new T.PerspectiveCamera(60, 1, 0.1, 40)
+  const count = g.index.count
+  mesh.onBeforeRender(null, null, camera)
+  assert.equal(range.start, 0)
+  assert.ok(range.count >= 10 * count && range.count <= 11 * count)
+  camera.rotation.y = Math.PI
+  camera.updateMatrixWorld()
+  mesh.onBeforeRender(null, null, camera)
+  assert.ok(range.start >= 10 * count && range.start <= 11 * count)
+  assert.equal(range.start + range.count, 21 * count)
+  mesh.onBeforeShadow()
+  assert.equal(range.start, 0)
+  assert.equal(range.count, Infinity)
+})

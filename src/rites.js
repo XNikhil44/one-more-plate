@@ -82,9 +82,9 @@ export const countLines = [
   ],
 ]
 export const entries = Object.keys(keepsakes)
+export const rings = ['barrel', 'shrine', 'letter']
 export function offeringOrder(placed, name) {
-  const order = ['barrel', 'shrine', 'letter']
-  return order[placed] === name ? placed + 1 : 0
+  return rings[placed] === name ? placed + 1 : 0
 }
 export function dialSignal(dial) {
   return Math.max(0, 1 - Math.abs(719 - dial) / 33)

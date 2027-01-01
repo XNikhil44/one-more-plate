@@ -26,9 +26,6 @@ canvas,
   width: 100%;
   height: 100%;
 }
-canvas {
-  image-rendering: pixelated;
-}
 #shade {
   background: radial-gradient(
     ellipse at center,
@@ -394,7 +391,9 @@ article.sms {
 }
 #listening {
   position: fixed;
-  top: 20%;
+  top: 69%;
+  width: max-content;
+  max-width: 85vw;
   left: 50%;
   transform: translateX(-50%);
   background: #0c0c0cd6;
@@ -477,7 +476,9 @@ canvas {
 }
 #watcher {
   position: absolute;
-  top: 20%;
+  top: 69%;
+  width: max-content;
+  max-width: 85vw;
   left: 50%;
   transform: translateX(-50%);
   color: #ffe6b8;
@@ -762,4 +763,54 @@ article.dawn h2 {
 #lane:has(#laneChoice:not([hidden])) :is(#laneGoal, #laneKeys),
 #lane:has(#laneChoice:not([hidden]))::after {
   display: none;
+}
+
+.stencil {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 3vw, 25px);
+  padding-block: 0.65em;
+  border-block: 1px solid #cbab7938;
+  margin: 1em 0 0.3em;
+}
+.stencil svg {
+  width: 28%;
+  max-width: 114px;
+  stroke: #c59e6c;
+  fill: none;
+  stroke-width: 1.4;
+}
+.stencil .empty {
+  stroke: #635344;
+}
+.stencil .filled {
+  stroke: #efddbf;
+  stroke-width: 3;
+}
+.stencil .filled:first-child {
+  stroke-dasharray: 1 2;
+}
+.stencil .next {
+  stroke: #fe996e;
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+}
+.stencil ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  flex: 1;
+  color: #c1b09b;
+  font: clamp(12px, 2vw, 14px) / 2.1 monospace;
+}
+.stencil li {
+  display: flex;
+  gap: 0.4em;
+  justify-content: space-between;
+}
+.stencil li::first-letter {
+  text-transform: uppercase;
+}
+.stencil [aria-current] {
+  color: #ffa37a;
 }

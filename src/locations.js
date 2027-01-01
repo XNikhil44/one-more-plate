@@ -1,9 +1,9 @@
 import { rainField } from './rain'
-import { smooth } from './watch'
+import { gateLookout } from './stalker'
 import { finish, carFinish } from './lighting'
 import { wetGround, wheelSpray } from './monsoon'
 import * as T from 'three'
-import { animateVisitor, visitor as buildVisitor } from './visitor'
+import { animateVisitor } from './visitor'
 import { bakeMeshes } from './batch'
 import { random, draw, timber, blur, paper } from './surfaces'
 import { cellarTargets, sequence } from './night'
@@ -87,7 +87,7 @@ function location(sky, density) {
     return shape(new T.PlaneGeometry(w, h), x, y, z, flat(0xffffff, map), p)
   }
   function bake() {
-    bakeMeshes(fixed, scene)
+    bakeMeshes(fixed, scene, null, true)
   }
   return { scene, put, shape, box, tube, flat, light, glow, sign, bake }
 }
@@ -487,8 +487,16 @@ export function yard(visitor) {
       box(s * (1.44 + j * 0.22), 1.31, 9, 0.046, 0.83, 0.046, black)
     box(s * 4.81, 1.05, 9, 7.1, 0.08, 0.39, beam)
     box(s * 4.81, 1.53, 9, 7.15, 0.066, 0.086, black)
-    box(s * 1.39, 1.02, 9, 0.39, 2.1, 0.48, rock)
-    box(s * 1.39, 2.07, 9, 0.51, 0.11, 0.59, beam)
+    // Leave the inner edge and the gate's hinge exactly where they were.
+    box(s * 1.53, 1.02, 9, 0.67, 2.1, 0.48, rock)
+    box(s * 1.53, 2.03, 9, 0.71, 0.08, 0.52, black)
+    box(s * 1.53, 2.11, 9, 0.78, 0.11, 0.59, beam)
+    box(s * 1.53, 0.16, 9, 0.74, 0.32, 0.54, rock)
+    for (const y of [0.41, 1.49]) {
+      box(s * 1.53, y, 8.748, 0.67, 0.064, 0.034, black)
+      for (const dx of [-0.24, 0.24])
+        box(s * 1.53 + dx, y, 8.722, 0.034, 0.034, 0.025, beam)
+    }
     const hinge = put(new T.Group(), s * 1.2, 0, 9)
     leaves.push(hinge)
     for (let i = 0; i < 7; i++) {
@@ -555,15 +563,6 @@ export function yard(visitor) {
     if (child.isMesh && !child.material.transparent) body.add(child)
   bakeMeshes(body, car)
   const tails = light(-0.28, 0.66, 12.5, 0xff1b06, 3, 3)
-  const guard = buildVisitor(false, true)
-  const watchers = [-1, 1, 0].map((s) => {
-    let a = guard.clone()
-    scene.add(a)
-    a.position.set(s * 1.91, 0, 10.46 + Math.abs(s) * 0.73)
-    a.rotation.y = pi
-    a.visible = false
-    return a
-  })
   const drops = new Float32Array(6 * 2400)
   for (let i = 0; i < drops.length; i += 6) {
     drops[i] = random() * 18 - 9
@@ -588,9 +587,8 @@ export function yard(visitor) {
     o.receiveShadow = true
     o.castShadow = o.geometry.type !== 'PlaneGeometry'
   })
+  const stalk = gateLookout(scene)
   let angle = 0,
-    watchTime = 0,
-    stalkX = -1.39,
     shadowStamp = ''
   return {
     scene,
@@ -627,15 +625,14 @@ export function yard(visitor) {
       ].join('/')
       if (car.userData.dynamicShadow !== !!state.detail) {
         car.userData.dynamicShadow = !!state.detail
-        for (const rig of [car, ...watchers])
-          rig.traverse((o) => {
-            if (
-              o.isMesh &&
-              !o.material.transparent &&
-              !o.material.isMeshBasicMaterial
-            )
-              o.castShadow = !!state.detail
-          })
+        car.traverse((o) => {
+          if (
+            o.isMesh &&
+            !o.material.transparent &&
+            !o.material.isMeshBasicMaterial
+          )
+            o.castShadow = !!state.detail
+        })
         shadowStamp = ''
       }
       if (key !== shadowStamp) {
@@ -648,68 +645,7 @@ export function yard(visitor) {
       if (state.escape) car.position.x = -3.53
       tails.position.x = car.position.x + 2.25
       tails.intensity = car.visible ? 3 : 0
-      if (state.watching && !cctv) watchTime += dt
-      watchers.forEach((o, i) => {
-        o.visible = cctv || i < state.watching
-        if (!o.visible) return
-        const behind = state.viewerX || 0
-        let pace = 0
-        if (i === 0) {
-          // At first the pillar hides him. He shadows the player along
-          // the far pavement only when their back is turned.
-          const dx = stalkX - behind,
-            dz = 9.86 - (state.viewerZ || 0)
-          const watching =
-            -(dx * Math.sin(state.viewYaw) + dz * Math.cos(state.viewYaw)) >
-            0.72 * Math.hypot(dx, dz)
-          const target =
-            watchTime < 1.25
-              ? -1.39
-              : watchTime < 3.3
-                ? -0.68
-                : watching
-                  ? stalkX
-                  : Math.min(-0.56, Math.max(-4.8, behind - 0.68))
-          const move = Math.max(
-            -dt * 1.08,
-            Math.min(dt * 1.08, target - stalkX),
-          )
-          if (!cctv) {
-            stalkX += move
-            pace = Math.abs(move) / Math.max(0.001, dt)
-            if (animateVisitor(o, dt, watchTime, pace, 0, 0.12) && state.onFoot)
-              state.onFoot(stalkX, 9.86, 'gravel', 1.08)
-          }
-          o.position.set(
-            cctv
-              ? -1.52 - 0.89 * smooth((state.signalTime - 0.38) / 1.65)
-              : stalkX,
-            0,
-            9.86,
-          )
-        } else {
-          o.position.set(i === 1 ? 3.52 : 0.46, 0, i === 1 ? 10.65 : 11.37)
-        }
-        const goal = Math.atan2(
-          (cctv ? -2.3 : behind) - o.position.x,
-          (cctv ? 4.65 : state.viewerZ || 0) - o.position.z,
-        )
-        const delta = goal - o.rotation.y
-        o.rotation.y +=
-          Math.atan2(Math.sin(delta), Math.cos(delta)) *
-          (1 - Math.exp(-dt * 4.2))
-        if (i || cctv)
-          animateVisitor(
-            o,
-            dt,
-            watchTime + i,
-            0,
-            cctv
-              ? -0.55 * (1 - smooth(state.signalTime / 1.6))
-              : 0.08 * Math.sin(watchTime),
-            0.08 * i,
-          )
-      })
+      stalk(dt, state, cctv)
     },
   }
 }

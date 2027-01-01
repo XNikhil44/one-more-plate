@@ -1,3 +1,4 @@
+import { windowLookout } from './stalker'
 import { rainField } from './rain'
 import { finish } from './lighting'
 import { buildUpper } from './upper'
@@ -174,7 +175,22 @@ export function house(scene) {
   ]) {
     floor(x, 0, z, w, d, tiled(x > 0 ? tile : plank, w / 2.3, d / 2.3))
     box(x, 3.26, z, w, 0.08, d, 0xa49a84)
-    wall(x, z - d / 2, w)
+    if (x !== 0) wall(x, z - d / 2, w)
+    else {
+      // A real opening lets the sill, muntins, rain and visitor occlude
+      // one another correctly, including when the player leans.
+      for (const side of [-1, 1]) {
+        wall(side * 2.67, -3.6, 2.26)
+        box(side * 1.54, 1.9, -3.51, 0.086, 1.94, 0.326, walnut)
+      }
+      box(0, 0.48, -3.6, 3.08, 0.96, 0.14, dark)
+      for (let i = -2; i <= 2; i++)
+        box(i * 0.56, 0.48, -3.49, 0.045, 0.88, 0.042, oak)
+      box(0, 0.09, -3.485, 3.08, 0.15, 0.09, oak)
+      box(0, 3.055, -3.6, 3.08, 0.37, 0.14, walnut)
+      box(0, 3.13, -3.485, 3.08, 0.15, 0.09, oak)
+      for (const y of [0.945, 2.884]) box(0, y, -3.51, 3.08, 0.078, 0.32, oak)
+    }
     if (x === 0) {
       wall(-1.39, 4.4, 4.82)
       wall(3.055, 4.4, 1.49)
@@ -224,10 +240,20 @@ export function house(scene) {
     return pivot
   })
   // window, rain washed valley, pleated curtains
-  const valley = view(true),
+  const valley = view(true, 7.72 / 4.35),
     hill = view()
   function windowFrame(x, z, w) {
-    face(x, 1.9, z, w, 1.9, flat(0xb8d9ff, valley))
+    if (x) face(x, 1.9, z, w, 1.9, flat(0xb8d9ff, valley))
+    else {
+      // Continue the sky and ground beyond the crop for oblique views
+      // from right against the sill. Avoid repeating the moon.
+      const sky = valley.clone()
+      sky.wrapS = sky.wrapT = T.ClampToEdgeWrapping
+      sky.repeat.set(3, 3)
+      sky.offset.set(-1, -1)
+      sky.needsUpdate = true
+      face(0, 1.83, -4.73, 7.72 * 3, 4.35 * 3, flat(0xb8d9ff, sky))
+    }
     for (let i of [-0.5, -0.25, 0, 0.25, 0.5])
       box(
         x + i * w,
@@ -987,14 +1013,25 @@ export function house(scene) {
   scene.add(lightBeam, lightBeam.target)
   // The window light never moves. Reuse its depth map during quiet scenes.
   lightBeam.shadow.autoUpdate = false
-  let shadowState = ''
+  // The searchlight only rotates. A single wide depth projection from
+  // its fixed origin covers the full sweep, even when the beam is narrow.
+  const projection = new T.SpotLight(0xffffff, 1, lightBeam.distance, 1.12)
+  projection.position.set(0, 1.98, -3.24)
+  projection.target.position.set(0, 0.82, 0.96)
+  projection.updateMatrixWorld()
+  projection.target.updateMatrixWorld()
+  const project = lightBeam.shadow.updateMatrices.bind(lightBeam.shadow)
+  lightBeam.shadow.updateMatrices = (light) =>
+    project(sweeping ? projection : light)
+  let sweeping = false,
+    shadowState = ''
 
   function updateProps(state, t, dt, step, heat, storm) {
     lightBeam.castShadow = !!state.shadow
     if (lightBeam.castShadow) {
       const stamp = [
         step,
-        state.sweep == null ? '' : Math.round(state.sweep * 16),
+        state.sweep != null,
         state.cleared,
         state.served,
         state.packed,
@@ -1014,7 +1051,7 @@ export function house(scene) {
         shadowState = stamp
       }
     } else shadowState = ''
-    const sweeping = state.sweep != null
+    sweeping = state.sweep != null
     lightBeam.intensity = sweeping ? 148 : 16 + storm * 37
     lightBeam.angle = sweeping ? 0.208 : 0.96
     lightBeam.position.set(sweeping ? 0 : 0.38, sweeping ? 1.98 : 2.63, -3.24)
@@ -1098,7 +1135,7 @@ export function house(scene) {
     bakeMeshes(room)
     scene.add(room)
   }
-  bakeMeshes(fixed, scene)
+  bakeMeshes(fixed, scene, null, true)
   for (const part of [
     food,
     tracks,
@@ -1110,76 +1147,61 @@ export function house(scene) {
     packed,
   ])
     bakeMeshes(part, part, bolt)
-  // A head in the rain, just visible between the glazing bars.
-  const visitor = draw(
-    (c) => {
-      c.fillStyle = '#080d12'
-      c.beginPath()
-      c.ellipse(132, 104, 47, 66, -0.16, 0, Math.PI * 2)
-      c.fill()
-      c.beginPath()
-      c.moveTo(105, 143)
-      c.lineTo(96, 167)
-      c.quadraticCurveTo(23, 177, 22, 215)
-      c.lineTo(10, 400)
-      c.lineTo(245, 400)
-      c.lineTo(234, 215)
-      c.quadraticCurveTo(232, 184, 160, 163)
-      c.lineTo(152, 132)
-      c.fill()
-      const maskTone = c.createRadialGradient(116, 101, 5, 133, 121, 49)
-      maskTone.addColorStop(0, '#afa892')
-      maskTone.addColorStop(0.54, '#7d786c')
-      maskTone.addColorStop(1, '#292c2c')
-      c.fillStyle = maskTone
-      c.beginPath()
-      c.ellipse(131, 119, 35, 46, -0.17, 0, Math.PI * 2)
-      c.fill()
-      c.fillStyle = '#101416'
-      for (const q of [-1, 1]) {
+  const stalk = windowLookout(scene)
+  // The glass sits in front of the visitor. Draw the water film and
+  // broken salt mark together, before uploading a single static texture.
+  const condensation = draw(
+    (c, w, h) => {
+      for (let i = 0; i < 1150; i++) {
+        const x = random() * w,
+          y = random() * h,
+          r = 0.3 + random() * 1.65
+        c.fillStyle = 'rgba(25,43,65,0.23)'
         c.beginPath()
-        c.ellipse(131 + q * 16, 111 - q * 3, 10, 6, -0.16, 0, Math.PI * 2)
+        c.ellipse(x, y, r, r * 1.44, 0, 0, Math.PI * 2)
+        c.fill()
+        c.fillStyle = 'rgba(204,226,239,0.39)'
+        c.fillRect(x - r * 0.55, y + r * 0.51, r, r * 0.52)
+        if (i % 7 === 0) {
+          c.fillStyle = 'rgba(190,213,230,0.09)'
+          c.fillRect(x, y, 0.85, -random() * 26)
+        }
+      }
+      c.translate(w * (0.5 - 0.39 / 3.08), h * (0.5 + 0.38 / 1.9))
+      for (let i = 0; i < 1050; i++) {
+        const a = random() * 2 * Math.PI,
+          r = 68 + random() * 4.6 + Math.sin(a * 8) * 0.67
+        if (Math.sin(a * 7) + random() * 1.7 < 0.26) continue
+        c.fillStyle = 'rgba(197,219,233,0.31)'
+        c.beginPath()
+        c.ellipse(
+          Math.cos(a) * r,
+          Math.sin(a) * r,
+          0.45 + random(),
+          0.5 + random() * 2,
+          0,
+          0,
+          Math.PI * 2,
+        )
         c.fill()
       }
-      c.fillStyle = '#bfc8c8'
-      c.fillRect(113, 113, 2.5, 2)
-      c.fillRect(145, 107, 2.5, 2)
-      c.strokeStyle = '#372f27'
-      c.lineWidth = 3
-      c.beginPath()
-      c.moveTo(121, 144)
-      c.lineTo(153, 138)
-      c.stroke()
-      for (let j = 0; j < 5; j++) c.fillRect(122 + 7 * j, 139 - j, 2, 9)
     },
-    256,
-    400,
+    1024,
+    632,
   )
-  const figure = face(
-    0.39,
-    1.59,
-    -3.394,
-    0.82,
-    1.28,
+  const print = face(
+    0,
+    1.9,
+    -3.404,
+    3.08,
+    1.9,
     new T.MeshBasicMaterial({
-      map: visitor,
+      map: condensation,
       transparent: true,
-      opacity: 0.84,
       depthWrite: false,
+      opacity: 0.73,
     }),
     0,
-    scene,
-  )
-  const print = mesh(
-    new T.TorusGeometry(0.215, 0.012, 6, 48),
-    new T.MeshBasicMaterial({
-      color: 0xc8e8f9,
-      transparent: true,
-      opacity: 0.42,
-    }),
-    -0.39,
-    1.52,
-    -3.385,
     scene,
   )
   const rain = new Float32Array(6 * 350)
@@ -1252,19 +1274,8 @@ export function house(scene) {
       }
       updateUpper(dt, state)
       if (!lower.visible) return
-      figure.visible =
-        !title &&
-        ((state.tracks && !state.pastWindow && state.peek > 0.01) ||
-          state.sweep != null)
-      if (figure.visible) {
-        const peek = state.sweep == null ? state.peek : 1
-        figure.position.x =
-          state.sweep == null ? 1.52 - 1.05 * peek : state.sweep * 0.22
-        figure.position.y = 1.48 + 0.18 * peek
-        figure.rotation.z = -0.17 + 0.2 * peek
-      }
+      stalk(dt, t, state)
       print.visible = step >= 4 || !!state.tracks
-      figure.material.opacity = title ? 0.75 + 0.11 * Math.sin(t * 0.71) : 0.86
       showers.step(dt)
       food.visible = step === 3 && !!state.served
       extra.visible = step >= 9

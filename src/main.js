@@ -35,6 +35,7 @@ import {
   countLines,
   dialSignal,
   offeringOrder,
+  rings,
   music,
 } from './rites'
 import {
@@ -531,7 +532,7 @@ function advance(name, item = '') {
   next(name, item)
   save(6)
 }
-function journal() {
+function journal(fromPlate = false) {
   const notes =
     rite.notes
       .map((k) => '<p>' + slips[k][1] + ' · ' + slips[k][2] + '</p>')
@@ -550,7 +551,11 @@ function journal() {
       (notes ||
         '<p>Look for the red postbox by the gate, the barrel to the left of the porch and a lamp in the opposite garden.</p>') +
       '<p>Birthday game · Bowl, cup, plate. Two, one, three.</p>',
-    [['Close', resume]],
+    [
+      fromPlate
+        ? ['Back to the plate', () => perform('plate')]
+        : ['Close', resume],
+    ],
     'paper',
   )
 }
@@ -619,9 +624,13 @@ function sweepRoom(dt) {
   sweepAge += dt
   const phase = sweepAge % 12
   props.sweep = phase < 7 ? null : 4.72 * Math.cos(((phase - 7) * Math.PI) / 5)
-  if (sweepAge > nextShoe) {
-    footAtWorld(4.4 * Math.cos((sweepAge * Math.PI) / 6), -3.5)
-    nextShoe = sweepAge + (phase < 5 ? 1.32 : 0.63)
+  // Approach the same side as the face. Fall quiet when he braces on
+  // the sill, then let the player hear which way he backed away.
+  const side = Math.floor(sweepAge / 12) % 2 ? -1 : 1
+  if (sweepAge > nextShoe && (phase < 6.34 || phase > 11.32)) {
+    const distance = phase < 6.34 ? 4.6 - 3.13 * smooth(phase / 6.34) : 1.94
+    footAtWorld(side * distance, -3.98, 'gravel', 0.94)
+    nextShoe = sweepAge + (phase < 4.5 ? 1.19 : 0.77)
   }
   const seen =
     props.sweep !== null && beamRisk(x, z, props.sweep, keys.has('c'), torchOn)
@@ -732,6 +741,37 @@ function patchPanel(sequence = [], failed = false) {
   )
 }
 
+function plateStencil(spots) {
+  const labels = spots.map((spot, i) => {
+    const filled = i < rite.placed
+    const current = i === rite.placed
+    const text = filled ? keepsakes[rings[i]][0] : current ? 'Place here' : '—'
+    return (
+      '<li' +
+      (current ? ' aria-current="step"' : '') +
+      '>' +
+      spot +
+      '<span>' +
+      text +
+      '</span></li>'
+    )
+  })
+  const circles = [42, 29, 15].map(
+    (r, i) =>
+      '<circle cx="50" cy="50" r="' +
+      r +
+      '" class="' +
+      (i < rite.placed ? 'filled' : i === rite.placed ? 'next' : 'empty') +
+      '"/>',
+  )
+  return (
+    '<div class="stencil"><svg viewBox="0 0 100 100" aria-hidden="true">' +
+    circles.join('') +
+    '<path d="M38 50Q50 38 62 50Q50 62 38 50M50 3V12M50 88V97"/><circle cx="50" cy="50" r="3"/></svg><ol>' +
+    labels.join('') +
+    '</ol></div>'
+  )
+}
 function perform(a) {
   if (wires[beat]) return relay()
   if (beat === 'returnHome') return outdoorAction(a)
@@ -832,36 +872,39 @@ function perform(a) {
           'A spoon scraped under the table.',
           'Something gripped the other end of the thread.',
         ][rite.placed] +
-        '</p><p>Start at the edge. Work inwards.</p>',
+        '</p>' +
+        plateStencil(spots),
       [
-        ...entries.map((k) => [
-          keepsakes[k][0],
-          () => {
-            rite.placed = offeringOrder(rite.placed, k)
-            resume()
-            if (!rite.placed) {
-              props.flicker = 1.1
-              props.hatchBang = 1
-              environment('crash')
-              say('The plate was empty again.  [ J ] Read the inscriptions.')
-            } else if (rite.placed === 3) {
-              listenTime = 0
-              advance('witness')
-              environment('latch')
-              say(
-                'The kitchen door clicked shut. They were counting us outside.',
-              )
-              doors[1].target = 0
-            } else {
-              environment(k === 'barrel' ? 'rustle' : 'coin')
-              footAtWorld(-1, 1.7)
-              say('The ' + spots[rite.placed] + ' was next.')
-            }
-            refresh()
-            save(6)
-          },
-        ]),
-        ['Read notes', journal],
+        ...entries
+          .filter((k) => rings.indexOf(k) >= rite.placed)
+          .map((k) => [
+            keepsakes[k][0],
+            () => {
+              rite.placed = offeringOrder(rite.placed, k)
+              resume()
+              if (!rite.placed) {
+                props.flicker = 1.1
+                props.hatchBang = 1
+                environment('crash')
+                say('The plate was empty again.  [ J ] Read the inscriptions.')
+              } else if (rite.placed === 3) {
+                listenTime = 0
+                advance('witness')
+                environment('latch')
+                say(
+                  'The kitchen door clicked shut. They were counting us outside.',
+                )
+                doors[1].target = 0
+              } else {
+                environment(k === 'barrel' ? 'rustle' : 'coin')
+                footAtWorld(-1, 1.7)
+                say('The ' + spots[rite.placed] + ' was next.')
+              }
+              refresh()
+              save(6)
+            },
+          ]),
+        ['Read notes', () => journal(true)],
         ['Step back', resume],
       ],
     )
@@ -1352,7 +1395,7 @@ function tickStory(dt) {
     if (watching && since > 1.2) props.stare = (props.stare || 0) + dt
     const stare = props.stare || 0
     props.peek =
-      smooth((since - 0.84) / 1.26) * (1 - smooth((stare - 1.78) / 0.35))
+      smooth((since - 0.84) / 1.26) * (1 - smooth((stare - 1.78) / 0.56))
     if (stare > 1.55 && !props.bang) {
       props.bang = true
       props.flicker = 0.35
@@ -1797,7 +1840,11 @@ function chase(dt) {
 
 const backupKey = 'omp.v3.checkpoint'
 function returnToTitle() {
-  if (['#hunt', '#watch', '#endings', '#finale'].includes(location.hash))
+  if (
+    ['#hunt', '#watch', '#endings', '#finale', '#gate', '#window'].includes(
+      location.hash,
+    )
+  )
     location.hash = ''
   location.reload()
 }
@@ -2064,12 +2111,12 @@ function channelInfo() {
     'watch',
     complete
       ? [
-          'Three at the gate. Why is that one watching the lens?',
+          'By the gatepost. He’s looking straight at the lens.',
           'He saw the camera. He’s looking towards the stairs.',
           'The ring in the kitchen floor. That’s what it opens onto.',
         ][feed]
       : [
-          'The gate is still shut. Something moved behind the post.',
+          'The gate moved. Something’s behind the post.',
           'That’s my coat. I left it hanging in the bedroom.',
           'I thought there was solid rock under the house.',
         ][feed],
@@ -2554,7 +2601,7 @@ function help() {
     'help',
     'HOW TO PLAY',
     'Controls',
-    '<p>On Lower Road use E to talk, 1 or 2 to answer, M to check the drawing and Q to sip. Press H for a hint.</p><p>WASD to walk. Hold Shift to hurry. Use the mouse to look or drag if the cursor is free. P opens mouse sensitivity and reduced motion. F2 shows FPS. Arrow keys also turn and tilt. Hold Q for a closer look.</p><p>Aim the dot at an object and press E. Look down at low objects. Press M for Ma’s texts, J for ritual notes, H for a hint, F for the torch and P to pause.</p><p>Hold C to crouch and operate room doors quietly. Hold the right mouse button on a room door and drag down to open or up to close. Z and X lean around cover. Press G during the search to toss a coin where you aim. Hold R near the door or hatch to listen when prompted. CCTV is upstairs. Watch each feed until it clears. Switch with 1–3, then press E to exit. On the title screen F6 starts the hunt and F7 previews the cameras. In a hunt, R focuses on footsteps. Hold Space facing a closed door through three pushes to fend him off once. In the wardrobe, hold Space when the visitor gets close. Progress saves at key scenes if browser storage is available.</p>',
+    '<p>On Lower Road use E to talk, 1 or 2 to answer, M to check the drawing and Q to sip. Press H for a hint.</p><p>WASD to walk. Hold Shift to hurry. Use the mouse to look or drag if the cursor is free. P opens mouse sensitivity and reduced motion. F2 shows FPS. Arrow keys also turn and tilt. Hold Q for a closer look.</p><p>Aim the dot at an object and press E. Look down at low objects. Press M for Ma’s texts, J for ritual notes, H for a hint, F for the torch and P to pause.</p><p>Hold C to crouch and operate room doors quietly. Hold the right mouse button on a room door and drag down to open or up to close. Z and X lean around cover. Press G during the search to toss a coin where you aim. Hold R near the door or hatch to listen when prompted. CCTV is upstairs. Watch each feed until it clears. Switch with 1–3, then press E to exit. From the title screen, F3 previews the gate, F4 the window, F6 the hunt and F7 the cameras. In a hunt, R focuses on footsteps. Hold Space facing a closed door through three pushes to fend him off once. In the wardrobe, hold Space when the visitor gets close. Progress saves at key scenes if browser storage is available.</p>',
     [
       [
         'Back',
@@ -3172,6 +3219,52 @@ function startWatch() {
     ],
   )
 }
+function startPeek(inside) {
+  popup(
+    'preview',
+    'PRACTICE   /   NO AUTOSAVE',
+    inside ? 'Behind the glass' : 'By the gate',
+    inside
+      ? '<p>Watch the curtain. Hold C when the light moves across the room. Keep the torch off.</p>'
+      : '<p>Listen to the gravel on the other side of the gate. Look directly at the mask, then watch the other post.</p>',
+    [
+      [
+        'Start',
+        () => {
+          start()
+          practicing = true
+          $('menu').hidden = true
+          $('hud').hidden = false
+          props.inspected =
+            props.pastWindow =
+            props.tracks =
+            props.cleared =
+            props.packed =
+              true
+          for (const d of doors) d.angle = d.target = 1.53
+          step = 6
+          rite.found = [...entries]
+          arrived = 12
+          opened = true
+          torchOn = false
+          if (inside) {
+            spawn('house', 0, -1.32, 0, 0.14)
+            sweepAge = 4.25
+            nextShoe = 4.75
+            next('wardrobe')
+          } else {
+            spawn('yard', 0, 3.4, pi, -0.04)
+            next('returnHome')
+          }
+          resume()
+        },
+      ],
+      ['Title screen', returnToTitle],
+    ],
+  )
+}
+if (['#gate', '#window'].includes(location.hash))
+  startPeek(location.hash === '#window')
 if (location.hash === '#watch') startWatch()
 if (location.hash === '#hunt') $('practice').click()
 function finish(which) {
@@ -3367,6 +3460,10 @@ document.addEventListener('keydown', (e) => {
     ['p', 'escape'].includes(k)
   )
     return $('sheet').querySelector('button').click()
+  if (mode === 'title' && (k === 'f3' || k === 'f4')) {
+    e.preventDefault()
+    return startPeek(k === 'f4')
+  }
   if (mode === 'title' && k === 'f6') {
     e.preventDefault()
     return $('practice').click()
@@ -3394,7 +3491,8 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (mode === 'modal') {
-    if ((k === 'escape' || k === 'j') && shown === 'journal') return resume()
+    if ((k === 'escape' || k === 'j') && shown === 'journal')
+      return $('sheet').querySelector('button').click()
     if (
       ((k === 'm' || k === 'escape') && shown === 'sms') ||
       ((k === 'p' || k === 'escape') && shown === 'pause')
@@ -4494,6 +4592,10 @@ function frame(ms) {
   props.viewerX = x
   props.viewerZ = z
   props.viewYaw = yaw
+  props.viewPitch = pitch
+  props.viewerY = cam.position.y
+  props.lit = torchOn
+  props.sweepAge = wires[beat] && !high && !flight(x, z) ? sweepAge : 0
   props.onFoot = footAtWorld
   props.signal = step >= 5
   props.above = high

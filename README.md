@@ -4,6 +4,35 @@ A short, first-person horror game set in Kairi Bend, Uttarakhand, on a wet July 
 
 **Play** — On GitHub, open [the playable build](dist/One-More-Plate.html), click **Download raw file**, then open the downloaded HTML in desktop Chrome or Edge with hardware acceleration and WebGL 2 enabled. No server or internet connection is needed. The first click starts the audio. Contains sudden sounds, brief lighting changes, bereavement and a pursuit sequence.
 
+## Behind the glass · v0.13
+
+Listen for shoes on gravel. Watch the edges of the gate. Inside, keep your eyes on the same pane as you crouch.
+
+| Practice from the title screen | What to try |
+| --- | --- |
+| **F3** or `#gate` | Look at the mask, shine the torch with **F**, or walk closer. Watch the opposite post after the footsteps die away. |
+| **F4** or `#window` | Leave the torch off. Hold **C** as the beam crosses the room. Lean with **Z** or **X** to look past the woodwork. |
+
+These previews leave your checkpoint alone. Use **P** and choose **Title screen** to return. **F2** shows frame time and FPS on your own machine.
+
+![One face and a hand appear just inside the gatepost](docs/screenshots/gate-peek.jpg)
+![The masked visitor watches through the wet glass](docs/screenshots/window-peek.jpg)
+
+- One articulated visitor leans out, braces a hand and shifts his gaze. You can interrupt the peek by looking at him. The upstairs recording has its own timing.
+- The dining room window has a recessed opening. The frame, glass, visitor and valley occupy different depths. Listen for the footsteps to stop before the light sweeps past.
+- At the table the stencil marks each filled ring and the next empty spot. Used offerings leave the menu. **Read notes** returns to the plate when you close the journal. [See the last placement (spoiler)](docs/screenshots/plate-rings.jpg).
+
+### Rendering checks
+
+Three consecutive frames were sampled after a warm-up render in Chromium with software WebGL, Auto graphics at 384 × 216, shadows on. Both builds used the same poses and simulated 60 Hz input. The counters measure rendering work. Hardware FPS will vary.
+
+| View | Draw calls in v0.12 | Draw calls in v0.13 | Triangles in v0.12 | Triangles in v0.13 |
+| --- | ---: | ---: | ---: | ---: |
+| Return to No. 6, looking at the gate | 63 | 25 | 29,204 | 25,292 |
+| Wardrobe objective, looking into the moving beam | 44, 21, 21 | 24, 24, 24 | 50,762, 18,904, 18,904 | 19,176, 19,176, 19,176 |
+
+The 3D visitor costs three more draws than the flat image on a quiet window frame. The moving beam now uses one wide shadow map until a caster changes. Large static meshes skip off-camera sections without splitting them into more draws. Shadow passes still include off-camera casters.
+
 ## Door 14 · v0.12
 
 Choose **Start the night** to play from Lower Road. Watch the window above the shutter, then answer it with **E**. On the stairs, stop for a moment and listen. At the green door, **E** opens it and takes you through in one motion.
@@ -223,6 +252,7 @@ Open the generated HTML in dist. The three audio files in assets are embedded at
 - `src/batch.js` combines geometry that shares lighting and movement.
 - `src/locations.js` builds the lane, courtyard, taxi, cameras’ surroundings and cellar.
 - `src/night.js` defines the witness marks, ritual, movement boundaries and pursuit route search.
+- `src/stalker.js` controls the gate and window encounters, the plaster mask, hand placement and gaze.
 - `src/house.js` constructs the rooms, furnishings, visitor, weather and light sources.
 - `src/surfaces.js` draws the wallpaper, wood, rug, sky and framed landscapes.
 - `src/dawn.js` builds the hospital shot. `src/sitting.js` contains the dinner clue and the rhythm. `src/hazri.js` handles the rescue rules and recovery of older saves. `src/evidence.js` controls the school tag.
